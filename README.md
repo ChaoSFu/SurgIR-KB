@@ -163,13 +163,33 @@ occur verbatim in the input, and spend is written to `processed/llm/usage_ledger
 * Label-interpretation rules live in `configs/audit/label_rules.yaml` and are not used to build the KB.
   Acquisition targets (`configs/targets.yaml`) come from the task's instrument list and general nomenclature.
 
-## 7. Layout
+## 7. Text Knowledge Base (for E2 / E3 / E4)
+
+A hierarchical **text** knowledge base built from the same acquired official texts. It has:
+
+* 1,982 product cards, 928 variant cards (L3), 97 type cards (L2) and 13 family cards (L1);
+* verified, traceable facts;
+* a retrieval corpus, BM25 search (dense search optional), and image ↔ text links.
+
+LLM extraction is OpenAI-compatible and configurable: every fact must quote its official source field verbatim. It is budget-guarded and
+has **not yet been run on real data**; the current release holds rule-based facts only.
+
+Details: [docs/TEXT_KB.md](docs/TEXT_KB.md).
+
+```bash
+python scripts/build_text_kb.py --stage audit         # then: prepare, extract (API), aggregate, validate, index
+python scripts/search_text_kb.py --query "Ring handles, long slender shanks and short curved blades" --top-k 5
+```
+
+## 8. Layout
 
 ```
 configs/            default.yaml, targets.yaml, taxonomy.yaml, attribute_map.yaml, observability.yaml,
-                    discrimination_seeds.yaml, llm.yaml, audit/label_rules.yaml
+                    discrimination_seeds.yaml, llm.yaml, audit/label_rules.yaml,
+                    text_kb.example.yaml, text_kb/attributes.yaml (text KB vocabulary)
 src/surgir_kb/      collectors/{aesculap,sklar,kls_martin}, parsers/, normalization/, image_processing/,
-                    knowledge_extraction/, discriminative_mining/, schemas/, validation/, audit/, common/, cli.py
+                    knowledge_extraction/, discriminative_mining/, schemas/, validation/, audit/, common/, cli.py,
+                    text_kb/ (text knowledge base: sources, facts, LLM extraction, cards, corpus, retrieval, validation)
 prompts/            versioned LLM/VLM prompts
 data/raw            immutable snapshots (HTML, sitemaps, PDF, images) + robots snapshots
 data/processed      products, facts, normalized products, parts, discriminative, llm/
@@ -177,7 +197,8 @@ data/images         original image bytes (content-addressed)      data/parts   V
 data/knowledge_cards  product / type / part / discriminative cards (JSONL)
 data/manifests      fetch_log.sqlite, discovery/selection, image manifest + links, PDF associations, logs/
 data/audit_inputs   evaluation class-name lists (audit only)
-reports/            quality_report, validation_report, audit/, image_role_spot_check.md
+data/text_knowledge text KB release (+ staging/, releases/, llm cache)     indexes/text   BM25 / dense indexes
+reports/            quality_report, validation_report, audit/, image_role_spot_check.md, text_kb/
 legacy/v0.1         the earlier prototype (reference only)
 ```
 

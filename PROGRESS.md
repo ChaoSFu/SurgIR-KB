@@ -1,6 +1,6 @@
 # SurgIR-KB — PROGRESS
 
-_Last updated: 2026-11-26 ~07:30 UTC. Every number below comes from `reports/progress_tables.md`, which
+_Last updated: 2026-11-27 (text KB added; earlier sections 2026-11-26 ~07:30 UTC). Every number below comes from `reports/progress_tables.md`, which
 `scripts/progress_tables.py` generates from `reports/quality_report.json`, `reports/validation_report.json` and
 `reports/audit/summary.json`. Rebuild with `surgir-kb pipeline && python scripts/progress_tables.py`._
 
@@ -22,6 +22,7 @@ _Last updated: 2026-11-26 ~07:30 UTC. Every number below comes from `reports/pro
 | Cards + validation | done | 4 card types, Pydantic-validated. Validation covers schema (including image records), provenance, hashes, cross-references, duplicates, conflicts, image↔SKU association and evaluation isolation. |
 | Coverage audit | done | UFG-SIC (95 labels) and HOSPI-Tools (406 leaf labels): JSON / CSV / MD per label and per subset. |
 | Tests | done | 27 offline tests + 1 network test, all passing. |
+| Text Knowledge Base (2026-11-27) | done (rule-based); LLM extraction **implemented, not run** | Official-text facts with stable IDs and source verification; part-specific vocabulary; mm normalisation with original units and manufacturer nominal pairs; product / variant / type / family cards with cross-brand statistics and conflict retention; deterministic retrieval text; corpus; BM25 (+ optional dense); image↔text links; validation; manual review export. See §8 and `docs/TEXT_KB.md`. |
 
 ## 2. Current real data scale
 
@@ -69,7 +70,8 @@ HOSPI orthopaedics consists mostly of proprietary implants and system components
 
 ## 3. Test results
 
-* `pytest -q -m "not network"`: **30 passed** (including 3 vision tests: pad-to-square, unit-norm features, FAISS search + confusable logic). Covered: robots semantics, spec parsing (including tip-width vs jaw-width), taxonomy, devalue,
+* 2026-11-27: `pytest -q -m "not network"`: **50 passed** (19 new text-KB tests on a synthetic KB tree). SurgIR_Bench: 91 passed.
+* Earlier: `pytest -q -m "not network"`: **30 passed** (including 3 vision tests: pad-to-square, unit-norm features, FAISS search + confusable logic). Covered: robots semantics, spec parsing (including tip-width vs jaw-width), taxonomy, devalue,
   adapters on synthetic markup fixtures, PDF association rules, image roles, audit label parsing, evaluation isolation,
   validation with no errors on the real KB, and idempotent re-normalisation. `pytest -m network`: 1 passed.
 * `surgir-kb validate`: **0 errors**. Warnings: 7 conflicting official values, 107 low-resolution images, 12 images shared by SKUs with
@@ -131,3 +133,52 @@ HOSPI orthopaedics consists mostly of proprietary implants and system components
    try DINOv2-L / registers variants; keep evaluation images out of the KB.
 5. Further bounded acquisition by manufacturer category (eye specula, ophthalmic hooks, Army-Navy / Senn retractors, Ferris Smith),
    driven by the taxonomy, not by evaluation labels.
+
+## 8. Text Knowledge Base (2026-11-27)
+
+The release is `data/text_knowledge/` (version `text_kb-1.0+85b1b2d43b46`); the method is in `docs/TEXT_KB.md`.
+
+**Built from:**
+
+* 1,982 products and 11,541 knowledge-relevant official source fields;
+* 6,071 KLS Martin PDF fields, each with file and page.
+
+**Source audit:**
+
+* prose descriptions: Aesculap 0% (the description repeats the spec table), KLS Martin 0% (no descriptions), Sklar 46%;
+* structured specs: 99.6%, 100% and 83.4% respectively.
+
+**Facts:**
+
+* 11,088 rule-based facts, all source-verified; 1 rejected because its number was not found in the text;
+* 5,185 visual facts, 137 explicit absences, 240 manufacturer mm↔inch nominal pairs.
+
+**LLM extraction:** 0 products. Not run: no API endpoint or key was provided, and spend needs approval.
+
+**Cards:**
+
+* 13 family, 97 type, 928 variant and 1,982 product cards;
+* 44 `type_common` attribute summaries, on 28 types, each with ≥2 manufacturers and no dissent;
+* 296 manufacturer-specific or single-product summaries, never generalised to the type;
+* 286 variable summaries.
+
+**Corpus and links:** 3,020 retrieval documents; 2,642 image↔text links.
+
+**Validation:** all blocking checks pass.
+
+* Warnings: 19 unresolved conflicts between official sources (all facts kept), 36 products without facts, 1 type without attributes.
+* Review queue: 202 items.
+* Manual review export: 60 seeded samples.
+
+**Limitations:**
+
+* The official texts rarely describe appearance. Free-text queries such as "long slender shanks" find little; names, aliases and spec
+  terms work well.
+* Most types have few cross-brand `type_common` facts, because only one manufacturer documents most attributes.
+
+**Next:**
+
+1. Configure `configs/text_kb.local.yaml` and `TEXT_KB_API_KEY`.
+2. Run `--stage extract --limit 10` and review the facts and the cost estimate.
+3. Approve the full run.
+4. Review `reports/text_kb/manual_review_samples.csv`.

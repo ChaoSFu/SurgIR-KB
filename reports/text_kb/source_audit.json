@@ -1,0 +1,138 @@
+{
+  "created_at": "2026-11-26T16:04:01+00:00",
+  "manufacturers": {
+    "Aesculap": {
+      "products": 254,
+      "skus": 254,
+      "product_records_by_source": {
+        "aesculap": 254
+      },
+      "products_in_web_and_pdf": 0,
+      "source_fields": 4488,
+      "knowledge_relevant_fields": 3173,
+      "pdf_fields": 0,
+      "description": {
+        "spec_table_dump": 254
+      },
+      "description_completeness": 0.0,
+      "description_completeness_note": "share of products with a prose description (not a spec dump, placeholder or repeated name)",
+      "products_with_structured_specs": 253,
+      "structured_spec_completeness": 0.9961,
+      "products_with_category": 253,
+      "products_with_images": 253,
+      "linked_images": 558,
+      "products_with_instrument_type": 223,
+      "type_mapping_status": {
+        "rule_matched_unreviewed": 223,
+        "family_only_unmapped_type": 7,
+        "unmapped": 24
+      },
+      "products_with_rule_facts": 254
+    },
+    "KLS Martin": {
+      "products": 1463,
+      "skus": 1463,
+      "product_records_by_source": {
+        "kls_martin_pdf": 1398,
+        "kls_martin": 189
+      },
+      "products_in_web_and_pdf": 124,
+      "source_fields": 8623,
+      "knowledge_relevant_fields": 5713,
+      "pdf_fields": 6071,
+      "description": {
+        "none": 1463
+      },
+      "description_completeness": 0.0,
+      "description_completeness_note": "share of products with a prose description (not a spec dump, placeholder or repeated name)",
+      "products_with_structured_specs": 1463,
+      "structured_spec_completeness": 1.0,
+      "products_with_category": 1463,
+      "products_with_images": 1275,
+      "linked_images": 1902,
+      "products_with_instrument_type": 1442,
+      "type_mapping_status": {
+        "rule_matched_unreviewed": 1442,
+        "family_only_unmapped_type": 16,
+        "unmapped": 5
+      },
+      "products_with_rule_facts": 1463
+    },
+    "Sklar": {
+      "products": 265,
+      "skus": 265,
+      "product_records_by_source": {
+        "sklar": 265
+      },
+      "products_in_web_and_pdf": 0,
+      "source_fields": 4403,
+      "knowledge_relevant_fields": 2655,
+      "pdf_fields": 0,
+      "description": {
+        "placeholder": 53,
+        "prose": 122,
+        "placeholder_plus_product_name": 90
+      },
+      "description_completeness": 0.4604,
+      "description_completeness_note": "share of products with a prose description (not a spec dump, placeholder or repeated name)",
+      "products_with_structured_specs": 221,
+      "structured_spec_completeness": 0.834,
+      "products_with_category": 75,
+      "products_with_images": 182,
+      "linked_images": 182,
+      "products_with_instrument_type": 222,
+      "type_mapping_status": {
+        "unmapped": 34,
+        "rule_matched_unreviewed": 222,
+        "family_only_unmapped_type": 9
+      },
+      "products_with_rule_facts": 265
+    }
+  },
+  "known_issues": [
+    "2106 source_refs store absolute raw_path values of the acquisition machine; resolved relative to the project (data/raw/...)",
+    "KLS Martin web pages have no product description; 'Article text' repeats the product name",
+    "Aesculap 'description' is a dump of the specification table (kept, not sent twice to the LLM)",
+    "Sklar: part of the descriptions are placeholders ('Surgical Instrument <NAME> - SKU: ...'); the others are short prose",
+    "KLS Martin PDF catalogue rows carry section, eponym group, length and notes only (no prose); page numbers are kept",
+    "official text rarely states visual appearance or clinical function explicitly - most visual knowledge comes from names and spec tables",
+    "95 products have no canonical instrument type (taxonomy rules); they get product cards only"
+  ],
+  "raw_snapshots": {
+    "aesculap": {
+      "files": 1602,
+      "bytes": 125583368,
+      "by_kind": {
+        "image": 1090,
+        "html": 508,
+        "sitemap": 4
+      }
+    },
+    "sklar": {
+      "files": 1010,
+      "bytes": 237027081,
+      "by_kind": {
+        "image": 474,
+        "html": 532,
+        "sitemap": 4
+      }
+    },
+    "kls_martin": {
+      "files": 1042,
+      "bytes": 89098225,
+      "by_kind": {
+        "listing": 124,
+        "image": 538,
+        "html": 378,
+        "pdf": 2
+      }
+    }
+  },
+  "totals": {
+    "products": 1982,
+    "skus": 1982,
+    "source_fields": 17514,
+    "knowledge_relevant_fields": 11541,
+    "legacy_rule_facts": 11360
+  }
+}
