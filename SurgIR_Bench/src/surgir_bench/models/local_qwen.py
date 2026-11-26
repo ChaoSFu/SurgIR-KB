@@ -1,0 +1,263 @@
+"""Local backend: Qwen3.5-9B (multimodal) via PyTorch + Transformers, loaded once from a local path.
+
+Verified against transformers 5.x sources:
+  * model_type `qwen3_5` -> `Qwen3_5ForConditionalGeneration` through AutoModelForImageTextToText
+    (AutoModelForCausalLM would load the text-only `Qwen3_5ForCausalLM` - never used here);
+  * processor `Qwen3VLProcessor` (image processor `Qwen2VLImageProcessor`), several images per message;
+  * `enable_thinking` is a chat-template variable (not a model argument): it is passed only if the
+    checkpoint's chat template references it, and the effective state is read back from the rendered
+    prompt and recorded.
+Heavy imports (torch, transformers) are lazy so the API / mock backends never need them.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import re
+import time
+from pathlib import Path
+
+from ..common import sha256_file
+from .base import BaseVLMClient, PreparedImage, VLMResult
+
+_DTYPES = {"bfloat16": "bfloat16", "bf16": "bfloat16", "float16": "float16", "fp16": "float16", "half": "float16",
+           "float32": "float32", "fp32": "float32", "auto": "auto"}
+
+
+class LocalModelError(RuntimeError):
+    pass
+
+
+def _jsonable(v):
+    """SizeDict and similar config objects -> plain dict / str for metadata JSON."""
+    if v is None or isinstance(v, (str, int, float, bool)):
+        return v
+    try:
+        return {k: x for k, x in dict(v).items() if x is not None}
+    except (TypeError, ValueError):
+        return str(v)
+
+
+def inspect_checkpoint(model_path: Path) -> dict:
+    """Read config.json and fail early (clear message) for a missing / wrong / text-only checkpoint."""
+    if not model_path.exists():
+        raise LocalModelError(f"model_path does not exist: {model_path}  (set model.model_path in the server config, "
+                              f"--model-path, or SURGIR_MODEL_PATH)")
+    cfg_file = model_path / "config.json"
+    if not cfg_file.is_file():
+        raise LocalModelError(f"no config.json in {model_path} - point model_path at the downloaded Qwen3.5-9B folder")
+    cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+    archs = cfg.get("architectures") or []
+    info = {"model_type": cfg.get("model_type"), "architectures": archs, "has_vision_config": "vision_config" in cfg,
+            "config_transformers_version": cfg.get("transformers_version"), "config_sha256": sha256_file(cfg_file)}
+    if cfg.get("model_type") != "qwen3_5" or not info["has_vision_config"]:
+        raise LocalModelError(f"{model_path} is not a multimodal Qwen3.5 checkpoint (model_type={cfg.get('model_type')}, "
+                              f"architectures={archs}, vision_config={'yes' if info['has_vision_config'] else 'no'}). "
+                              f"A text-only checkpoint cannot be used for E1.")
+    for fname in ("model.safetensors.index.json", "model.safetensors"):
+        if (model_path / fname).is_file():
+            info["weights_index"] = fname
+            info["weights_index_sha256"] = sha256_file(model_path / fname) if fname.endswith(".json") else None
+            break
+    shards = sorted(model_path.glob("*.safetensors"))
+    info["weight_shards"] = [{"file": s.name, "bytes": s.stat().st_size} for s in shards]
+    if not shards:
+        raise LocalModelError(f"no *.safetensors weights found in {model_path}")
+    if not any((model_path / f).is_file() for f in ("preprocessor_config.json", "processor_config.json")):
+        raise LocalModelError(f"no preprocessor/processor config in {model_path} - the multimodal processor cannot be built")
+    m = re.search(r"snapshots/([0-9a-f]{40})", model_path.resolve().as_posix())
+    info["hf_snapshot_commit"] = m.group(1) if m else None
+    return info
+
+
+class LocalQwenClient(BaseVLMClient):
+    backend = "local"
+
+    def __init__(self, model_cfg: dict, gen_cfg: dict):
+        super().__init__(model_cfg, gen_cfg)
+        self.model = None
+        self.processor = None
+        self.ckpt: dict = {}
+        self.thinking: dict = {}
+        self.runtime: dict = {}
+
+    # ------------------------------------------------------------------ loading (once)
+    def load(self) -> None:
+        if self.model is not None:
+            return
+        try:
+            import torch
+            import transformers
+            from transformers import AutoModelForImageTextToText, AutoProcessor
+        except ImportError as e:
+            raise LocalModelError(f"local backend needs torch + transformers (pip install -r requirements-local.txt): {e}") from e
+        from transformers.models.auto.modeling_auto import MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES
+        if "qwen3_5" not in MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES:
+            raise LocalModelError(f"transformers {transformers.__version__} has no multimodal Qwen3.5 support - "
+                                  f"install a version listed in requirements-local.txt")
+        mc = self.model_cfg
+        path = Path(str(mc.get("model_path") or ""))
+        if not str(mc.get("model_path") or "").strip() or str(mc.get("model_path")).startswith("/path/to"):
+            raise LocalModelError("model.model_path is a placeholder - set it in configs/*.server.yaml or pass --model-path")
+        self.ckpt = inspect_checkpoint(path)
+        seed = int(self.gen_cfg.get("seed", 42))
+        torch.manual_seed(seed)
+        dtype_name = _DTYPES.get(str(mc.get("torch_dtype", "bfloat16")).lower())
+        if dtype_name is None:
+            raise LocalModelError(f"unsupported torch_dtype {mc.get('torch_dtype')}")
+        dtype = "auto" if dtype_name == "auto" else getattr(torch, dtype_name)
+        device = mc.get("device") or ("cuda" if torch.cuda.is_available() else "cpu")
+        if str(device).startswith("cuda") and not torch.cuda.is_available():
+            raise LocalModelError("device=cuda requested but torch.cuda.is_available() is False (check the CUDA build of torch / drivers)")
+        load_kw = {"dtype": dtype, "local_files_only": bool(mc.get("local_files_only", True))}
+        if mc.get("attn_implementation"):
+            load_kw["attn_implementation"] = mc["attn_implementation"]
+        device_map = mc.get("device_map")
+        if device_map:
+            load_kw["device_map"] = device_map
+        proc_kw = {"local_files_only": bool(mc.get("local_files_only", True))}
+        for k in ("min_pixels", "max_pixels"):
+            if mc.get(f"processor_{k}"):
+                proc_kw[k] = int(mc[f"processor_{k}"])
+        t0 = time.perf_counter()
+        try:
+            self.processor = AutoProcessor.from_pretrained(str(path), **proc_kw)
+            self.model = AutoModelForImageTextToText.from_pretrained(str(path), **load_kw)
+        except torch.cuda.OutOfMemoryError as e:
+            raise LocalModelError(f"CUDA out of memory while loading the model ({e}). Use a larger GPU, "
+                                  f"torch_dtype bfloat16, or device_map auto across GPUs.") from e
+        except OSError as e:
+            raise LocalModelError(f"could not load model/processor from {path} with local_files_only="
+                                  f"{load_kw['local_files_only']}: {e}") from e
+        cls = type(self.model).__name__
+        if cls != "Qwen3_5ForConditionalGeneration":
+            raise LocalModelError(f"loaded {cls}, expected Qwen3_5ForConditionalGeneration (multimodal)")
+        if not device_map:
+            self.model.to(device)
+        self.model.eval()
+        tok = self.processor.tokenizer
+        tok.padding_side = "left"                       # required for batched generation
+        self.runtime = {"model_class": cls, "processor_class": type(self.processor).__name__,
+                        "image_processor_class": type(self.processor.image_processor).__name__,
+                        "image_processor_size": _jsonable(getattr(self.processor.image_processor, "size", None)),
+                        "patch_size": getattr(self.processor.image_processor, "patch_size", None),
+                        "merge_size": getattr(self.processor.image_processor, "merge_size", None),
+                        "dtype": str(next(self.model.parameters()).dtype), "device": str(self.model.device),
+                        "hf_device_map": {k: str(v) for k, v in (getattr(self.model, "hf_device_map", None) or {}).items()} or None,
+                        "load_seconds": round(time.perf_counter() - t0, 1)}
+        self._resolve_thinking()
+
+    def _resolve_thinking(self) -> None:
+        want = bool(self.model_cfg.get("enable_thinking", False))
+        template = getattr(self.processor, "chat_template", None) or getattr(self.processor.tokenizer, "chat_template", None) or ""
+        supported = "enable_thinking" in template
+        probe = [{"role": "user", "content": [{"type": "text", "text": "x"}]}]
+        kw = {"enable_thinking": want} if supported else {}
+        rendered = self.processor.apply_chat_template(probe, tokenize=False, add_generation_prompt=True, **kw)
+        tail = rendered[-80:]
+        if re.search(r"<think>\s*</think>\s*$", rendered):
+            effective = False
+        elif re.search(r"<think>\s*$", rendered):
+            effective = True
+        elif "<think>" not in template:
+            effective = False                     # template has no thinking mechanism at all
+        else:
+            effective = None                      # cannot be determined from the rendered prompt
+        self.thinking = {"requested": want, "template_supports_enable_thinking": supported,
+                         "effective": effective, "generation_prompt_tail": tail}
+        self._template_kwargs = kw
+
+    # ------------------------------------------------------------------ inference
+    def _messages(self, images: list[PreparedImage], prompt: str) -> list[dict]:
+        content = [{"type": "image", "image": im.image} for im in images] + [{"type": "text", "text": prompt}]
+        return [{"role": "user", "content": content}]
+
+    def _generation_config(self):
+        g = copy.deepcopy(self.model.generation_config)
+        gc = self.gen_cfg
+        g.max_new_tokens = int(gc.get("max_new_tokens", 512))
+        g.do_sample = bool(gc.get("do_sample", False))
+        if g.do_sample:
+            for k in ("temperature", "top_p", "top_k"):
+                if gc.get(k) is not None:
+                    setattr(g, k, gc[k])
+        else:                                   # greedy: unset sampling knobs from the checkpoint defaults
+            g.temperature, g.top_p, g.top_k = None, None, None
+        if gc.get("repetition_penalty") is not None:
+            g.repetition_penalty = gc["repetition_penalty"]
+        return g
+
+    def effective_generation_config(self) -> dict:
+        if self.model is None:
+            return {}
+        g = self._generation_config()
+        return {k: getattr(g, k, None) for k in ("max_new_tokens", "do_sample", "temperature", "top_p", "top_k",
+                                                    "repetition_penalty", "num_beams")}
+
+    def predict(self, images: list[PreparedImage], prompt: str) -> VLMResult:
+        return self.predict_batch([(images, prompt)])[0]
+
+    def predict_batch(self, batch: list[tuple[list[PreparedImage], str]]) -> list[VLMResult]:
+        import torch
+        self.load()
+        convs = [self._messages(ims, p) for ims, p in batch]
+        t0 = time.perf_counter()
+        try:
+            inputs = self.processor.apply_chat_template(
+                convs if len(convs) > 1 else convs[0], tokenize=True, add_generation_prompt=True, return_dict=True,
+                return_tensors="pt", processor_kwargs={"padding": True} if len(convs) > 1 else None, **self._template_kwargs)
+            inputs = inputs.to(self.model.device)
+            with torch.inference_mode():
+                out = self.model.generate(**inputs, generation_config=self._generation_config())
+        except torch.cuda.OutOfMemoryError as e:
+            torch.cuda.empty_cache()
+            return [VLMResult(raw_response=None, status="inference_error", error=f"CUDA OOM: {e}", error_type="OutOfMemory")
+                    for _ in batch]
+        except Exception as e:  # noqa: BLE001 - recorded per sample, never hidden
+            return [VLMResult(raw_response=None, status="inference_error", error=f"{type(e).__name__}: {e}",
+                              error_type=type(e).__name__) for _ in batch]
+        latency = (time.perf_counter() - t0) * 1000.0 / len(batch)
+        n_in = inputs["input_ids"].shape[1]
+        gen = out[:, n_in:]
+        texts = self.processor.batch_decode(gen, skip_special_tokens=True, clean_up_tokenization_spaces=False)
+        pad_id = self.processor.tokenizer.pad_token_id
+        eos = self.model.generation_config.eos_token_id
+        eos_ids = set(eos if isinstance(eos, list) else [eos]) if eos is not None else set()
+        grid = inputs.get("image_grid_thw")
+        patch = self.runtime.get("patch_size") or 16
+        res = []
+        n_imgs = [len(ims) for ims, _ in batch]
+        offset = 0
+        for i, text in enumerate(texts):
+            ids = gen[i].tolist()
+            n_out = sum(1 for t in ids if t != pad_id and t not in eos_ids)
+            mask = inputs["attention_mask"][i]
+            sizes = None
+            if grid is not None:
+                rows = grid[offset: offset + n_imgs[i]].tolist()
+                sizes = [[int(w) * patch, int(h) * patch] for _, h, w in rows]      # [width, height] seen by the vision tower
+            offset += n_imgs[i]
+            res.append(VLMResult(raw_response=text, latency_ms=latency, input_tokens=int(mask.sum()), output_tokens=n_out,
+                                 model_version=self.ckpt.get("hf_snapshot_commit") or self.ckpt.get("config_sha256", "")[:12],
+                                 model_input_resolution=sizes,
+                                 extra={"thinking_effective": self.thinking.get("effective"),
+                                        "contains_think_tag": "<think>" in text or "</think>" in text}))
+        return res
+
+    # ------------------------------------------------------------------ provenance
+    def describe(self) -> dict:
+        mc = self.model_cfg
+        return {"backend": self.backend, "name": self.name, "model_path": str(mc.get("model_path")),
+                "device": mc.get("device"), "device_map": mc.get("device_map"), "torch_dtype": mc.get("torch_dtype"),
+                "local_files_only": bool(mc.get("local_files_only", True)), "attn_implementation": mc.get("attn_implementation"),
+                "checkpoint": self.ckpt, "runtime": self.runtime, "thinking": self.thinking,
+                "effective_generation_config": self.effective_generation_config()}
+
+    def fingerprint(self) -> dict:
+        mc = self.model_cfg
+        if not self.ckpt:
+            self.ckpt = inspect_checkpoint(Path(str(mc.get("model_path") or "")))     # cheap: config files only
+        return {"backend": self.backend, "name": self.name,
+                "checkpoint": {k: self.ckpt.get(k) for k in ("config_sha256", "weights_index_sha256", "hf_snapshot_commit")},
+                "torch_dtype": mc.get("torch_dtype"), "enable_thinking": bool(mc.get("enable_thinking", False)),
+                "processor_min_pixels": mc.get("processor_min_pixels"), "processor_max_pixels": mc.get("processor_max_pixels")}

@@ -1,0 +1,49 @@
+# E1 zero-shot - local Qwen3.5-9B (multimodal) on a GPU server.
+# Copy to configs/e1_qwen35_9b_local.server.yaml (git-ignored) and fill in the paths.
+# Paths may be absolute or relative to SurgIR_Bench/; env vars SURGIR_DATASET_ROOT / SURGIR_MODEL_PATH /
+# SURGIR_OUTPUT_DIR and CLI flags --dataset-root / --model-path / --output-dir override them.
+experiment:
+  id: E1
+  method: zero_shot
+  input_mode: dual_view            # dual_view implemented; top_only / side_only reserved
+  prompt: prompts/zero_shot_v1.txt
+  prompt_version: v1
+  seed: 42
+
+dataset:
+  root: /path/to/UFG-SIC           # folder holding eye/major/minor_tray_images_fgvc12
+  benchmark_root: benchmark        # frozen QA benchmark (questions.jsonl, ground_truth.jsonl, manifest)
+  verify_images: true              # sha256 of every selected image vs the benchmark before inference
+
+image:
+  max_side: null                   # null = original resolution (1000x1000); never upscaled
+  max_pixels: null
+
+model:
+  backend: local
+  name: Qwen3.5-9B
+  model_path: /path/to/Qwen3.5-9B  # local snapshot of Qwen/Qwen3.5-9B (weights are never downloaded by this code)
+  device: cuda
+  device_map: auto                 # requires `accelerate`; null -> model.to(device)
+  torch_dtype: bfloat16
+  local_files_only: true
+  enable_thinking: false           # chat-template switch; effective state is recorded in experiment_metadata.json
+  attn_implementation: null        # e.g. sdpa | flash_attention_2 (if installed)
+  processor_min_pixels: null       # null = processor defaults; the actual vision input size is recorded per sample
+  processor_max_pixels: null
+
+generation:
+  do_sample: false                 # deterministic greedy decoding
+  max_new_tokens: 512
+  batch_size: 1                    # >1 uses left-padded batched generation (validated path: 1)
+
+output:
+  root: results
+
+run:
+  abort_after_consecutive_errors: 10
+  progress_every: 1
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true
