@@ -208,6 +208,19 @@ def write_report(run_dir: Path, meta: dict, metrics: dict, by_tray, by_family, b
           "* Extra attributes stated by the model but absent from the GT are not penalised (they cannot be verified) - their rate is reported."]
     if metrics.get("is_mock"):
         L += ["* MOCK run: all of the above describes the pipeline, not a model."]
+    rd = metrics.get("retrieval_diagnostics")
+    if rd:
+        fi = meta.get("fineg") or {}
+        L += ["", "## 12. FineG-RAG retrieval diagnostics (evaluation only)", "",
+              f"Knowledge database `{(fi.get('fineg_kb') or {}).get('fineg_kb_id')}` ({json.dumps((fi.get('fineg_kb') or {}).get('counts', {}).get('representative_images'))} "
+              f"representative images), retrieval `{(fi.get('retrieval') or {}).get('retrieval_id')}` (fusion {(fi.get('retrieval') or {}).get('fusion')}), "
+              f"method params {json.dumps(meta.get('method_params'))}.", "",
+              f"GT -> KB type: {rd['mapping']} ({rd['classes_mappable']}/{rd['classes_total']} classes).", "",
+              "| diagnostic | value |", "|---|---|"]
+        for k in ("type_hit_group1", "type_hit_any_shown_group", "type_hit_top5_ranking", "L2_accuracy_given_group1_hit",
+                  "L2_accuracy_given_group1_miss", "prediction_follows_group1_type", "group1_name_would_score_correct"):
+            L.append(f"| {k} | {json.dumps(rd[k])} |")
+        L.append(f"| type_hit_group1_by_tray | {json.dumps(rd['type_hit_group1_by_tray'])} |")
     (run_dir / "report.md").write_text("\n".join(L) + "\n", encoding="utf-8")
 
 
