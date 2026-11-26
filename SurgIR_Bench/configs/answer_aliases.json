@@ -1,0 +1,607 @@
+{
+  "version": "aliases_v1",
+  "status": "frozen",
+  "frozen_at": "2026-11-26",
+  "frozen_before_any_model_result": true,
+  "policy": [
+    "Deterministic rules only: no fuzzy / edit-distance / embedding matching and no LLM judge.",
+    "An alias is listed only when both strings name the same instrument (spelling variant, abbreviation, or an established alternative name such as clamp/forceps/hemostat for the same eponymous hemostat). Evidence: SurgIR-KB taxonomy aliases built from official Aesculap / Sklar / KLS Martin catalogue naming (configs/taxonomy.yaml in the repository root) or standard US OR nomenclature.",
+    "Uncertain equivalences are recorded under pending_review and are NOT applied.",
+    "Any change requires a new version string, a changelog entry and re-evaluation of every run; changes must not be motivated by test-set results."
+  ],
+  "text": {
+    "comment": "applied to L1 and L2 strings after lower-casing, accent folding, removal of apostrophes and parenthesised text, and mapping of - / _ . , : ; to spaces",
+    "phrase_aliases": {
+      "needle driver": "needle holder",
+      "needle drivers": "needle holder",
+      "de bakey": "debakey",
+      "mc pherson": "mcpherson",
+      "von graefe": "graefe",
+      "o connor": "oconnor",
+      "bard parker": "bardparker",
+      "irrigation aspiration": "ia",
+      "irrigating aspirating": "ia",
+      "i a": "ia",
+      "bull dog": "bulldog",
+      "self retaining": "",
+      "artery forceps": "hemostatic forceps"
+    },
+    "token_aliases": {
+      "metz": "metzenbaum",
+      "castro": "castroviejo",
+      "wescott": "westcott",
+      "haemostat": "hemostat",
+      "haemostatic": "hemostatic",
+      "hemostats": "hemostat",
+      "forcep": "forceps",
+      "scissor": "scissors",
+      "clamps": "clamp",
+      "retractors": "retractor",
+      "holders": "holder",
+      "hooks": "hook",
+      "handles": "handle",
+      "cannulas": "cannula",
+      "cannulae": "cannula",
+      "canula": "cannula",
+      "adapters": "adapter",
+      "adaptor": "adapter",
+      "adaptors": "adapter",
+      "depressors": "depressor",
+      "calipers": "caliper",
+      "calliper": "caliper",
+      "callipers": "caliper",
+      "speculums": "speculum",
+      "specula": "speculum",
+      "markers": "marker",
+      "aspiration": "aspirating",
+      "aspirator": "aspirating",
+      "suture": "suturing",
+      "gill": "gills",
+      "barraquers": "barraquer",
+      "flush": "flushing",
+      "debakeys": "debakey",
+      "castroviejos": "castroviejo"
+    },
+    "l2_descriptor_drop": {
+      "comment": "generic descriptors dropped from L2 on both sides; checked to never merge two GT types",
+      "tokens": [
+        "surgical",
+        "tissue",
+        "dressing",
+        "dissecting",
+        "operating",
+        "thumb",
+        "ophthalmic",
+        "eye",
+        "lid",
+        "eyelid",
+        "instrument",
+        "style",
+        "pattern",
+        "type"
+      ]
+    },
+    "l2_attribute_drop": {
+      "comment": "variant words / measurements are L3 content: removed from L2 strings (none occurs in a GT type name)",
+      "tokens": [
+        "curved",
+        "curve",
+        "straight",
+        "angled",
+        "angulated",
+        "blunt",
+        "dull",
+        "sharp",
+        "pointed",
+        "toothed",
+        "teeth",
+        "tooth",
+        "serrated",
+        "smooth",
+        "locking",
+        "nonlocking",
+        "non",
+        "lock",
+        "ratchet",
+        "small",
+        "large",
+        "medium",
+        "long",
+        "short",
+        "delicate",
+        "extra",
+        "fine",
+        "standard",
+        "heavy",
+        "adult",
+        "pediatric",
+        "paediatric",
+        "double",
+        "single",
+        "ended",
+        "end",
+        "inch",
+        "inches",
+        "in",
+        "mm",
+        "cm",
+        "gauge",
+        "prong",
+        "prongs",
+        "pronged",
+        "rat",
+        "with",
+        "w",
+        "without",
+        "and",
+        "of",
+        "the",
+        "a",
+        "no",
+        "size",
+        "blade",
+        "blades",
+        "tip",
+        "tips",
+        "jaw",
+        "jaws",
+        "wire",
+        "v",
+        "plastic",
+        "white",
+        "female",
+        "male",
+        "adjustable",
+        "collet",
+        "screw",
+        "petit",
+        "petite",
+        "point",
+        "thoracic",
+        "regular",
+        "degree",
+        "degrees",
+        "deg"
+      ]
+    }
+  },
+  "l1": {
+    "families": {
+      "Adapters": {
+        "head_terms": [
+          "adapter"
+        ],
+        "aliases": []
+      },
+      "Calipers": {
+        "head_terms": [
+          "caliper"
+        ],
+        "aliases": []
+      },
+      "Cannulas": {
+        "head_terms": [
+          "cannula"
+        ],
+        "aliases": []
+      },
+      "Clamps": {
+        "head_terms": [
+          "clamp",
+          "hemostat"
+        ],
+        "aliases": [
+          "hemostatic forceps",
+          "hemostatic clamp",
+          "hemostat forceps"
+        ],
+        "evidence": "UFG-SIC places hemostats (Kelly, Crile, Mosquito, Kocher, Hemostat) under Clamps; 'hemostat' = 'hemostatic clamp' = 'hemostatic forceps' (US OR usage; SurgIR-KB aliases Kelly Clamp / Kelly Hemostatic Forceps / Kelly Hemostat)"
+      },
+      "Depressors": {
+        "head_terms": [
+          "depressor"
+        ],
+        "aliases": []
+      },
+      "Forceps": {
+        "head_terms": [
+          "forceps",
+          "pickups",
+          "pickup"
+        ],
+        "aliases": []
+      },
+      "Hooks": {
+        "head_terms": [
+          "hook"
+        ],
+        "aliases": []
+      },
+      "Needle Holders": {
+        "head_terms": [
+          "needle holder"
+        ],
+        "aliases": []
+      },
+      "Retractors": {
+        "head_terms": [
+          "retractor"
+        ],
+        "aliases": []
+      },
+      "Scalpel Handles": {
+        "head_terms": [
+          "scalpel handle",
+          "knife handle",
+          "blade handle",
+          "bp handle",
+          "bardparker handle"
+        ],
+        "aliases": []
+      },
+      "Scissors": {
+        "head_terms": [
+          "scissors"
+        ],
+        "aliases": []
+      },
+      "Speculums": {
+        "head_terms": [
+          "speculum"
+        ],
+        "aliases": []
+      }
+    },
+    "rule": "exact alias first; otherwise the head term occurring last in the phrase decides the family (e.g. 'Tissue Forceps' -> Forceps, 'Towel Clamp' -> Clamps, 'Self-retaining Retractor' -> Retractors); no head term -> unmapped"
+  },
+  "l2": {
+    "comment": "approved alternative names per GT L2 type (canonicalised with the text rules above; word order is ignored)",
+    "types": {
+      "Flushing Adapter": [],
+      "Castroviejo Caliper": [],
+      "Chang Perfluoron I/A Cannula": [
+        "Chang Perfluoron Cannula",
+        "Chang Perfluoron Irrigation/Aspiration Cannula",
+        "Chang I/A Cannula"
+      ],
+      "Gills Aspirating Cannula": [],
+      "Viscoelastic Aspirating Cannula": [
+        "Viscoelastic Aspiration Cannula"
+      ],
+      "Adson Tonsil Clamp": [
+        "Adson Tonsil Forceps",
+        "Adson Tonsil Hemostat",
+        "Adson Tonsil Hemostatic Forceps"
+      ],
+      "Allis Clamp": [
+        "Allis Forceps",
+        "Allis Tissue Forceps",
+        "Allis Tissue Clamp"
+      ],
+      "Babcock Clamp": [
+        "Babcock Forceps",
+        "Babcock Tissue Forceps",
+        "Babcock Intestinal Forceps",
+        "Babcock Tissue Clamp"
+      ],
+      "Backhaus Clamp": [
+        "Backhaus Towel Clamp",
+        "Backhaus Towel Forceps",
+        "Backhaus Towel Clip"
+      ],
+      "Bulldog Serrefine Clamp": [
+        "Bulldog Clamp",
+        "Serrefine Clamp",
+        "Serrefine",
+        "Bulldog Serrefine",
+        "Serrefine Forceps"
+      ],
+      "Crile Clamp": [
+        "Crile Forceps",
+        "Crile Hemostat",
+        "Crile Hemostatic Forceps",
+        "Crile Artery Forceps",
+        "Crile Hemostatic Clamp"
+      ],
+      "DeBakey Aneurysm Clamp": [
+        "DeBakey Aneurysm Forceps"
+      ],
+      "Edna Clamp": [
+        "Edna Towel Clamp",
+        "Edna Towel Forceps"
+      ],
+      "Hemostat Clamp": [
+        "Hemostat",
+        "Hemostatic Clamp",
+        "Hemostatic Forceps",
+        "Hemostat Forceps"
+      ],
+      "Kelly Clamp": [
+        "Kelly Forceps",
+        "Kelly Hemostat",
+        "Kelly Hemostatic Forceps",
+        "Kelly Artery Forceps",
+        "Kelly Hemostatic Clamp"
+      ],
+      "Kocher Clamp": [
+        "Kocher Forceps",
+        "Kocher Hemostat",
+        "Kocher Hemostatic Forceps",
+        "Ochsner Clamp",
+        "Ochsner Forceps",
+        "Kocher-Ochsner Forceps",
+        "Kocher-Ochsner Clamp",
+        "Rochester-Ochsner Forceps"
+      ],
+      "Mosquito Clamp": [
+        "Mosquito Forceps",
+        "Mosquito Hemostat",
+        "Mosquito Hemostatic Forceps",
+        "Halsted Mosquito Forceps",
+        "Halsted Mosquito Clamp",
+        "Halsted Mosquito Hemostat",
+        "Halsted-Mosquito Hemostatic Forceps",
+        "Halsted Mosquito"
+      ],
+      "Right Angle Clamp": [
+        "Right Angle Forceps",
+        "Right-Angled Clamp",
+        "Right-Angled Forceps",
+        "Right Angle Hemostat",
+        "Right Angle Hemostatic Forceps",
+        "Mixter Clamp",
+        "Mixter Forceps",
+        "Mixter Right Angle Clamp",
+        "Mixter Right Angle Forceps"
+      ],
+      "Sponge Clamp": [
+        "Sponge Forceps",
+        "Sponge Holding Forceps",
+        "Sponge-Holding Forceps",
+        "Sponge Holder",
+        "Foerster Sponge Forceps",
+        "Forester Sponge Forceps",
+        "Foerster Sponge Clamp"
+      ],
+      "Tonsil Clamp": [
+        "Tonsil Forceps",
+        "Tonsil Hemostat",
+        "Tonsil Hemostatic Forceps"
+      ],
+      "O'Connor Scleral Marker": [],
+      "Schocket Scleral Depressor": [
+        "Schocket Depressor"
+      ],
+      "Adson Forceps": [],
+      "Bishop-Harmon Forceps": [],
+      "Bonaccolto Conjunctival Forceps": [],
+      "Castroviejo Suturing Forceps": [],
+      "Cross-Action Scleral Plug Forceps": [],
+      "DeBakey Forceps": [
+        "DeBakey Atraumatic Forceps"
+      ],
+      "Ferris-Smith Forceps": [],
+      "General Forceps": [
+        "Forceps",
+        "Standard Forceps",
+        "Anatomical Forceps",
+        "Pickups",
+        "Pick-ups",
+        "Pickup Forceps"
+      ],
+      "Harms Tying Forceps": [],
+      "Landers Vitrectomy Lens Forceps": [],
+      "McPherson Bipolar Forceps": [],
+      "McPherson Tying Forceps": [],
+      "Nugent Utility Forceps": [],
+      "Gass Retinal Detachment Hook": [],
+      "Graefe Muscle Hook": [
+        "Graefe Strabismus Hook"
+      ],
+      "Jameson Muscle Hook": [
+        "Jameson Strabismus Hook"
+      ],
+      "Sinskey II Lens Manipulating Hook": [
+        "Sinskey II Hook",
+        "Sinskey II Lens Hook",
+        "Sinskey II Manipulating Hook",
+        "Sinskey II Lens Manipulator"
+      ],
+      "Castroviejo Needle Holder": [],
+      "Mayo-Hegar Needle Holder": [
+        "Mayo Needle Holder"
+      ],
+      "McPherson Needle Holder": [],
+      "Webster Needle Holder": [],
+      "Army-Navy Retractor": [],
+      "Gelpi Retractor": [],
+      "Goulet Retractor": [],
+      "Lobe Retractor": [],
+      "Rake Retractor": [
+        "Rake"
+      ],
+      "Schepens Orbital Retractor": [],
+      "Senn Retractor": [
+        "Senn-Miller Retractor"
+      ],
+      "Vein Retractor": [],
+      "Weitlaner Retractor": [],
+      "Beaver Blade Handle": [
+        "Beaver Handle",
+        "Beaver Knife Handle",
+        "Beaver Scalpel Handle"
+      ],
+      "Scalpel Handle": [
+        "Knife Handle",
+        "BP Handle",
+        "Bard-Parker Handle",
+        "Bard-Parker Scalpel Handle",
+        "Bard Parker Knife Handle"
+      ],
+      "Knapp Strabismus Scissors": [],
+      "Mayo Scissors": [],
+      "Metzenbaum Scissors": [],
+      "Vannas Capsulotomy Scissors": [
+        "Vannas Scissors"
+      ],
+      "Westcott Stitch Scissors": [],
+      "Westcott Tenotomy Scissors": [],
+      "Barraquer Eye Speculum": [],
+      "Lieberman Eye Speculum": []
+    },
+    "head_completion": "if a predicted L2 contains no instrument head noun (e.g. 'Metzenbaum'), the head term of the PREDICTED L1 family is appended before matching ('Metzenbaum' + L1 'Scissors' -> 'Metzenbaum Scissors')"
+  },
+  "l3": {
+    "comment": "attribute vocabulary; see src/surgir_bench/evaluation/normalization.py (parse_l3). Strict L3 = every attribute present in the GT is present and equal in the prediction; extra predicted attributes are not penalised but are reported",
+    "length": {
+      "inch_to_mm": 25.4,
+      "same_unit_abs_tolerance_mm": 0.3,
+      "metric_vs_inch_relative_tolerance": 0.03,
+      "rationale": "Inch predictions must equal the nominal inch size (5 1/4 = 5.25 in). A metric prediction is compared with the inch GT after exact conversion with a +-3% tolerance: manufacturer metric nominal sizes of inch instruments deviate <= 1.6% (7 in = 177.8 mm ~ 18 cm; 12 in = 304.8 mm ~ 30 cm), while the smallest gap between two GT lengths of the same L2 type in UFG-SIC is 6.7% (Right Angle Clamp 7 vs 7.5 in), so 3% (< half the gap) can never match two GT sizes of one type. Exact-conversion agreement (<= 0.3 mm) is reported separately as length_exact."
+    },
+    "tip_size_mm_abs_tolerance": 0.005,
+    "blade_size_mm_abs_tolerance": 0.25,
+    "angle_deg_abs_tolerance": 0.5
+  },
+  "pending_review": [
+    {
+      "level": "L1",
+      "candidate": "Scalpel",
+      "gt": "Scalpel Handles",
+      "reason": "a scalpel is handle + blade; the images show a handle only"
+    },
+    {
+      "level": "L1",
+      "candidate": "Marker / Scleral Marker",
+      "gt": "Depressors",
+      "reason": "UFG-SIC files the O'Connor scleral marker under Depressors (folder 'Depressor OConnor Scleral Marker')"
+    },
+    {
+      "level": "L1",
+      "candidate": "Forceps (for Allis / Babcock / towel / sponge clamps)",
+      "gt": "Clamps",
+      "reason": "these are also called tissue / towel / sponge forceps; family naming convention differs from UFG-SIC; reported only via the diagnostic L1 metric with Clamps+Forceps merged"
+    },
+    {
+      "level": "L2",
+      "candidate": "Schnidt Forceps",
+      "gt": "Tonsil Clamp",
+      "reason": "Schnidt is one specific tonsil hemostat design"
+    },
+    {
+      "level": "L2",
+      "candidate": "Overholt Clamp",
+      "gt": "Right Angle Clamp",
+      "reason": "Overholt is a distinct right-angle design"
+    },
+    {
+      "level": "L2",
+      "candidate": "Volkmann (Rake) Retractor",
+      "gt": "Rake Retractor",
+      "reason": "GT names a generic rake; Volkmann is a specific rake design"
+    },
+    {
+      "level": "L2",
+      "candidate": "Hegar Needle Holder",
+      "gt": "Mayo-Hegar Needle Holder",
+      "reason": "Hegar alone also names Olsen-Hegar / Hegar-Baumgartner designs"
+    },
+    {
+      "level": "L2",
+      "candidate": "Castroviejo Forceps / Castroviejo Tissue Forceps",
+      "gt": "Castroviejo Suturing Forceps",
+      "reason": "Castroviejo forceps also include tying / fixation designs"
+    },
+    {
+      "level": "L2",
+      "candidate": "Westcott Scissors",
+      "gt": "Westcott Stitch Scissors | Westcott Tenotomy Scissors",
+      "reason": "ambiguous between two GT types"
+    },
+    {
+      "level": "L2",
+      "candidate": "McPherson Forceps",
+      "gt": "McPherson Tying Forceps | McPherson Bipolar Forceps",
+      "reason": "ambiguous between two GT types"
+    },
+    {
+      "level": "L2",
+      "candidate": "Sinskey Hook / Sinskey Lens Manipulating Hook",
+      "gt": "Sinskey II Lens Manipulating Hook",
+      "reason": "Sinskey II is a specific model"
+    },
+    {
+      "level": "L2",
+      "candidate": "Harms Forceps / Nugent Forceps / Bonaccolto Forceps / Landers Forceps / Knapp Scissors / Gass Hook / Jameson Hook / Schepens Retractor / Gills Cannula / Chang Cannula",
+      "gt": "corresponding GT type",
+      "reason": "eponym and head correct but the type descriptor of the GT name is missing; the eponym makes several designs"
+    },
+    {
+      "level": "L2",
+      "candidate": "DeBakey Clamp / DeBakey Vascular Clamp",
+      "gt": "DeBakey Aneurysm Clamp",
+      "reason": "DeBakey names many vascular clamps"
+    },
+    {
+      "level": "L2",
+      "candidate": "Adson Clamp / Adson Hemostatic Forceps",
+      "gt": "Adson Tonsil Clamp",
+      "reason": "Adson hemostatic forceps exist as a separate design"
+    },
+    {
+      "level": "L2",
+      "candidate": "Sponge Stick",
+      "gt": "Sponge Clamp",
+      "reason": "OR slang"
+    },
+    {
+      "level": "L2",
+      "candidate": "Scleral Plug Forceps",
+      "gt": "Cross-Action Scleral Plug Forceps",
+      "reason": "cross-action is part of the type name"
+    },
+    {
+      "level": "L2",
+      "candidate": "O'Connor Marker / Scleral Marker",
+      "gt": "O'Connor Scleral Marker",
+      "reason": "descriptor missing / eponym missing"
+    },
+    {
+      "level": "L2",
+      "candidate": "Luer Adapter / Irrigation Adapter",
+      "gt": "Flushing Adapter",
+      "reason": "different adapter functions"
+    },
+    {
+      "level": "L2",
+      "candidate": "Towel Clamp / Towel Clip",
+      "gt": "Backhaus Clamp | Edna Clamp",
+      "reason": "ambiguous between two GT types"
+    },
+    {
+      "level": "L3",
+      "candidate": "Serrated",
+      "gt": "Smooth (non-toothed thumb forceps)",
+      "reason": "dressing forceps are 'smooth' (no teeth) yet usually serrated"
+    },
+    {
+      "level": "L3",
+      "candidate": "Standard Tip",
+      "gt": "Regular Tip",
+      "reason": "probable synonym; not verified for right-angle clamps"
+    },
+    {
+      "level": "L3",
+      "candidate": "Delicate",
+      "gt": "Extra-Delicate",
+      "reason": "distinct catalogue grades"
+    }
+  ],
+  "changelog": [
+    {
+      "version": "aliases_v1",
+      "date": "2026-11-26",
+      "change": "initial frozen version, written before any E1 model output existed"
+    }
+  ]
+}
