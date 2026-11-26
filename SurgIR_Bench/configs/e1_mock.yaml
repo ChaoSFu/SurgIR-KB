@@ -1,0 +1,40 @@
+# Offline pipeline test (no GPU, no API). Outputs are configured strings, NOT model predictions;
+# reports of mock runs are marked as such. Used by tests and local smoke checks.
+experiment:
+  id: E1
+  method: zero_shot
+  input_mode: dual_view
+  prompt: prompts/zero_shot_v1.txt
+  prompt_version: v1
+  seed: 42
+
+dataset:
+  root: FGVC12_CVPR2025_Datasets
+  benchmark_root: benchmark
+  verify_images: true
+
+image:
+  max_side: null
+  max_pixels: null
+
+model:
+  backend: mock
+  name: mock-fixed
+  mode: hash_cycle
+  responses:
+    - '{"L1": "Scissors", "L2": "Metzenbaum Scissors", "L3": "Curved, 7 inch"}'
+    - "```json\n{\"L1\": \"Clamps\", \"L2\": \"Kelly Hemostat\", \"L3\": \"Curved\"}\n```"
+    - 'The instrument is {"L1": "Forceps", "L2": "Adson Tissue Forceps", "L3": "1x2 teeth"} as seen.'
+    - '{"L1": "Unknown", "L2": "Unknown", "L3": "Unknown"}'
+    - 'not a json answer'
+
+generation:
+  max_new_tokens: 64
+  batch_size: 1
+
+output:
+  root: results
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true

@@ -1,0 +1,375 @@
+"""Experiment runner: config -> benchmark checks -> sample selection -> incremental inference -> metadata
+-> (separately loaded) evaluation.
+
+Isolation: the inference phase reads questions.jsonl + benchmark_manifest.json only. Ground truth is
+loaded by surgir_bench.evaluation after inference has finished (tests run inference with the GT file
+removed). Results: <output_root>/<experiment_id>/<backend>/<model_name>/<run_id>/.
+
+Resume: each run stores run_fingerprint.json (model, prompt, benchmark, generation, method, input mode,
+image preprocessing, parser). A run is continued only if the fingerprint AND the sample list are
+identical; samples already answered (success or parse_error) are never sent again - only samples with
+no record or a service/inference error are (re)tried.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import logging
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+from .common import (BENCH_ROOT, ENV_OVERRIDES, append_jsonl, git_info, load_yaml, read_json, read_jsonl, rel_to_bench,
+                     resolve_path, runtime_info, sha256_file, stable_hash, utc_now, write_json)
+from .dataset.questions import load_questions, select, verify_images
+from .methods.parsing import PARSER_VERSION
+
+log = logging.getLogger("surgir_bench")
+
+SMOKE_TOP_IMAGE = "minor_tray_images_fgvc12/SCISSORS METZ CURVED 7/topCam/09_topCam.png"   # spec-confirmed smoke sample
+
+DEFAULTS = {
+    "experiment": {"id": "E1", "method": "zero_shot", "input_mode": "dual_view", "prompt": "prompts/zero_shot_v1.txt",
+                   "prompt_version": "v1", "seed": 42},
+    "dataset": {"root": "FGVC12_CVPR2025_Datasets", "benchmark_root": "benchmark", "verify_images": True},
+    "image": {"max_side": None, "max_pixels": None},
+    "model": {},
+    "generation": {},
+    "output": {"root": "results"},
+    "run": {"api_confirm_threshold": 30, "abort_after_consecutive_errors": 10, "progress_every": 1},
+    "evaluation": {"aliases": "configs/answer_aliases.json", "run_after_inference": True},
+}
+# generation keys that cannot change model outputs (excluded from the resume fingerprint)
+_NON_OUTPUT_KEYS = {"timeout", "max_retries", "concurrency"}
+
+
+def deep_merge(a: dict, b: dict) -> dict:
+    out = copy.deepcopy(a)
+    for k, v in (b or {}).items():
+        out[k] = deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def load_config(path: Path, overrides: dict) -> dict:
+    cfg = deep_merge(DEFAULTS, load_yaml(path))
+    ds = cfg["dataset"]
+    if ds.get("questions"):                                # spec-style `dataset.questions: benchmark/questions.jsonl`
+        ds["benchmark_root"] = str(Path(ds["questions"]).parent)
+    for key, env in ENV_OVERRIDES.items():                 # env < CLI
+        if os.environ.get(env):
+            overrides.setdefault(key, os.environ[env])
+    if overrides.get("dataset_root"):
+        ds["root"] = overrides["dataset_root"]
+    if overrides.get("benchmark_root"):
+        ds["benchmark_root"] = overrides["benchmark_root"]
+    if overrides.get("model_path"):
+        cfg["model"]["model_path"] = overrides["model_path"]
+    if overrides.get("model_name"):
+        cfg["model"]["name"] = overrides["model_name"]
+    if overrides.get("output_dir"):
+        cfg["output"]["root"] = overrides["output_dir"]
+    if overrides.get("seed") is not None:
+        cfg["experiment"]["seed"] = int(overrides["seed"])
+    cfg["generation"].setdefault("seed", cfg["experiment"]["seed"])
+    if cfg["model"].get("model_path"):
+        mp = resolve_path(cfg["model"]["model_path"])
+        cfg["model"]["model_path"] = str(mp)
+    cfg["_config_file"] = rel_to_bench(path)
+    return cfg
+
+
+def safe_name(s: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(s)).strip("_") or "model"
+
+
+def gpu_info() -> list[dict] | None:
+    if "torch" in sys.modules:
+        import torch
+        if torch.cuda.is_available():
+            return [{"name": torch.cuda.get_device_name(i), "memory_gb": round(torch.cuda.get_device_properties(i).total_memory / 2**30, 1)}
+                    for i in range(torch.cuda.device_count())]
+    if shutil.which("nvidia-smi"):
+        try:
+            out = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
+                                 capture_output=True, text=True, timeout=10).stdout.strip()
+            return [dict(zip(("name", "memory", "driver"), [x.strip() for x in ln.split(",")])) for ln in out.splitlines() if ln]
+        except (OSError, subprocess.SubprocessError):
+            return None
+    return None
+
+
+def latest_records(pred_path: Path) -> dict[str, dict]:
+    if not pred_path.exists():
+        return {}
+    out = {}
+    for r in read_jsonl(pred_path, tolerant=True):            # last record per sample wins
+        out[r["sample_id"]] = r
+    return out
+
+
+def fingerprint_diff(a: dict, b: dict, prefix: str = "") -> list[str]:
+    diffs = []
+    for k in sorted(set(a) | set(b)):
+        va, vb = a.get(k), b.get(k)
+        if isinstance(va, dict) and isinstance(vb, dict):
+            diffs += fingerprint_diff(va, vb, f"{prefix}{k}.")
+        elif va != vb:
+            diffs.append(f"{prefix}{k}: {va!r} != {vb!r}")
+    return diffs
+
+
+class Runner:
+    def __init__(self, cfg: dict, args):
+        self.cfg, self.args = cfg, args
+        self.dataset_root = resolve_path(cfg["dataset"]["root"])
+        self.benchmark_root = resolve_path(cfg["dataset"]["benchmark_root"])
+        self.prompt_path = resolve_path(cfg["experiment"]["prompt"])
+
+    # ------------------------------------------------------------------ setup
+    def prepare(self):
+        from .methods.zero_shot import ZeroShotMethod
+        from .models.factory import make_client
+        exp = self.cfg["experiment"]
+        if exp["method"] != "zero_shot":
+            raise ValueError(f"E1 runner implements method=zero_shot only (got {exp['method']})")
+        self.questions_all, self.manifest = load_questions(self.benchmark_root)
+        self.samples = self._select()
+        if not self.samples:
+            raise SystemExit("no samples selected")
+        if self.cfg["dataset"].get("verify_images", True):
+            vr = verify_images(self.samples, self.dataset_root)
+            if not vr["ok"]:
+                out = resolve_path("reports/benchmark_verification_failed.json")
+                write_json(out, {"checked_at": utc_now(), "dataset_root": str(self.dataset_root), **vr})
+                raise SystemExit(f"image verification FAILED (missing={len(vr['missing'])}, hash mismatch={len(vr['hash_mismatch'])}, "
+                                 f"view order ok={vr['view_order_ok']}) - see {rel_to_bench(out)}; formal runs must not continue")
+            self.image_check = vr
+        self.prompt_text = self.prompt_path.read_text(encoding="utf-8")
+        self.prompt_sha = sha256_file(self.prompt_path)
+        gen = dict(self.cfg["generation"])
+        self.client = make_client(self.cfg["model"], gen)
+        self.fingerprint = {
+            "experiment_id": exp["id"], "method": "vlm_zero_shot", "input_mode": exp["input_mode"],
+            "prompt_version": exp["prompt_version"], "prompt_sha256": self.prompt_sha,
+            "benchmark_id": self.manifest["benchmark_id"], "benchmark_version": self.manifest["benchmark_version"],
+            "questions_sha256": self.manifest["files"]["questions.jsonl"]["sha256"],
+            "model": self.client.fingerprint(),
+            "generation": {k: v for k, v in gen.items() if k not in _NON_OUTPUT_KEYS},
+            "image": self.cfg["image"], "parser_version": PARSER_VERSION,
+        }
+        self.sample_ids = [q["sample_id"] for q in self.samples]
+        self.model_dir = (resolve_path(self.cfg["output"]["root"]) / exp["id"] / self.client.backend / safe_name(self.client.name))
+        self.run_dir = self._resolve_run_dir()
+        self.method = ZeroShotMethod(self.client, self.prompt_text, exp["prompt_version"], self.prompt_sha, exp["input_mode"],
+                                     self.dataset_root, self.cfg["image"], exp["id"], self.run_dir.name)
+
+    def _select(self) -> list[dict]:
+        a = self.args
+        ids = []
+        for s in a.sample_id or []:
+            ids += [x for x in s.split(",") if x]
+        if a.sample_list:
+            sl = read_json(resolve_path(a.sample_list))
+            ids += sl["sample_ids"] if isinstance(sl, dict) else list(sl)
+        if a.smoke:
+            ids += [q["sample_id"] for q in self.questions_all if q["images"][0]["path"] == SMOKE_TOP_IMAGE]
+        return select(self.questions_all, sample_ids=ids or None, trays=a.tray, class_names=a.class_name,
+                      limit=a.limit, seed=self.cfg["experiment"]["seed"])
+
+    def _resolve_run_dir(self) -> Path:
+        a = self.args
+        fp_hash = stable_hash(self.fingerprint)[:8]
+        candidates = []
+        if self.model_dir.exists():
+            for d in sorted(self.model_dir.iterdir(), reverse=True):
+                f = d / "run_fingerprint.json"
+                if f.exists():
+                    candidates.append((d, read_json(f)))
+        if a.run_id:
+            match = [c for c in candidates if c[0].name == a.run_id]
+            if not match:
+                raise SystemExit(f"--run-id {a.run_id} not found under {rel_to_bench(self.model_dir)}")
+            candidates = match
+        if a.resume or a.run_id:
+            if not candidates:
+                raise SystemExit(f"--resume: no previous run under {rel_to_bench(self.model_dir)}")
+            d, stored = candidates[0]
+            no_selection = not (a.sample_id or a.sample_list or a.smoke or a.tray or a.class_name or a.limit is not None)
+            if no_selection:                               # plain --resume: continue the stored sample list
+                by_id = {q["sample_id"]: q for q in self.questions_all}
+                missing = [s for s in stored["sample_ids"] if s not in by_id]
+                if missing:
+                    raise SystemExit(f"stored sample ids not in this benchmark: {missing[:5]}")
+                self.samples = [by_id[s] for s in stored["sample_ids"]]
+                self.sample_ids = list(stored["sample_ids"])
+            diffs = fingerprint_diff(stored["fingerprint"], self.fingerprint)
+            if stored["sample_ids"] != self.sample_ids:
+                diffs.append(f"sample list differs ({len(stored['sample_ids'])} stored vs {len(self.sample_ids)} now)")
+            if diffs:
+                raise SystemExit("refusing to resume - configuration differs from the stored run:\n  " + "\n  ".join(diffs))
+            log.info("resuming run %s", rel_to_bench(d))
+            return d
+        if not a.new_run:                                  # default: continue an identical run instead of re-calling the model
+            for d, stored in candidates:
+                if stored["fingerprint"] == self.fingerprint and stored["sample_ids"] == self.sample_ids:
+                    log.info("identical configuration + sample list found -> continuing %s (use --new-run for a fresh run)",
+                             rel_to_bench(d))
+                    return d
+        run_id = time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + f"_{fp_hash}"
+        d = self.model_dir / run_id
+        d.mkdir(parents=True, exist_ok=False)
+        write_json(d / "run_fingerprint.json", {"fingerprint": self.fingerprint, "fingerprint_sha256": stable_hash(self.fingerprint),
+                                                "sample_ids": self.sample_ids})
+        return d
+
+    # ------------------------------------------------------------------ metadata
+    def _write_config_and_metadata(self, status: str, started: str, counts: dict | None = None, ended: str | None = None):
+        cfg = {k: v for k, v in self.cfg.items() if not k.startswith("_")}
+        write_json(self.run_dir / "experiment_config.json", {
+            "config_file": self.cfg.get("_config_file"), "resolved_config": cfg,
+            "resolved_paths": {"dataset_root": str(self.dataset_root), "benchmark_root": str(self.benchmark_root),
+                               "prompt": str(self.prompt_path), "output_dir": str(self.run_dir)},
+            "cli": {k: v for k, v in vars(self.args).items()}})
+        mf = self.manifest
+        prev = self.run_dir / "experiment_metadata.json"
+        sessions = []
+        if prev.exists():
+            try:
+                pm = read_json(prev)
+                sessions = pm.get("sessions") or []
+                first_started = pm.get("first_started_at") or pm.get("started_at")
+            except (ValueError, OSError):
+                first_started = started
+        else:
+            first_started = started
+        if not sessions or sessions[-1].get("session_id") != self.session_id:
+            sessions.append({"session_id": self.session_id, "started_at": started})
+        sessions[-1].update({"status": status, "ended_at": ended, "git_commit": (git_info() or {}).get("commit_sha")})
+        meta = {
+            "status": status, "first_started_at": first_started, "sessions": sessions, "run_id": self.run_dir.name, "experiment_id": self.cfg["experiment"]["id"],
+            "method": "vlm_zero_shot", "input_mode": self.cfg["experiment"]["input_mode"],
+            "started_at": started, "ended_at": ended, "git": git_info(),
+            "benchmark": {"benchmark_id": mf["benchmark_id"], "benchmark_version": mf["benchmark_version"],
+                          "content_hash": mf["content_hash"], "questions_sha256": mf["files"]["questions.jsonl"]["sha256"],
+                          "images_digest": mf["images_digest"], "benchmark_root": str(self.benchmark_root)},
+            "ground_truth_version": mf["ground_truth_version"],
+            "prompt": {"path": rel_to_bench(self.prompt_path), "version": self.cfg["experiment"]["prompt_version"], "sha256": self.prompt_sha},
+            "parser_version": PARSER_VERSION,
+            "model": self.client.describe(), "fingerprint_sha256": stable_hash(self.fingerprint),
+            "generation": self.cfg["generation"], "image_preprocessing": self.cfg["image"],
+            "seed": self.cfg["experiment"]["seed"], "runtime": runtime_info(), "gpu": gpu_info(),
+            "image_verification": getattr(self, "image_check", None) and {k: v for k, v in self.image_check.items() if k != "missing"},
+            "n_samples": len(self.sample_ids), "sample_ids": self.sample_ids, "counts": counts,
+        }
+        write_json(self.run_dir / "experiment_metadata.json", meta)
+        write_json(self.run_dir / "sample_list.json", {"selection": {"sample_id": self.args.sample_id, "tray": self.args.tray,
+                                                                     "class_name": self.args.class_name, "limit": self.args.limit,
+                                                                     "seed": self.cfg["experiment"]["seed"], "smoke": self.args.smoke,
+                                                                     "sample_list": self.args.sample_list},
+                                                       "benchmark_version": mf["benchmark_version"], "sample_ids": self.sample_ids})
+
+    # ------------------------------------------------------------------ cost gate
+    def _cost_gate(self, pending: int):
+        if self.client.backend != "api" or pending <= int(self.cfg["run"]["api_confirm_threshold"]) or self.args.yes:
+            return
+        est = self._estimate_cost(pending)
+        raise SystemExit(f"API run of {pending} samples ({2 * pending} images) exceeds run.api_confirm_threshold="
+                         f"{self.cfg['run']['api_confirm_threshold']}. Estimated cost: {est}. Re-run with --yes after authorising the spend.")
+
+    def _estimate_cost(self, n: int) -> str:
+        price = self.cfg["model"].get("pricing") or {}
+        toks = []
+        for d in self.model_dir.glob("*/predictions.jsonl"):
+            toks += [(r.get("input_tokens"), r.get("output_tokens")) for r in read_jsonl(d, tolerant=True)
+                     if r.get("input_tokens") is not None and r.get("output_tokens") is not None]
+        if not toks:
+            return "unknown (run a --limit 1 smoke test first to measure tokens per sample)"
+        ain = sum(t[0] for t in toks) / len(toks)
+        aout = sum(t[1] for t in toks) / len(toks)
+        if price.get("input_per_1m_tokens") is None or price.get("output_per_1m_tokens") is None:
+            return f"~{ain:.0f} input + {aout:.0f} output tokens/sample measured; set model.pricing for a USD estimate"
+        usd = n * (ain * float(price["input_per_1m_tokens"]) + aout * float(price["output_per_1m_tokens"])) / 1e6
+        return f"~USD {usd:.2f} ({ain:.0f} in + {aout:.0f} out tokens/sample from {len(toks)} earlier calls)"
+
+    # ------------------------------------------------------------------ main loop
+    def run(self) -> Path:
+        started = utc_now()
+        self.session_id = uuid.uuid4().hex[:12]
+        pred_path = self.run_dir / "predictions.jsonl"
+        done = latest_records(pred_path)
+        pending = [q for q in self.samples if q["sample_id"] not in done or done[q["sample_id"]]["status"] == "inference_error"]
+        kept = len(self.samples) - len(pending)
+        print(f"run dir : {rel_to_bench(self.run_dir)}")
+        print(f"samples : {len(self.samples)} selected, {kept} already answered (kept), {len(pending)} to run")
+        self._cost_gate(len(pending))
+        fh = logging.FileHandler(self.run_dir / "run.log", encoding="utf-8")
+        fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        log.addHandler(fh)
+        self._write_config_and_metadata("running", started)
+        status = "completed"
+        if pending:
+            t0 = time.perf_counter()
+            self.client.load()                               # weights / session loaded exactly once
+            log.info("model loaded: %s", json.dumps(self.client.describe(), default=str)[:2000])
+            self._write_config_and_metadata("running", started)
+            stats = {"success": 0, "parse_error": 0, "inference_error": 0, "lat": []}
+            consecutive_err = [0]
+            abort_n = int(self.cfg["run"]["abort_after_consecutive_errors"])
+
+            def on_record(rec, i):
+                append_jsonl(pred_path, rec)
+                stats[rec["status"]] += 1
+                if rec.get("latency_ms") is not None and rec["status"] != "inference_error":
+                    stats["lat"].append(rec["latency_ms"])
+                consecutive_err[0] = consecutive_err[0] + 1 if rec["status"] == "inference_error" else 0
+                el = time.perf_counter() - t0
+                eta = el / i * (len(pending) - i)
+                avg = sum(stats["lat"]) / len(stats["lat"]) if stats["lat"] else float("nan")
+                msg = (f"[{i}/{len(pending)}] ok={stats['success']} parse_err={stats['parse_error']} "
+                       f"inf_err={stats['inference_error']} avg_latency={avg:.0f}ms elapsed={el/60:.1f}min eta={eta/60:.1f}min")
+                if i % int(self.cfg["run"]["progress_every"]) == 0 or i == len(pending):
+                    print(msg, flush=True)
+                log.info("%s %s %s", rec["sample_id"], rec["status"], msg)
+                if rec["status"] == "inference_error":
+                    log.warning("%s inference_error: %s", rec["sample_id"], rec.get("error"))
+                if abort_n and consecutive_err[0] >= abort_n:
+                    raise RuntimeError(f"{abort_n} consecutive inference errors (last: {rec.get('error')}) - aborting; "
+                                       f"fix the backend and re-run with --resume")
+
+            try:
+                i = 0
+                if self.client.backend == "api" and int(self.cfg["generation"].get("concurrency", 1)) > 1:
+                    with ThreadPoolExecutor(max_workers=int(self.cfg["generation"]["concurrency"])) as ex:
+                        futs = {ex.submit(self.method.run_batch, [q]): q for q in pending}
+                        for fut in as_completed(futs):
+                            i += 1
+                            on_record(fut.result()[0], i)
+                else:
+                    bs = max(1, int(self.cfg["generation"].get("batch_size", 1)))
+                    for s in range(0, len(pending), bs):
+                        for rec in self.method.run_batch(pending[s: s + bs]):
+                            i += 1
+                            on_record(rec, i)
+            except KeyboardInterrupt:
+                status = "interrupted"
+                print("\ninterrupted - finished samples are saved; continue with --resume", flush=True)
+            except RuntimeError as e:
+                status = "aborted"
+                print(f"\n{e}", flush=True)
+        final = latest_records(pred_path)
+        counts = {s: sum(1 for sid in self.sample_ids if final.get(sid, {}).get("status") == s)
+                  for s in ("success", "parse_error", "inference_error")}
+        counts["missing"] = sum(1 for sid in self.sample_ids if sid not in final)
+        if status == "completed" and (counts["missing"] or counts["inference_error"]):
+            status = "completed_with_errors"
+        self._write_config_and_metadata(status, started, counts, utc_now())
+        print(f"status  : {status} {counts}")
+        log.removeHandler(fh)
+        fh.close()
+        return self.run_dir

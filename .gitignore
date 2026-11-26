@@ -7,7 +7,7 @@ __pycache__/
 *.egg-info/
 .DS_Store
 .claude/settings.local.json
-models/
+/models/
 
 # ---- manufacturer content (copyright; local non-commercial research use only - never publish)
 # raw HTML/PDF snapshots, images, crops, the built KB (contains verbatim official text), vectors and manifests
