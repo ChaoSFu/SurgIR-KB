@@ -42,3 +42,9 @@ experiments/**/results/
 # per-label coverage tables list every evaluation-dataset class -> kept local; only aggregate metrics are published
 reports/audit/*
 !reports/audit/summary.json
+
+# text KB: indexes contain official text; review samples / validation examples quote manufacturer text
+indexes/
+reports/text_kb/*
+!reports/text_kb/report.md
+!reports/text_kb/source_audit.json

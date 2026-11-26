@@ -1,0 +1,193 @@
+# Text KB attribute vocabulary (version-managed). Attributes are PART-SPECIFIC: tip_shape, blade_curvature and
+# shaft_curvature are different attributes; the generic catalogue word "curved" of an instrument name refers to its
+# working end (jaws / blades) and is stored as working_end_curvature.
+#
+# type     : enum (values + synonyms), number (with unit kind), text (verbatim, normalised whitespace), count
+# negative : enum values that state the EXPLICIT ABSENCE of a feature (polarity = absent). "Not described" is never
+#            stored as a fact - it is the absence of any fact (unknown != false).
+# visual   : used in retrieval text with priority (false -> kept as fact, not serialised into retrieval text)
+# variant  : participates in variant (L3) identity
+# multi_valued: several values per product are normal (never a conflict)
+version: "1.0"
+
+attributes:
+  # ------------------------------------------------------------ identity / category
+  instrument_family:        {part: instrument, type: text, category: identity, visual: false}
+  instrument_type:          {part: instrument, type: text, category: identity, visual: false}
+  alias:                    {part: instrument, type: text, category: identity, visual: false, multi_valued: true}
+  eponym:                   {part: instrument, type: text, category: identity, visual: false, multi_valued: true}
+  manufacturer_category:    {part: instrument, type: text, category: category, visual: false, multi_valued: true}
+  manufacturer_type:        {part: instrument, type: text, category: category, visual: false, multi_valued: true}
+  manufacturer_line:        {part: instrument, type: text, category: category, visual: false, multi_valued: true}
+  specialty:                {part: instrument, type: text, category: category, visual: false, multi_valued: true}
+  clinical_function:        {part: instrument, type: text, category: clinical_function, visual: false, multi_valued: true}
+
+  # ------------------------------------------------------------ overall form
+  overall_appearance:       {part: instrument, type: text, category: visual_appearance, visual: true}
+  overall_shape:            {part: instrument, type: text, category: visual_appearance, visual: true}
+  structural_proportion:    {part: instrument, type: text, category: structure, visual: true}
+  ends:                     {part: instrument, type: enum, category: structure, visual: true, variant: true,
+                             values: {single_ended: [single ended, single-ended], double_ended: [double ended, double-ended, d/e]}}
+  material:                 {part: instrument, type: enum, category: material, visual: true,
+                             values: {stainless_steel: [stainless steel, steel], titanium: [titanium], plastic: [plastic], tungsten_carbide: [tungsten carbide]}}
+  pattern_weight:           {part: instrument, type: enum, category: structure, visual: true, variant: true,
+                             values: {extra_delicate: [extra delicate, extra-delicate, x-delicate], delicate: [delicate, fine], standard: [standard, regular],
+                                      heavy: [heavy, strong]}}
+
+  # ------------------------------------------------------------ dimensions (normalised to mm, original unit kept)
+  overall_length:           {part: instrument, type: number, unit: length, category: dimension, visual: true, variant: true}
+  working_length:           {part: shaft, type: number, unit: length, category: dimension, visual: true, variant: true}
+  blade_length:             {part: blade, type: number, unit: length, category: dimension, visual: true, variant: true}
+  jaw_length:               {part: jaw, type: number, unit: length, category: dimension, visual: true, variant: true}
+  blade_width:              {part: blade, type: number, unit: length, category: dimension, visual: true, variant: true}
+  working_end_width:        {part: working_end, type: number, unit: length, category: dimension, visual: true, variant: true}
+  working_end_depth:        {part: working_end, type: number, unit: length, category: dimension, visual: true, variant: true}
+  tip_width:                {part: tip, type: number, unit: length, category: dimension, visual: true, variant: true}
+  diameter:                 {part: working_end, type: number, unit: length, category: dimension, visual: true, variant: true}
+  angle:                    {part: working_end, type: number, unit: angle, category: dimension, visual: true, variant: true}
+
+  # ------------------------------------------------------------ handle / joint / shaft
+  handle_type:              {part: handle, type: enum, category: part_attribute, visual: true,
+                             values: {ring_handle: [ring handle, ring handles, finger rings, ring_handle], flat_handle: [flat handle],
+                                      round_handle: [round handle, round body], spring_handle: [spring handle, spring action]}}
+  handle_geometry:          {part: handle, type: text, category: part_attribute, visual: true}
+  handle_number:            {part: handle, type: text, category: part_attribute, visual: true, variant: true}
+  figure_size:              {part: instrument, type: text, category: part_attribute, visual: true, variant: true}
+  locking_mechanism:        {part: handle, type: enum, category: part_attribute, visual: true, variant: true,
+                             negative: [non_locking],
+                             values: {ratchet: [ratchet, ratchet lock], locking_catch: [locking catch, lock catch], locking: [locking, with lock],
+                                      non_locking: [non-locking, non locking, without lock, without ratchet, none]}}
+  joint_structure:          {part: joint, type: text, category: part_attribute, visual: true}
+  shaft_geometry:           {part: shaft, type: text, category: part_attribute, visual: true}
+  shaft_curvature:          {part: shaft, type: enum, category: part_attribute, visual: true, variant: true,
+                             values: {straight: [straight], curved: [curved], angled: [angled, angular], bayonet: [bayonet]}}
+
+  # ------------------------------------------------------------ working end / jaws / blades / tips
+  working_end_type:         {part: working_end, type: enum, category: structure, visual: true,
+                             values: {blade: [blade], prong: [prong, prongs], blade_prong: [blade / prong, blade/prong], hook: [hook], loop: [loop],
+                                      ring: [ring], spoon: [spoon], cup: [cup]}}
+  working_end_structure:    {part: working_end, type: text, category: structure, visual: true}
+  working_end_curvature:    {part: working_end, type: enum, category: structure, visual: true, variant: true,
+                             values: {straight: [straight], curved: [curved, curve], angled: [angled, angular, angulated],
+                                      curved_sideways: [curved sideways, curved on flat, curved_sideways], s_shaped: [s-shape, s-shaped, s shape]}}
+  blade_curvature:          {part: blade, type: enum, category: structure, visual: true, variant: true,
+                             values: {straight: [straight], curved: [curved], angled: [angled], curved_sideways: [curved sideways, curved on flat]}}
+  jaw_geometry:             {part: jaw, type: text, category: part_attribute, visual: true}
+  blade_geometry:           {part: blade, type: text, category: part_attribute, visual: true}
+  blade_edge:               {part: blade, type: enum, category: part_attribute, visual: true, variant: true,
+                             values: {smooth: [smooth, plain], serrated: [serrated, micro-serrated, micro serrated], supercut: [supercut, super cut],
+                                      beveled: [beveled, bevelled]}}
+  jaw_surface:              {part: jaw, type: enum, category: part_attribute, visual: true, variant: true,
+                             values: {serrated: [serrated, serration], smooth: [smooth], atraumatic: [atraumatic], fine_teeth: [fine teeth],
+                                      diamond_coated: [diamond coated, diamond-coated, diamond dust]}}
+  serration_pattern:        {part: jaw, type: enum, category: part_attribute, visual: true,
+                             values: {cross: [cross, cross serrated], transverse: [transverse, horizontal], longitudinal: [longitudinal, vertical]}}
+  serration_pitch:          {part: jaw, type: text, category: part_attribute, visual: true, variant: true}
+  serration_coverage:       {part: jaw, type: enum, category: part_attribute, visual: true, variant: true,
+                             values: {full_jaw: [full jaw, fully serrated, full_jaw], half_of_jaw: [half of jaw, half_of_jaw, partially serrated],
+                                      partial: [partial]}}
+  tooth_presence:           {part: jaw, type: enum, category: part_attribute, visual: true, variant: true, negative: [non_toothed],
+                             values: {toothed: [toothed, with teeth, teeth], non_toothed: [non-toothed, without teeth, no teeth, smooth tips]}}
+  tooth_pattern:            {part: tip, type: text, category: part_attribute, visual: true, variant: true}
+  tip_shape:                {part: tip, type: text, category: part_attribute, visual: true, variant: true}
+  tip_configuration:        {part: tip, type: text, category: part_attribute, visual: true, variant: true}
+  prong_count:              {part: working_end, type: count, category: part_attribute, visual: true, variant: true}
+  prong_tip_shape:          {part: working_end, type: enum, category: part_attribute, visual: true, variant: true,
+                             values: {blunt: [blunt, dull], sharp: [sharp]}}
+  prong_pattern:            {part: working_end, type: text, category: part_attribute, visual: true, variant: true}
+  fenestrated:              {part: jaw, type: enum, category: part_attribute, visual: true, variant: true, negative: [non_fenestrated],
+                             values: {fenestrated: [fenestrated], non_fenestrated: [non-fenestrated, not fenestrated]}}
+  tying_platform:           {part: tip, type: enum, category: part_attribute, visual: true, variant: true, negative: [no_tying_platform],
+                             values: {tying_platform: [tying platform], no_tying_platform: [without tying platform]}}
+  tungsten_carbide_inserts: {part: jaw, type: enum, category: material, visual: true, variant: true, negative: [without_tc_inserts],
+                             values: {with_tc_inserts: [tungsten carbide inserts, tc, tc inserts], without_tc_inserts: [without tungsten carbide]}}
+  gauge:                    {part: working_end, type: text, category: dimension, visual: true, variant: true}
+  jaw_to_shank_ratio:       {part: jaw, type: text, category: structure, visual: true}
+  jaw_width_class:          {part: jaw, type: text, category: part_attribute, visual: true, variant: true}
+  handle_marking:           {part: handle, type: text, category: visual_appearance, visual: true}
+  teeth_size:               {part: tip, type: text, category: part_attribute, visual: true, variant: true}
+  suture_size_range:        {part: jaw, type: text, category: part_attribute, visual: false, variant: true}
+
+# legacy SurgIR-KB rule facts (data/processed/facts.jsonl) -> text KB attribute (+ value map)
+legacy_map:
+  overall_length: {attribute: overall_length}
+  nominal_length: {attribute: overall_length}
+  nominal_length_in: {attribute: overall_length}
+  curvature: {attribute: working_end_curvature}
+  working_end_shape: {attribute: working_end_curvature}
+  jaw_surface: {attribute: jaw_surface}
+  jaw_profile: {attribute: jaw_surface}
+  toothed: {attribute: tooth_presence, values: {"True": toothed, "False": non_toothed}}
+  teeth_pattern: {attribute: tooth_pattern}
+  tip_profile: {attribute: tip_shape}
+  tip_config: {attribute: tip_configuration}
+  scissor_tip: {attribute: tip_shape}
+  locking_mechanism: {attribute: locking_mechanism, values: {none: non_locking}}
+  handle_design: {attribute: handle_type}
+  jaw_or_blade_width: {attribute: working_end_width}
+  jaw_or_blade_depth: {attribute: working_end_depth}
+  blade_length: {attribute: blade_length}
+  jaw_length: {attribute: jaw_length}
+  working_length: {attribute: working_length}
+  tip_width: {attribute: tip_width}
+  diameter: {attribute: diameter}
+  angle_deg: {attribute: angle}
+  prong_count: {attribute: prong_count}
+  prong_pattern: {attribute: prong_pattern}
+  prong_tip: {attribute: prong_tip_shape}
+  serration_pattern: {attribute: serration_pattern}
+  serration_extent: {attribute: serration_coverage}
+  serration_pitch: {attribute: serration_pitch}
+  gauge: {attribute: gauge}
+  jaw_to_shank_length_ratio: {attribute: jaw_to_shank_ratio}
+  jaw_width_qualitative: {attribute: jaw_width_class}
+  gold_handle_marking: {attribute: handle_marking, values: {"True": gold_handles}}
+  teeth_size: {attribute: teeth_size}
+  working_end_type: {attribute: working_end_type}
+  jaw_design: {attribute: working_end_structure}
+  fenestrated: {attribute: fenestrated, values: {"True": fenestrated, "False": non_fenestrated}}
+  tying_platform: {attribute: tying_platform, values: {"True": tying_platform, "False": no_tying_platform}}
+  tungsten_carbide_inserts: {attribute: tungsten_carbide_inserts, values: {"True": with_tc_inserts, "False": without_tc_inserts}}
+  material: {attribute: material}
+  pattern_weight: {attribute: pattern_weight}
+  design: {attribute: ends, values: {single ended: single_ended, double ended: double_ended}, only_values: [single ended, double ended]}
+  figure_size: {attribute: figure_size}
+  handle_number: {attribute: handle_number}
+  suture_size_range: {attribute: suture_size_range}
+  blade_edge: {attribute: blade_edge}
+  eponym: {attribute: eponym}
+  alternative_name: {attribute: alias}
+  manufacturer_category: {attribute: manufacturer_category}
+  manufacturer_type: {attribute: manufacturer_type}
+  manufacturer_line: {attribute: manufacturer_line}
+  manufacturer_specialties: {attribute: specialty}
+# not carried into the text KB (administrative, not instrument knowledge): sterility, reusability, weight
+
+# source fields that carry no instrument knowledge (kept in the source audit, not sent to the LLM)
+admin_labels:
+  - "sku"
+  - "item number"
+  - "udi"
+  - "udi direct marking"
+  - "udi-di (gtin) of the sales unit"
+  - "uom"
+  - "uom_description"
+  - "uom description"
+  - "sales unit of measure"
+  - "serial number guided"
+  - "batch number guided"
+  - "single use product"
+  - "sterility"
+  - "sterility?"
+  - "is_sterile"
+  - "latex_free"
+  - "latex free"
+  - "product contains latex"
+  - "disposable / reusable"
+  - "disposable/reusable"
+  - "disposable_or_reusable"
+  - "weight without packaging"
+  - "grade"
+  - "article text"
+  - "standard version"
+  - "item number"
