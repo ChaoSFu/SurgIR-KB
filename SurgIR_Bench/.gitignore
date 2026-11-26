@@ -17,6 +17,10 @@ annotations/*
 benchmark/*
 !benchmark/README.md
 
+# ---- derived knowledge databases / retrieval results (manufacturer images + text: local research use only)
+/knowledge/
+/retrieval/
+
 # ---- experiment outputs, logs, caches
 results/
 logs/
