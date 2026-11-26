@@ -23,12 +23,15 @@ SurgIR_Bench/
 ├── src/surgir_bench/
 │   ├── dataset/    pairing.py, audit.py, annotations.py, benchmark.py, questions.py (inference-side loader)
 │   ├── models/     base.py (BaseVLMClient, image anonymisation), local_qwen.py, api_client.py, mock_client.py
-│   ├── methods/    zero_shot.py, parsing.py
+│   ├── methods/    zero_shot.py (E1), fineg_rag.py (E3), parsing.py
+│   ├── knowledge/  fineg_kb.py (E3 FineG-RAG knowledge database built from SurgIR-KB)
+│   ├── retrieval/  visual.py (E3 image-to-image retrieval with the KB's frozen DINOv2)
 │   ├── evaluation/ normalization.py, scoring.py, metrics.py, error_analysis.py, ground_truth.py, evaluate.py
 │   ├── reporting/  report.py
 │   └── runner.py   incremental inference, resume, metadata
 ├── scripts/        prepare_dataset.py, run_experiment.py, evaluate.py, check_environment.py
 ├── tests/          pytest suite (offline; includes a tiny random Qwen3.5 model for the local backend)
+├── knowledge/, retrieval/      E3 derived knowledge DB + retrieval results (manufacturer content, git-ignored)
 ├── FGVC12_CVPR2025_Datasets/   UFG-SIC images                                     (git-ignored)
 └── results/        E1/<backend>/<model>/<run_id>/                                  (git-ignored)
 ```
@@ -84,7 +87,7 @@ experiments in that case. It overwrites only with `--overwrite --version X`.
 ```bash
 cd SurgIR-KB/SurgIR_Bench
 python -m pip install -r requirements.txt          # or reuse the SurgIR-KB .venv
-python -m pytest tests -q                            # 79 tests, offline
+python -m pytest tests -q                            # 91 tests, offline
 python scripts/run_experiment.py --config configs/e1_mock.yaml --smoke
 python scripts/run_experiment.py --config configs/e1_mock.yaml --limit 30 --seed 42
 ```
@@ -304,7 +307,71 @@ Use only `benchmark/splits/dev30_seed42.json` for debugging.
   The original resolution of 1000×1000 is sent by default; `image.max_side` and `image.max_pixels` only downscale. The original size, the sent size and
   the size seen by the vision tower are recorded.
 
-## 10. Status and known issues
+## 10. E3: VLM + FineG-RAG (re-implementation)
+
+Paper: L. Jin, C. Lin, X. Xiang, Y. Sun, Z. Li, J. Tang, *FineG-RAG: Fine-Grained Retrieval-Augmented Generation for
+Multimodal Large Language Models*, IEEE TCSVT 36(6), 2026 (doi 10.1109/TCSVT.2026.3686876). **No official code was found** (paper and
+web search, 2026-11-26). The re-implementation follows the paper and adapts it to SurgIR as follows. All settings were fixed before any E3 result.
+
+| FineG-RAG (paper) | E3 here |
+|---|---|
+| knowledge DB from the dataset's training images | SurgIR-KB only: 97 canonical instrument types, 901 single-type official images (no benchmark image is used) |
+| per class: k-means++ with K=5 on encoder features, image nearest each centre | identical (K=5, k-means++, best of 10, Euclidean on L2-normalised vectors); multi-type images and near-duplicates removed first → 373 representative images for 94 types |
+| encoder DINOv2-L (DFN for cars) | the KB's frozen DINOv2-B (`facebook/dinov2-base`, pinned revision, CLS+mean-patch, 448 px); query and reference vectors share one space |
+| expert-crafted descriptions: hierarchical / appearance / category-specific | the same three perspectives, generated **deterministically from SurgIR-KB facts** (family and aliases; documented differences to similar types from the discriminative cards; common attributes and catalogue variant ranges; specialties and manufacturer-specific designs). No LLM, nothing invented |
+| image-to-image retrieval, top-m with m=1 | identical; dual-view query: similarity = mean of the top-view and side-view cosines (`max`, `top_only` and `side_only` are available) |
+| prompt: query image + groups of retrieved images with descriptions + 4 steps | `prompts/fineg_rag_v1.yaml`: the paper's wording, two query images, then Group i images, Description i, the 4 steps, then the unchanged E1 three-level JSON task (interleaved images and text) |
+| variants RAG-D / RAG-(I+D) | `fineg.augmentation: description_only` / `image_description` (default) |
+| evaluation: multiple choice (rAcc / cAcc / aAcc) | **not used**: E3 keeps the open-ended E1 evaluation (same benchmark, aliases and metrics) so E1–E4 stay comparable |
+
+Pipeline (steps 1–3 run on the Mac; they need torch and the cached DINOv2-B):
+
+```bash
+python scripts/build_fineg_kb.py --kb-root .. --out knowledge/fineg_kb_v1
+python scripts/retrieve_fineg.py --fineg-kb knowledge/fineg_kb_v1 --out retrieval/fineg_kb_v1__mean --fusion mean
+python scripts/evaluate_retrieval.py --retrieval retrieval/fineg_kb_v1__mean --sample-list benchmark/splits/dev30_seed42.json
+python scripts/preview_prompt.py --config configs/e3_mock.yaml --smoke      # exactly what the VLM receives
+python scripts/run_experiment.py --config configs/e3_mock.yaml --sample-list benchmark/splits/dev30_seed42.json   # offline pipeline check
+rsync -avR knowledge/fineg_kb_v1 retrieval/fineg_kb_v1__mean user@server:/path/to/SurgIR-KB/SurgIR_Bench/
+```
+
+On the server, copy `configs/e3_fineg_rag_qwen35_9b_local.example.yaml` (or `e3_fineg_rag_api.example.yaml`) to `*.server.yaml`. Then:
+
+```bash
+python scripts/run_experiment.py --config configs/e3_fineg_rag_qwen35_9b_local.server.yaml --smoke
+python scripts/run_experiment.py --config configs/e3_fineg_rag_qwen35_9b_local.server.yaml --sample-list benchmark/splits/dev30_seed42.json
+python scripts/run_experiment.py --config configs/e3_fineg_rag_qwen35_9b_local.server.yaml
+```
+
+Results are written to `results/E3/{backend}/{model}/{run_id}/`. They contain the same files as E1, plus:
+
+* the retrieved groups for every sample in `predictions.jsonl`;
+* report section 12 with the retrieval diagnostics: GT-type hit of the shown group, L2 accuracy when retrieval hits vs misses, how often the model copies the retrieved type, and whether copying the KB name would score as correct.
+
+The GT→KB-type mapping uses the KB's audit-only label rules, which are unreviewed; 86 of 95 classes map. Every `fineg.*` setting
+(`top_m`, `augmentation`, `group_images`, `perspectives`, `reference_max_side`, the knowledge DB and the retrieval file) is part of the run
+fingerprint. Paper ablations therefore become separate runs:
+
+* RAG-D;
+* an m sweep;
+* all K representatives per group;
+* single perspectives;
+* view fusion;
+* a photo-only knowledge DB (`build_fineg_kb.py --modalities photo --out knowledge/fineg_kb_v1_photo`).
+
+Compare these on the dev split only.
+
+**Retrieval-only result (no VLM; fixed settings, full benchmark, 1,040 samples whose class maps to a KB type):**
+
+* The GT type is the top-1 retrieved image for **8.9%** of samples (eye 8.6%, major 6.5%, minor 11.4%).
+* Within the top 3 images: 19.6%. Within the top 5 types: 32.0%.
+* Retrieval concentrates on a few "hub" types: Crile, Kelly and Iris forceps take 59% of all top-1 retrievals.
+
+The cause is the domain gap between official catalogue images (white background, 66% line drawings) and tray photographs (blue tray, holder,
+grazing side view). With m = 1, most E3 prompts will therefore show a wrong reference type. Whether the VLM is helped or misled is
+exactly what the E3 run measures, through report section 12. This motivates the adaptive retrieval of E4.
+
+## 11. Status and known issues
 
 | item | status |
 |---|---|
@@ -312,6 +379,7 @@ Use only `benchmark/splits/dev30_seed42.json` for debugging.
 | local Qwen3.5 backend | implemented, offline-tested with a tiny random model; **real Qwen3.5-9B smoke test pending on the GPU server** |
 | API backend | implemented, offline-tested with mocked HTTP; **real smoke test pending (needs model name, endpoint and key)** |
 | evaluation, error analysis, reports | implemented, tested; mock end-to-end runs only |
+| E3 FineG-RAG (knowledge DB, retrieval, prompt, method, diagnostics) | implemented and tested; knowledge DB and retrieval run on the real data; **VLM runs pending on the server** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
