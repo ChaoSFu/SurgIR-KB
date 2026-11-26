@@ -44,7 +44,9 @@ DEFAULTS = {
     "output": {"root": "results"},
     "run": {"api_confirm_threshold": 30, "abort_after_consecutive_errors": 10, "progress_every": 1},
     "evaluation": {"aliases": "configs/answer_aliases.json", "run_after_inference": True},
+    "knowledge_base_root": "..",
 }
+METHODS = {"zero_shot": "vlm_zero_shot", "fineg_rag": "fineg_rag"}
 # generation keys that cannot change model outputs (excluded from the resume fingerprint)
 _NON_OUTPUT_KEYS = {"timeout", "max_retries", "concurrency"}
 
@@ -74,6 +76,8 @@ def load_config(path: Path, overrides: dict) -> dict:
         cfg["model"]["name"] = overrides["model_name"]
     if overrides.get("output_dir"):
         cfg["output"]["root"] = overrides["output_dir"]
+    if overrides.get("knowledge_base_root"):
+        cfg["knowledge_base_root"] = overrides["knowledge_base_root"]
     if overrides.get("seed") is not None:
         cfg["experiment"]["seed"] = int(overrides["seed"])
     cfg["generation"].setdefault("seed", cfg["experiment"]["seed"])
@@ -133,11 +137,10 @@ class Runner:
 
     # ------------------------------------------------------------------ setup
     def prepare(self):
-        from .methods.zero_shot import ZeroShotMethod
         from .models.factory import make_client
         exp = self.cfg["experiment"]
-        if exp["method"] != "zero_shot":
-            raise ValueError(f"E1 runner implements method=zero_shot only (got {exp['method']})")
+        if exp["method"] not in METHODS:
+            raise ValueError(f"unknown experiment.method {exp['method']} (available: {sorted(METHODS)})")
         self.questions_all, self.manifest = load_questions(self.benchmark_root)
         self.samples = self._select()
         if not self.samples:
@@ -154,8 +157,9 @@ class Runner:
         self.prompt_sha = sha256_file(self.prompt_path)
         gen = dict(self.cfg["generation"])
         self.client = make_client(self.cfg["model"], gen)
+        self.method = self._make_method()
         self.fingerprint = {
-            "experiment_id": exp["id"], "method": "vlm_zero_shot", "input_mode": exp["input_mode"],
+            "experiment_id": exp["id"], "method": self.method.method_id, "input_mode": exp["input_mode"],
             "prompt_version": exp["prompt_version"], "prompt_sha256": self.prompt_sha,
             "benchmark_id": self.manifest["benchmark_id"], "benchmark_version": self.manifest["benchmark_version"],
             "questions_sha256": self.manifest["files"]["questions.jsonl"]["sha256"],
@@ -163,11 +167,36 @@ class Runner:
             "generation": {k: v for k, v in gen.items() if k not in _NON_OUTPUT_KEYS},
             "image": self.cfg["image"], "parser_version": PARSER_VERSION,
         }
+        if self.method.fingerprint_params():              # E1 fingerprints stay unchanged (no extra key)
+            self.fingerprint["method_params"] = self.method.fingerprint_params()
         self.sample_ids = [q["sample_id"] for q in self.samples]
         self.model_dir = (resolve_path(self.cfg["output"]["root"]) / exp["id"] / self.client.backend / safe_name(self.client.name))
         self.run_dir = self._resolve_run_dir()
-        self.method = ZeroShotMethod(self.client, self.prompt_text, exp["prompt_version"], self.prompt_sha, exp["input_mode"],
-                                     self.dataset_root, self.cfg["image"], exp["id"], self.run_dir.name)
+        self.method.run_id = self.run_dir.name
+
+    def _make_method(self):
+        exp = self.cfg["experiment"]
+        common = dict(prompt_version=exp["prompt_version"], prompt_sha256=self.prompt_sha, input_mode=exp["input_mode"],
+                      dataset_root=self.dataset_root, image_cfg=self.cfg["image"], experiment_id=exp["id"], run_id="")
+        if exp["method"] == "zero_shot":
+            from .methods.zero_shot import ZeroShotMethod
+            return ZeroShotMethod(self.client, self.prompt_text, **common)
+        from .methods.fineg_rag import FineGRAGMethod
+        from .retrieval.visual import load_fineg_kb, load_retrieval
+        fc = self.cfg.get("fineg") or {}
+        for k in ("knowledge_root", "retrieval_root"):
+            if not fc.get(k):
+                raise ValueError(f"method fineg_rag needs fineg.{k} in the config")
+        kb = load_fineg_kb(resolve_path(fc["knowledge_root"]))
+        rm, rr = load_retrieval(resolve_path(fc["retrieval_root"]), kb, self.manifest["files"]["questions.jsonl"]["sha256"])
+        missing = [q["sample_id"] for q in self.samples if q["sample_id"] not in rr]
+        if missing:
+            raise SystemExit(f"{len(missing)} selected samples have no retrieval result (e.g. {missing[:3]})")
+        self.fineg_info = {"fineg_kb": {k: kb.manifest[k] for k in ("fineg_kb_id", "builder_version", "params", "encoder", "counts", "content_hash")},
+                           "retrieval": {k: rm[k] for k in ("retrieval_id", "retriever_version", "fusion", "content_hash")},
+                           "paths": {"knowledge_root": str(resolve_path(fc["knowledge_root"])), "retrieval_root": str(resolve_path(fc["retrieval_root"]))}}
+        params = {k: v for k, v in fc.items() if k not in ("knowledge_root", "retrieval_root")}
+        return FineGRAGMethod(self.client, self.prompt_path, fineg_cfg=params, kb=kb, retrieval_manifest=rm, retrieval=rr, **common)
 
     def _select(self) -> list[dict]:
         a = self.args
@@ -234,7 +263,8 @@ class Runner:
         write_json(self.run_dir / "experiment_config.json", {
             "config_file": self.cfg.get("_config_file"), "resolved_config": cfg,
             "resolved_paths": {"dataset_root": str(self.dataset_root), "benchmark_root": str(self.benchmark_root),
-                               "prompt": str(self.prompt_path), "output_dir": str(self.run_dir)},
+                               "prompt": str(self.prompt_path), "output_dir": str(self.run_dir),
+                               "knowledge_base_root": str(resolve_path(self.cfg.get("knowledge_base_root", "..")))},
             "cli": {k: v for k, v in vars(self.args).items()}})
         mf = self.manifest
         prev = self.run_dir / "experiment_metadata.json"
@@ -253,7 +283,8 @@ class Runner:
         sessions[-1].update({"status": status, "ended_at": ended, "git_commit": (git_info() or {}).get("commit_sha")})
         meta = {
             "status": status, "first_started_at": first_started, "sessions": sessions, "run_id": self.run_dir.name, "experiment_id": self.cfg["experiment"]["id"],
-            "method": "vlm_zero_shot", "input_mode": self.cfg["experiment"]["input_mode"],
+            "method": self.method.method_id, "input_mode": self.cfg["experiment"]["input_mode"],
+            "method_params": self.method.fingerprint_params() or None, "fineg": getattr(self, "fineg_info", None),
             "started_at": started, "ended_at": ended, "git": git_info(),
             "benchmark": {"benchmark_id": mf["benchmark_id"], "benchmark_version": mf["benchmark_version"],
                           "content_hash": mf["content_hash"], "questions_sha256": mf["files"]["questions.jsonl"]["sha256"],
@@ -279,7 +310,8 @@ class Runner:
         if self.client.backend != "api" or pending <= int(self.cfg["run"]["api_confirm_threshold"]) or self.args.yes:
             return
         est = self._estimate_cost(pending)
-        raise SystemExit(f"API run of {pending} samples ({2 * pending} images) exceeds run.api_confirm_threshold="
+        n_img = 2 + (int((self.cfg.get("fineg") or {}).get("top_m", 1)) if self.method.method_id == "fineg_rag" else 0)
+        raise SystemExit(f"API run of {pending} samples (~{n_img * pending} images) exceeds run.api_confirm_threshold="
                          f"{self.cfg['run']['api_confirm_threshold']}. Estimated cost: {est}. Re-run with --yes after authorising the spend.")
 
     def _estimate_cost(self, n: int) -> str:

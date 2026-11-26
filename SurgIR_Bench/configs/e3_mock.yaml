@@ -1,0 +1,51 @@
+# Offline pipeline test (no GPU, no API). Outputs are configured strings, NOT model predictions;
+# reports of mock runs are marked as such. Used by tests and local smoke checks.
+experiment:
+  id: E3
+  method: fineg_rag
+  input_mode: dual_view
+  prompt: prompts/fineg_rag_v1.yaml
+  prompt_version: fineg_rag_v1
+  seed: 42
+
+dataset:
+  root: FGVC12_CVPR2025_Datasets
+  benchmark_root: benchmark
+  verify_images: true
+
+image:
+  max_side: null
+  max_pixels: null
+
+model:
+  backend: mock
+  name: mock-fineg
+  mode: hash_cycle
+  responses:
+    - '{"L1": "Scissors", "L2": "Metzenbaum Scissors", "L3": "Curved, 7 inch"}'
+    - "```json\n{\"L1\": \"Clamps\", \"L2\": \"Kelly Hemostat\", \"L3\": \"Curved\"}\n```"
+    - 'The instrument is {"L1": "Forceps", "L2": "Adson Tissue Forceps", "L3": "1x2 teeth"} as seen.'
+    - '{"L1": "Unknown", "L2": "Unknown", "L3": "Unknown"}'
+    - 'not a json answer'
+
+generation:
+  max_new_tokens: 64
+  batch_size: 1
+
+fineg:                             # FineG-RAG (Jin et al., TCSVT 2026) - settings fixed before any E3 result
+  knowledge_root: knowledge/fineg_kb_v1          # scripts/build_fineg_kb.py (K=5 k-means++ representatives + descriptions)
+  retrieval_root: retrieval/fineg_kb_v1__mean    # scripts/retrieve_fineg.py (DINOv2 image-to-image, dual-view mean fusion)
+  top_m: 1                         # retrieved reference images (paper: m = 1); grouped by KB type
+  augmentation: image_description  # image_description = paper RAG-(I+D) | description_only = paper RAG-D
+  group_images: retrieved          # retrieved | all_representatives (all K representatives of each retrieved type)
+  perspectives: [hierarchical, appearance, category_specific]
+  reference_max_side: 512          # reference images are downscaled (never upscaled); query images stay original
+
+knowledge_base_root: ..            # SurgIR-KB repository root (evaluation-side retrieval diagnostics)
+
+output:
+  root: results
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true

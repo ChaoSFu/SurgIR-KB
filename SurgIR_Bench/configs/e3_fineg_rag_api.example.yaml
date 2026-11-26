@@ -1,0 +1,63 @@
+# E3 FineG-RAG - closed multimodal model through an OpenAI-compatible chat/completions API.
+# Copy to configs/e3_fineg_rag_api.server.yaml (git-ignored). The API key is read ONLY from the
+# environment variable named in api_key_env (e.g. `export VLM_API_KEY=...`, or a git-ignored .env you source).
+experiment:
+  id: E3
+  method: fineg_rag
+  input_mode: dual_view
+  prompt: prompts/fineg_rag_v1.yaml
+  prompt_version: fineg_rag_v1
+  seed: 42
+
+dataset:
+  root: /path/to/UFG-SIC
+  benchmark_root: benchmark
+  verify_images: true
+
+image:
+  max_side: null                   # null = send the original 1000x1000 PNG
+  max_pixels: null
+
+model:
+  backend: api
+  provider: openai_compatible
+  name: YOUR_VLM_MODEL_NAME        # provider model id
+  base_url: YOUR_API_BASE_URL      # e.g. https://<host>/v1  (the client POSTs {base_url}/chat/completions)
+  api_key_env: VLM_API_KEY
+  image_detail: high               # OpenAI-style image detail; set null for providers that do not accept it
+  max_tokens_param: max_tokens     # some reasoning models require max_completion_tokens
+  reasoning: null                  # provider-specific, passed through, e.g. {reasoning_effort: low}
+  extra_body: {}                   # any other provider-specific request fields (no tools / web search)
+  pricing:                         # optional, USD per 1M tokens, for cost reporting / estimates; null = not computed
+    input_per_1m_tokens: null
+    output_per_1m_tokens: null
+
+generation:
+  temperature: 0                   # set null to omit for models that only accept their default
+  max_output_tokens: 512
+  timeout: 120
+  max_retries: 3                   # transport / 429 / 5xx errors only - never because of the answer
+  concurrency: 4
+
+fineg:                             # FineG-RAG (Jin et al., TCSVT 2026) - settings fixed before any E3 result
+  knowledge_root: knowledge/fineg_kb_v1          # scripts/build_fineg_kb.py (K=5 k-means++ representatives + descriptions)
+  retrieval_root: retrieval/fineg_kb_v1__mean    # scripts/retrieve_fineg.py (DINOv2 image-to-image, dual-view mean fusion)
+  top_m: 1                         # retrieved reference images (paper: m = 1); grouped by KB type
+  augmentation: image_description  # image_description = paper RAG-(I+D) | description_only = paper RAG-D
+  group_images: retrieved          # retrieved | all_representatives (all K representatives of each retrieved type)
+  perspectives: [hierarchical, appearance, category_specific]
+  reference_max_side: 512          # reference images are downscaled (never upscaled); query images stay original
+
+knowledge_base_root: ..            # SurgIR-KB repository root (evaluation-side retrieval diagnostics)
+
+output:
+  root: results
+
+run:
+  api_confirm_threshold: 30        # runs with more pending samples need --yes (cost authorised)
+  abort_after_consecutive_errors: 10
+  progress_every: 1
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true
