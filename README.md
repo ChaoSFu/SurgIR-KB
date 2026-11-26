@@ -13,6 +13,9 @@ its class-name lists.
 Current scale, quality numbers and known issues: **[PROGRESS.md](PROGRESS.md)** and
 **[reports/quality_report.md](reports/quality_report.md)**.
 
+Benchmarks and experiments (E1 VLM zero-shot on UFG-SIC, GPU-server deployment) live in
+**[SurgIR_Bench/](SurgIR_Bench/README.md)**; they never write into the knowledge base.
+
 ---
 
 ## 1. Install
