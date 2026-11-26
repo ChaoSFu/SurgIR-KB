@@ -1,0 +1,38 @@
+# AUDIT-ONLY label interpretation rules (dataset label -> canonical query).
+# Used exclusively by src/surgir_kb/audit/. Never read by acquisition / normalization / mining.
+version: "1.0"
+
+# regex rewrites applied to the lower-cased, underscore-free label before taxonomy mapping
+rewrites:
+  - ['\bforceps? smooth\b', 'dressing forceps smooth']
+  - ['^forceps? w(?:ith)? teeth\b', 'tissue forceps with teeth']
+  - ['\bw teeth\b', 'with teeth']
+  - ['^right angle\b', 'right angle clamp']
+  - ['\bclamp right angle\b', 'right angle clamp']
+  - ['\bclamp hemostat\b', 'hemostatic forceps']
+  - ['\bedna\b', 'edna towel clamp']
+  - ['\bbull ?dog\b|\bserrefine\b', 'bulldog clamp']
+  - ['\bno\s?(\d)\s+bp handles?\b', 'scalpel handle no \1']
+  - ['\bknife handle (\d)', 'scalpel handle no \1']
+  - ['\bcastro\b', 'castroviejo']
+  - ['\bbonneys\b', 'bonney']
+  - ['\bdull\b', 'blunt']
+  - ['\bhohman\b', 'hohmann']
+  - ['\bhandle beaver blade\b', 'beaver blade handle']
+  - ['\bscissors? wescott\b', 'westcott scissors']
+  - ['\bmayo needle holder\b', 'mayo-hegar needle holder']   # UK naming; assumption: 'Mayo needle holder' = Mayo-Hegar
+
+# labels (regex on the raw label) that are not single-instrument recognition targets
+out_of_scope:
+  - ['(^|[_ /-])sets?($|[_ /-])|_set$|-set$|\bset\b', 'instrument set / tray composite']
+  - ['tray|caddy|extra_images|\bday\d+\b', 'tray / extra image folder']
+
+# labels describing proprietary implants or system components (HOSPI orthopaedic systems)
+system_component:
+  - 'plate|screw|\bpin\b|pins|\brod\b|rods|k[- ]?wire|washer|coupling|coupler|\bpost\b|peg|trial|sleeve|bolt|chuck|sfc_|clamp_?\d|pin_clamp|guide|countersink|drill|tap_|_tap|torque|impactor|bender|spanner|wrench|depth_(gauge|guage|measure)|quick_?coupling|quick_?connect|t-handle|handle_for|key\b|_key|socket|funnel|feeler|awl|cutter_head|module'
+
+# number interpretation (assumptions are reported per label)
+length_units:
+  ufg_sic: inch            # US tray naming: '5 12' = 5-1/2 in, '95' = 9.5 in, '6' = 6 in
+  hospi_tools: inch        # leading number: '6_Babcock' = 6 in
+blade_width_mm_types: [type:deaver_retractor]   # HOSPI '38_Deaver' = 38 mm blade width (assumption)

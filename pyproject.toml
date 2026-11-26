@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "surgir-kb"
+version = "1.0.0.dev0"
+description = "SurgIR-KB: training-free multimodal visual knowledge base of surgical instruments built from official manufacturer catalogs"
+requires-python = ">=3.10"
+dependencies = [
+  "requests>=2.31",
+  "beautifulsoup4>=4.12",
+  "lxml>=5",
+  "pymupdf>=1.24",
+  "pillow>=10",
+  "imagehash>=4.3",
+  "pydantic>=2.6",
+  "pyyaml>=6",
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+render = ["playwright>=1.49"]
+audit = ["openpyxl>=3.1"]
+llm = ["anthropic>=2.0"]
+vision = ["torch>=2.5", "torchvision>=0.20", "faiss-cpu>=1.9", "transformers>=4.45"]
+
+[project.scripts]
+surgir-kb = "surgir_kb.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["network: tests that access the official websites (deselect with -m 'not network')"]

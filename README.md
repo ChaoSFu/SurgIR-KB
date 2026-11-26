@@ -1,0 +1,182 @@
+# SurgIR-KB — multimodal visual knowledge base of surgical instruments
+
+SurgIR-KB builds a **training-free, traceable** external knowledge base for fine-grained surgical
+instrument recognition (research context: *Training-Free Adaptive Discriminative Visual Retrieval
+for Fine-Grained Surgical Instrument Recognition*, MICCAI 2027 target). It only covers knowledge
+construction. The AD-VRAG inference algorithm is out of scope.
+
+**Sources (V1.0):** only official material from **Aesculap (B. Braun)**, **Sklar** and **KLS Martin**:
+web catalogues plus the official KLS Martin *General Surgery* PDF catalogue (90-100-48-07).
+Evaluation data (UFG-SIC, HOSPI-Tools) is **only** used by the separate coverage audit, through
+its class-name lists.
+
+Current scale, quality numbers and known issues: **[PROGRESS.md](PROGRESS.md)** and
+**[reports/quality_report.md](reports/quality_report.md)**.
+
+---
+
+## 1. Install
+
+```bash
+uv venv --python python3.13 .venv            # Python >= 3.10
+uv pip install --python .venv/bin/python -e ".[dev]"
+uv pip install --python .venv/bin/python -e ".[llm]"   # optional: frozen LLM/VLM stage (anthropic SDK)
+```
+
+Playwright is **not** required: all three sites server-render the data used here
+(schema.org JSON-LD, Nuxt payload, TYPO3 HTML). It is kept as an optional extra (`.[render]`).
+
+## 2. Pipeline (every stage is an independent CLI command)
+
+```
+discover -> acquire -> pdf -> images -> normalize -> parts -> [llm] -> discriminate -> cards -> validate -> audit -> report
+```
+
+| stage | command | what it does | output |
+|---|---|---|---|
+| Catalogue discovery | `surgir-kb discover --source all --targets milestone1` | sitemaps (Aesculap, Sklar), category listings (KLS Martin); target-set selection | `data/manifests/discovered_*.jsonl`, `selected_*.jsonl` |
+| Raw acquisition | `surgir-kb acquire --source all --targets milestone1` | polite fetch of product pages, immutable raw snapshots, structured extraction | `data/raw/**`, `data/processed/products/*.jsonl` |
+| Offline re-extraction | `surgir-kb reparse --source all` | re-run parsers on stored snapshots (no network) | same |
+| Explicit URL lists | `surgir-kb discover --urls configs/seeds/v01_verified_product_urls.txt --targets v01_seed` | add known official product URLs to the selection (target-set membership is kept as a list) | `selected_*.jsonl` |
+| PDF catalogue | `surgir-kb pdf --download` | PyMuPDF: SKU spans, lengths, per-SKU notes, drawings + geometric SKU↔image association | `products/kls_martin_pdf.jsonl`, `manifests/pdf_images.jsonl`, `pdf_associations.jsonl` |
+| Images | `surgir-kb images all --source all` | download referenced official images, SHA-256 / pHash, QC, role classification | `data/images/**`, `manifests/images.jsonl` |
+| Normalisation | `surgir-kb normalize` | names, taxonomy, unit conversion, facts with provenance, variants, conflicts | `processed/facts.jsonl`, `normalized_products.jsonl` |
+| Part knowledge | `surgir-kb parts` | official detail images become part records, with attribute→part mapping and observability rules | `processed/parts.jsonl` |
+| Frozen LLM/VLM | `surgir-kb llm --task attributes\|parts\|roles [--execute] --limit N` | **dry-run by default**; schema-validated JSON, cache, cost ledger; outputs are candidates (`pending_review`) | `processed/llm/**` |
+| Frozen visual encoder | `surgir-kb vision all` | DINOv2-B (pinned revision, Apache-2.0) embeddings of whole-instrument and part views; FAISS indices; visual confusable-type candidates | `processed/vision/**` |
+| Visual search | `surgir-kb vsearch --image-id ID \| --image PATH [--index global\|part]` | nearest official reference views (utility; queries are never added to the KB) | stdout |
+| Discriminative mining | `surgir-kb discriminate` | candidate generation + fact-backed attribute comparison | `processed/discriminative.jsonl` |
+| Cards | `surgir-kb cards` | Product / Instrument-Type / Part-Visual / Discriminative cards (Pydantic-validated) | `data/knowledge_cards/*.jsonl` |
+| Validation | `surgir-kb validate [--strict]` | schema, provenance (fact → snapshot → SHA-256 → text), hashes, cross-refs, duplicates, conflicts, isolation | `reports/validation_report.json` |
+| Coverage audit | `surgir-kb audit` | UFG-SIC / HOSPI-Tools label-level coverage (FULL/PARTIAL/APPROXIMATE/MISSING/OUT_OF_SCOPE/UNVERIFIED) | `reports/audit/*.{json,csv,md}` |
+| Report | `surgir-kb report` | scale, completeness, image QC, knowledge stats, crawl log, audit | `reports/quality_report.{md,json}` |
+| Offline rebuild | `surgir-kb pipeline [--vision]` | normalize → parts → [vision] → discriminate → cards → validate → audit → report | |
+
+Use `python -m surgir_kb <command>` if the console script is not on PATH. Global options:
+`--config extra.yaml` (deep-merged over `configs/default.yaml`), `--log-level`.
+
+### Reproduce the current knowledge base
+
+```bash
+surgir-kb discover --source all --targets milestone1 && surgir-kb acquire --source all --targets milestone1
+surgir-kb discover --source all --targets general_core && surgir-kb acquire --source all --targets general_core
+surgir-kb discover --urls configs/seeds/v01_verified_product_urls.txt --targets v01_seed && surgir-kb acquire --source all --targets v01_seed
+surgir-kb pdf --download
+surgir-kb images download --source sklar,kls_martin
+surgir-kb images download --source aesculap      # only works 04:00-08:45 UTC (see 3.); re-run to resume
+surgir-kb images qc
+surgir-kb pipeline --vision        # first run downloads facebook/dinov2-base (~346 MB) to the HF cache
+pytest -q -m "not network"
+```
+
+Re-running a command never duplicates records. Raw snapshots are content-addressed, and cards and
+facts have stable IDs and are upserted. Fetches younger than `http.refresh_days` come from the
+local snapshot (incremental mode), and `acquire --refresh` forces new snapshots. Deferred and
+failed downloads are retried on the next run.
+
+## 3. Access policy (enforced in code, `common/fetcher.py`, `common/robots.py`)
+
+* Only allow-listed official hosts. Every hop of a redirect is checked.
+* robots.txt is followed per RFC 9309, including `*`/`$` wildcards: 4xx = allow, 5xx/unreachable =
+  disallow. `Crawl-delay`, `Request-rate` and the non-standard `Visit-time` are honoured. The
+  robots files that were obeyed are snapshotted under `data/raw/_robots/`.
+* At least 3 s between requests to one host, retries with backoff and `Retry-After`, a request cap per run.
+* 401/403/451 and bot-protection challenges (KLS Martin uses Cloudflare) are **never** retried or
+  bypassed. The run stops for that host.
+* **Aesculap images.** The image origin `ecatalog.bbraun.com` allows robots only between 04:00 and 08:45 UTC,
+  one request per 10 s. Its eDoc URLs redirect to `ws.hybris.bbraun.com`, whose robots.txt answers
+  HTTP 500, which RFC 9309 treats as disallowed. SurgIR-KB therefore downloads the image
+  rendition the official product page itself embeds (`/_next/image?...&w=3840&q=75` on the allowed
+  catalogue host) and applies ecatalog's window and delay to those requests too. Outside the
+  window requests are *deferred*, not sent. These images are marked `official_web_rendition`
+  (re-encoded by the site's image optimiser).
+* Terms: B. Braun states its content is copyright-protected and not for commercial use without
+  approval; KLS Martin and Sklar content is copyrighted. All raw data and images are stored
+  **locally for non-commercial research only** (`rights_status` on every record). Do not
+  redistribute `data/raw` or `data/images`; they are excluded by `.gitignore`.
+
+## 4. Knowledge model
+
+Hierarchy `Specialty → Instrument Family → Canonical Instrument Type → Variant → Manufacturer SKU`
+(`configs/taxonomy.yaml`, 118 types / 21 families).
+
+* **Facts** (`processed/facts.jsonl`) each carry `evidence_status`
+  (`explicitly_documented | visually_observed | derived | unknown | conflicting`), `scope` (`sku`, or
+  `type` for manufacturer statements about the instrument type), `source_ref_id`, `locator` (where on
+  the page or PDF page/bbox), the raw label/value, the evidence text, the extraction method, and any unit
+  conversion (`inch*25.4`, `cm*10`).
+* **Variants** are defined only by documented specification attributes (`normalization/pipeline.py:VARIANT_KEYS`),
+  never by name similarity.
+* **Type cards** separate attributes that are consistent across KB products (with support counts),
+  variable attributes, manufacturer-specific attributes, and manufacturer statements about the type.
+* **Part cards** come from official detail images (KLS web `_n_` working-end drawings, KLS PDF 1:1
+  drawings) or from VLM localisation candidates (`pending_review`, crop coordinates and the parent
+  image ID kept). Crops are pure crops: no resampling and no generated detail.
+* **Observability** (`configs/observability.yaml`) is a *research-derived* condition per attribute,
+  stored apart from facts (`derived_research_hypothesis`). Size-only differences carry the caveat that
+  they cannot be decided from an unscaled image.
+* **Discriminative cards** compare candidates (same family, morphology seeds, neighbouring variants)
+  using explicitly documented facts only, classed as `different / same / intra_class_variation / unknown /
+  conflicting`. One-sided knowledge is never reported as a difference. An image shared by, or
+  near-duplicating, the other candidate is never used as evidence.
+
+Schema: `src/surgir_kb/schemas/models.py` (changes against the initial draft are documented in [docs/SCHEMA.md](docs/SCHEMA.md)).
+
+### Frozen visual encoder + FAISS (`configs/vision.yaml`)
+
+* Install the extras: `uv pip install --python .venv/bin/python -e ".[vision]"` (torch, torchvision, faiss-cpu, transformers).
+* Model `facebook/dinov2-base` with a pinned revision. It is downloaded to `~/.cache/huggingface` on first use; set `local_path` to load a
+  local copy offline. Runs on Apple-silicon MPS or CPU (about 2 minutes for ~1,700 views on an M2 Max). No training.
+* Preprocessing pads each image to a square with its border background colour, never centre-cropping, so thin instruments keep both
+  ends, and uses 448 px input. Feature = concat(L2(CLS), L2(mean patch)), L2-normalised. FAISS `IndexFlatIP` gives exact cosine search.
+* Two indices: **global** (whole-instrument photos and illustrations) and **part** (part-card views: official detail images or crops).
+* Visual confusables: per modality (photo / illustration), type centroids; for each type, the top-3 most similar types with z ≥ 1 and
+  cosine ≥ 0.80. They become *candidate* pairs for discriminative mining (`visual_similarity:dinov2(...)`). Differences still need
+  official facts.
+* Visual sanity sheets: `scripts/neighbour_sheet.py out.png global|part <view_id> ...`.
+
+### Human / visual review
+
+`data/manifests/image_role_reviews.jsonl` holds reviewed image roles, which override the heuristic while `heuristic_role` is kept for
+measuring accuracy (`scripts/role_spot_check_report.py` writes `reports/image_role_spot_check.md`). Review sheets are rendered with
+`scripts/contact_sheet.py`, and PDF associations can be checked visually with `scripts/pdf_assoc_overlay.py`. Product lists per target set come from
+`scripts/milestone_products_report.py <target_set>`.
+
+## 5. Frozen LLM / VLM (optional, budget-guarded)
+
+`configs/llm.yaml` sets the provider (`anthropic`, official SDK), the model (default `claude-opus-5-5`),
+the key variable (`ANTHROPIC_API_KEY`) and the endpoint variable (`SURGIR_LLM_BASE_URL`; otherwise the
+official endpoint, so an unrelated `ANTHROPIC_BASE_URL` is not inherited). It also holds effort,
+pricing, the budget and request caps, and a server-side refusal fallback (`fallbacks: default`, beta,
+on by default; set `refusal_fallbacks: null` to disable). Prompts are versioned in `prompts/`.
+Requests are cached by content hash, the outputs are Pydantic-validated, attribute quotes must
+occur verbatim in the input, and spend is written to `processed/llm/usage_ledger.jsonl`.
+**Nothing is sent without `--execute`.**
+
+## 6. Evaluation isolation
+
+* Evaluation images are never read. `data/audit_inputs/` holds only the two directory-structure text files.
+* Only `src/surgir_kb/audit/` reads them (enforced by `validate` and by `tests/test_isolation_and_integrity.py`).
+* Label-interpretation rules live in `configs/audit/label_rules.yaml` and are not used to build the KB.
+  Acquisition targets (`configs/targets.yaml`) come from the task's instrument list and general nomenclature.
+
+## 7. Layout
+
+```
+configs/            default.yaml, targets.yaml, taxonomy.yaml, attribute_map.yaml, observability.yaml,
+                    discrimination_seeds.yaml, llm.yaml, audit/label_rules.yaml
+src/surgir_kb/      collectors/{aesculap,sklar,kls_martin}, parsers/, normalization/, image_processing/,
+                    knowledge_extraction/, discriminative_mining/, schemas/, validation/, audit/, common/, cli.py
+prompts/            versioned LLM/VLM prompts
+data/raw            immutable snapshots (HTML, sitemaps, PDF, images) + robots snapshots
+data/processed      products, facts, normalized products, parts, discriminative, llm/
+data/images         original image bytes (content-addressed)      data/parts   VLM crops (if run)
+data/knowledge_cards  product / type / part / discriminative cards (JSONL)
+data/manifests      fetch_log.sqlite, discovery/selection, image manifest + links, PDF associations, logs/
+data/audit_inputs   evaluation class-name lists (audit only)
+reports/            quality_report, validation_report, audit/, image_role_spot_check.md
+legacy/v0.1         the earlier prototype (reference only)
+```
+
+The package uses the standard `src/` layout (`src/surgir_kb/...`). The sub-package names follow the
+suggested structure.

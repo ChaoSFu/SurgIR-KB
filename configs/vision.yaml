@@ -1,0 +1,23 @@
+# Frozen visual encoder (no training / fine-tuning) + FAISS indices.
+version: "1.0"
+model_id: facebook/dinov2-base             # Apache-2.0; downloaded to the Hugging Face cache on first use
+revision: f9e44c814b77203eaa57a6bdbbd535f21ede1415   # pinned for reproducibility
+local_path: null                            # set to a local directory to load offline (e.g. models/dinov2-base)
+device: auto                                # auto | mps | cpu
+batch_size: 16
+image_size: 448                             # multiple of the 14-px patch; instruments are thin -> more pixels than 224
+preprocess_version: pad_square_bgmedian_v1  # pad to square with the border-median background, never centre-crop
+feature: cls+meanpatch                      # concat(L2(CLS), L2(mean patch token)) -> L2
+out_dir: data/processed/vision
+
+# global index: whole-instrument reference images; part index: part-card views (official detail images / crops)
+global_roles: [global_photo, global_illustration]
+quality_ok: [ok, low_resolution]
+
+# visual confusable discovery (candidate generation only; differences still need official facts)
+confusables:
+  min_images_per_type: 2       # per modality
+  top_k_per_type: 3
+  min_z: 1.0                   # similarity must stand out from the type's similarity distribution
+  min_cosine: 0.80             # and be absolutely high (outlier types otherwise get a far 'nearest' type)
+  exclude_multi_type_images: true

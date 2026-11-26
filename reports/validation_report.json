@@ -1,0 +1,796 @@
+{
+  "summary": {
+    "n_errors": 0,
+    "n_warnings": 126,
+    "by_check": {
+      "conflicts:warning": 7,
+      "image_sku_association:warning": 12,
+      "images:warning": 107
+    },
+    "schema_product_cards": {
+      "n": 1982,
+      "invalid": 0
+    },
+    "schema_instrument_type_cards": {
+      "n": 97,
+      "invalid": 0
+    },
+    "schema_part_visual_cards": {
+      "n": 769,
+      "invalid": 0
+    },
+    "schema_discriminative_cards": {
+      "n": 1046,
+      "invalid": 0
+    },
+    "facts": 11360,
+    "facts_traced_to_snapshot": 11360,
+    "facts_raw_text_found": 11360,
+    "images": 1719,
+    "images_shared_across_differing_specs": 12,
+    "discriminative_attributes_checked": 774,
+    "vision_global_views": 986,
+    "vision_part_views": 689,
+    "visual_confusable_pairs": 206,
+    "conflicting_facts": 7,
+    "generated_at": "2026-11-26T07:36:51+00:00"
+  },
+  "items": [
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 279x94",
+      "ref": "img:009b84e50fdbf339426c"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 207x291",
+      "ref": "img:01ca41df74da0775e3f2"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 1000x15",
+      "ref": "img:06e7b2435635360a80e8"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 124x288",
+      "ref": "img:0be7ad61e7abbc4ac8d6"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 1000x21",
+      "ref": "img:0c07d81f9f3de632d7eb"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 9x424",
+      "ref": "img:0ca1de5afecc5402b985"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 92x92",
+      "ref": "img:10b899a55bc07d9bd6cd"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 39x213",
+      "ref": "img:1e39461d8277884b07a5"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 102x247",
+      "ref": "img:22b906a3603859606c4c"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 31x257",
+      "ref": "img:277809e58837d230db94"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 67x175",
+      "ref": "img:27c740209f8fafa32478"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 146x275",
+      "ref": "img:2d06da9e3c395a69365e"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 204x263",
+      "ref": "img:2d6602a48710fb604846"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 148x299",
+      "ref": "img:2fd9b227f42298c90e10"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 288x159",
+      "ref": "img:315fe232ac552dce4c32"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 58x272",
+      "ref": "img:318a8416cbf37f91f6e2"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 59x138",
+      "ref": "img:35d23267e5bcc5f1c2dc"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 234x143",
+      "ref": "img:35dda76b11b4e983b0a0"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 97x296",
+      "ref": "img:36e0b1a0200c0839add7"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 126x150",
+      "ref": "img:37407074d3ec94f7f875"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 194x286",
+      "ref": "img:375b13b52cb66686b505"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 81x222",
+      "ref": "img:3bb11eabc7eb625cddba"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 155x273",
+      "ref": "img:3be39e151af30b8ac4e0"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 59x268",
+      "ref": "img:3cd589b251d19504f58a"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 1000x23",
+      "ref": "img:4013a6bed3dbd2e0e1dc"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 111x272",
+      "ref": "img:43496faa074d8dae2e4a"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 124x124",
+      "ref": "img:43baeb73ad4e378a702a"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 77x282",
+      "ref": "img:451f2b9125165406b554"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 117x247",
+      "ref": "img:4703e756a11325dc31d1"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 120x290",
+      "ref": "img:4e278d6d1adcb247b9ff"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 269x80",
+      "ref": "img:4f0ce2e077c27abbf39a"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 176x62",
+      "ref": "img:5539f6c75fb236eda485"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 99x127",
+      "ref": "img:57e12a3bd217b3f920a2"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 21x469",
+      "ref": "img:5939cfafc7e6f3f0a55e"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 167x139",
+      "ref": "img:59cf9e55bc3e81740f2e"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 183x81",
+      "ref": "img:5a4563db0e21a17bfb6a"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 9x472",
+      "ref": "img:5cb9b9ca551f43d23077"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 95x239",
+      "ref": "img:5d2b1d326e68ae7164ce"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 75x174",
+      "ref": "img:619cd8e007414c3d50ef"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 1000x22",
+      "ref": "img:6473f9736fc0551de836"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 102x267",
+      "ref": "img:6520dc5b3b17445498a9"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 100x297",
+      "ref": "img:65afef0d077f06cfb16e"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 110x248",
+      "ref": "img:696bfa5164f655ed2352"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 39x143",
+      "ref": "img:74b7356e3c4b6a80e925"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 285x69",
+      "ref": "img:7509dbe505425b3e330a"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 121x210",
+      "ref": "img:7547e8c124bd82509963"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 207x287",
+      "ref": "img:79254f8556e8ca0827d3"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 87x209",
+      "ref": "img:795a9073acc2f260ff1d"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 121x196",
+      "ref": "img:7fcebfec68ea186308a6"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 21x486",
+      "ref": "img:83387e6bb529987db55e"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 110x188",
+      "ref": "img:83de44bd33cd28d125c1"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 96x287",
+      "ref": "img:862df0c887394f64bdc5"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 178x297",
+      "ref": "img:8886c6cb49ab1028d244"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 11x441",
+      "ref": "img:89ead2842cb48915d1b5"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 94x282",
+      "ref": "img:8ad242f83c5d57ea7402"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 14x700",
+      "ref": "img:8dbdb5b9ce21f7480ddd"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 72x142",
+      "ref": "img:8e5c7ee54f2760cc977c"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 196x51",
+      "ref": "img:907f4ccce38e2e3885a2"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 121x192",
+      "ref": "img:916a9ec316ddafcc39ac"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 73x220",
+      "ref": "img:951310e144a6df9e2c7c"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 240x65",
+      "ref": "img:975847d3c9d05b86ae5b"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 266x54",
+      "ref": "img:9864c7a0c558659f69cf"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 165x240",
+      "ref": "img:997dd2562d780b68346c"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 115x292",
+      "ref": "img:99c963d414b8c7ef5ff6"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 196x67",
+      "ref": "img:9bbe008708d2d0340122"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 84x84",
+      "ref": "img:9c3eb150e72d36653653"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 96x128",
+      "ref": "img:9f9f4f7488edde19f8f6"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 239x158",
+      "ref": "img:a0f6b48a332d0314a236"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 183x78",
+      "ref": "img:a14360c305326535d5d9"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 122x236",
+      "ref": "img:b0e80c290233c556b66b"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 185x298",
+      "ref": "img:b1036ac52ee08affd8c9"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 87x238",
+      "ref": "img:b30fcb145d6419b52e48"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 263x172",
+      "ref": "img:b771c3902637578dde41"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 110x243",
+      "ref": "img:bb610461feea9b5c50fb"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 99x234",
+      "ref": "img:bca4dc60fad1dd283ad5"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 93x295",
+      "ref": "img:bf99a23e8562a5ec325c"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 20x445",
+      "ref": "img:bff5a4a02020469c76f9"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 69x142",
+      "ref": "img:c1e3a6da8d90d72d8353"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 1000x12",
+      "ref": "img:c3c736e34052d58c8242"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 183x174",
+      "ref": "img:c5669c629471a97333b8"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 156x273",
+      "ref": "img:c800aa5c2a1a7b10d321"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 150x288",
+      "ref": "img:c87252e7f7fd1a54fcae"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 84x84",
+      "ref": "img:c8a4fdc381d3184f66ce"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 23x437",
+      "ref": "img:cdf833599ebd49a5c7e4"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 1000x13",
+      "ref": "img:d0eb4108eb35e2ce7998"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 124x124",
+      "ref": "img:d322202d98ea5111daeb"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 39x141",
+      "ref": "img:d38f3a8e09dd2baa41e1"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 50x117",
+      "ref": "img:d5b1f139bbb539d6dfde"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 261x63",
+      "ref": "img:d64a652a8998e1726354"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 84x203",
+      "ref": "img:d70d691ee6a5252127e3"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 242x193",
+      "ref": "img:da60dc903f03848d8134"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 24x176",
+      "ref": "img:dae9c47a1f3f91510c24"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 84x195",
+      "ref": "img:dfb46a301bf045ed40da"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 70x148",
+      "ref": "img:e0ac00e8a22bac58d7bb"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 96x286",
+      "ref": "img:e0c3edf72a73601d728d"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 101x271",
+      "ref": "img:ea8c1e110d669836227e"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 83x294",
+      "ref": "img:eb377da09ad47a70b891"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 239x45",
+      "ref": "img:eb76ef6d32a8ef29655f"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 7x427",
+      "ref": "img:eb9cb6c86b84d537b226"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 163x163",
+      "ref": "img:f2a68387bc0407c4fdbe"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 124x248",
+      "ref": "img:f40203850b22b9776f98"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 16x464",
+      "ref": "img:f406f128d1720168eed4"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 103x266",
+      "ref": "img:f4fb57014a674033d0f5"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 86x209",
+      "ref": "img:f8fefae073eb7501d228"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 54x139",
+      "ref": "img:f97866cea2ac3fc46f2c"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 46x245",
+      "ref": "img:fd1c215379f8eab6fb95"
+    },
+    {
+      "level": "warning",
+      "check": "images",
+      "message": "low resolution 105x248",
+      "ref": "img:fe31f17fd656bceee7c0"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different curvature: ['curved', 'straight']",
+      "ref": "img:11bd5bfb5eacf1a2632d"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different curvature: ['curved', 'straight']",
+      "ref": "img:1dadbf9766f958e33a46"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different curvature: ['curved', 'straight']",
+      "ref": "img:2bc81bc4581b01cb7994"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different curvature: ['curved', 'straight']",
+      "ref": "img:4f591ec93fb6157d3025"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different curvature: ['curved', 'straight']",
+      "ref": "img:510d655de7940f0e43b9"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different curvature: ['curved', 'straight']",
+      "ref": "img:6d4b3a10921adc04f4ee"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different locking_mechanism: ['none', 'ratchet']",
+      "ref": "img:81c09d94925bd206b66f"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different teeth_pattern: ['3x4', '5x6']",
+      "ref": "img:98a4e3d4c23bb338a43f"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different curvature: ['angled', 'curved', 'straight']",
+      "ref": "img:b31ff695ab5ad41bca76"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different curvature: ['curved', 'straight']",
+      "ref": "img:c8a71ad04d5ae266763e"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different locking_mechanism: ['locking_catch', 'none']",
+      "ref": "img:d5b1f139bbb539d6dfde"
+    },
+    {
+      "level": "warning",
+      "check": "image_sku_association",
+      "message": "image shared by SKUs with different locking_mechanism: ['none', 'ratchet']",
+      "ref": "img:da37cb52e33ad5d902eb"
+    },
+    {
+      "level": "warning",
+      "check": "conflicts",
+      "message": "overall_length=345.0 conflicts with ['fact:klsmartin:15-591-06-07:overall_length:34ecb38116']",
+      "ref": "fact:klsmartin:15-591-06-07:overall_length:1e2981f55d"
+    },
+    {
+      "level": "warning",
+      "check": "conflicts",
+      "message": "overall_length=380.0 conflicts with ['fact:klsmartin:15-591-06-07:overall_length:1e2981f55d']",
+      "ref": "fact:klsmartin:15-591-06-07:overall_length:34ecb38116"
+    },
+    {
+      "level": "warning",
+      "check": "conflicts",
+      "message": "overall_length=190.0 conflicts with ['fact:sklar:17-3175:overall_length:5bb34d7487']",
+      "ref": "fact:sklar:17-3175:overall_length:34dfa88a1f"
+    },
+    {
+      "level": "warning",
+      "check": "conflicts",
+      "message": "overall_length=177.8 conflicts with ['fact:sklar:17-3175:overall_length:34dfa88a1f']",
+      "ref": "fact:sklar:17-3175:overall_length:5bb34d7487"
+    },
+    {
+      "level": "warning",
+      "check": "conflicts",
+      "message": "nominal_length=114.3 conflicts with ['fact:sklar:65-3030:overall_length:0ba0dee42f', 'fact:sklar:65-3030:overall_length:e989893fd3']",
+      "ref": "fact:sklar:65-3030:nominal_length:68a78646eb"
+    },
+    {
+      "level": "warning",
+      "check": "conflicts",
+      "message": "overall_length=140.0 conflicts with ['fact:sklar:65-3030:nominal_length:68a78646eb']",
+      "ref": "fact:sklar:65-3030:overall_length:0ba0dee42f"
+    },
+    {
+      "level": "warning",
+      "check": "conflicts",
+      "message": "overall_length=139.7 conflicts with ['fact:sklar:65-3030:nominal_length:68a78646eb']",
+      "ref": "fact:sklar:65-3030:overall_length:e989893fd3"
+    }
+  ]
+}

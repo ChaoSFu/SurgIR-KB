@@ -1,0 +1,125 @@
+{
+  "ufg_sic": {
+    "n_labels": 95,
+    "n_in_scope": 95,
+    "status_counts": {
+      "UNVERIFIED": 5,
+      "APPROXIMATE": 46,
+      "FULL": 21,
+      "PARTIAL": 22,
+      "MISSING": 1
+    },
+    "instrument_type_coverage": 0.7474,
+    "specification_coverage": 0.4526,
+    "global_visual_coverage": 0.4421,
+    "global_photo_coverage": 0.2632,
+    "part_level_visual_coverage": 0.2632,
+    "discriminative_knowledge_coverage": 0.4421,
+    "note": "denominator = in-scope labels (all but OUT_OF_SCOPE); APPROXIMATE matches are not counted except in instrument_type_coverage when the exact canonical type (not only the family) exists in the KB",
+    "by_subset": {
+      "eye_tray": {
+        "n_labels": 41,
+        "n_in_scope": 41,
+        "status_counts": {
+          "UNVERIFIED": 5,
+          "PARTIAL": 10,
+          "APPROXIMATE": 21,
+          "MISSING": 1,
+          "FULL": 4
+        },
+        "instrument_type_coverage": 0.5366,
+        "specification_coverage": 0.3415,
+        "global_visual_coverage": 0.3171,
+        "global_photo_coverage": 0.1463,
+        "part_level_visual_coverage": 0.1463,
+        "discriminative_knowledge_coverage": 0.3171
+      },
+      "major_tray": {
+        "n_labels": 34,
+        "n_in_scope": 34,
+        "status_counts": {
+          "APPROXIMATE": 12,
+          "FULL": 11,
+          "PARTIAL": 11
+        },
+        "instrument_type_coverage": 1.0,
+        "specification_coverage": 0.6471,
+        "global_visual_coverage": 0.6471,
+        "global_photo_coverage": 0.4412,
+        "part_level_visual_coverage": 0.3824,
+        "discriminative_knowledge_coverage": 0.6471
+      },
+      "minor_tray": {
+        "n_labels": 38,
+        "n_in_scope": 38,
+        "status_counts": {
+          "FULL": 15,
+          "APPROXIMATE": 17,
+          "PARTIAL": 6
+        },
+        "instrument_type_coverage": 0.8684,
+        "specification_coverage": 0.5526,
+        "global_visual_coverage": 0.5526,
+        "global_photo_coverage": 0.3947,
+        "part_level_visual_coverage": 0.4211,
+        "discriminative_knowledge_coverage": 0.5526
+      }
+    }
+  },
+  "hospi_tools": {
+    "n_labels": 406,
+    "n_in_scope": 383,
+    "status_counts": {
+      "APPROXIMATE": 29,
+      "PARTIAL": 20,
+      "FULL": 18,
+      "OUT_OF_SCOPE": 23,
+      "UNVERIFIED": 43,
+      "MISSING": 273
+    },
+    "instrument_type_coverage": 0.1123,
+    "specification_coverage": 0.0992,
+    "global_visual_coverage": 0.0914,
+    "global_photo_coverage": 0.0653,
+    "part_level_visual_coverage": 0.0731,
+    "discriminative_knowledge_coverage": 0.0992,
+    "note": "denominator = in-scope labels (all but OUT_OF_SCOPE); APPROXIMATE matches are not counted except in instrument_type_coverage when the exact canonical type (not only the family) exists in the KB",
+    "by_subset": {
+      "General_Surgery": {
+        "n_labels": 38,
+        "n_in_scope": 37,
+        "status_counts": {
+          "APPROXIMATE": 13,
+          "PARTIAL": 12,
+          "FULL": 11,
+          "OUT_OF_SCOPE": 1,
+          "UNVERIFIED": 1
+        },
+        "instrument_type_coverage": 0.7568,
+        "specification_coverage": 0.6216,
+        "global_visual_coverage": 0.5405,
+        "global_photo_coverage": 0.3243,
+        "part_level_visual_coverage": 0.3514,
+        "discriminative_knowledge_coverage": 0.6216
+      },
+      "Orthopaedics": {
+        "n_labels": 368,
+        "n_in_scope": 346,
+        "status_counts": {
+          "MISSING": 273,
+          "OUT_OF_SCOPE": 22,
+          "UNVERIFIED": 42,
+          "FULL": 7,
+          "APPROXIMATE": 16,
+          "PARTIAL": 8
+        },
+        "instrument_type_coverage": 0.0434,
+        "specification_coverage": 0.0434,
+        "global_visual_coverage": 0.0434,
+        "global_photo_coverage": 0.0376,
+        "part_level_visual_coverage": 0.0434,
+        "discriminative_knowledge_coverage": 0.0434
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+# Frozen LLM / VLM configuration (no training, no fine-tuning).
+# Provider, model, endpoint and key are configured here + environment variables; nothing is
+# hard-coded in the source. API calls only happen with `surgir-kb llm ... --execute`, and only
+# while the estimated cost stays below `budget_usd_per_run`.
+
+provider: anthropic                 # registry in knowledge_extraction/llm_client.py
+model: claude-opus-5-5
+# Credentials: the SDK reads the variable named here (or an `ant auth login` profile).
+api_key_env: ANTHROPIC_API_KEY
+# Endpoint: read ONLY from this project-specific variable. If unset, the official endpoint is used
+# explicitly, so an ANTHROPIC_BASE_URL set for another tool is never inherited silently.
+base_url_env: SURGIR_LLM_BASE_URL
+default_base_url: https://api.anthropic.com
+effort: medium                      # output_config.effort (claude-opus-5-5 default is medium)
+max_tokens: 16000
+timeout_s: 300
+max_retries: 3                      # SDK retries 408/409/429/5xx + connection errors
+# Server-side refusal fallback (beta). "default" routes by refusal category; set to null to disable.
+refusal_fallbacks: default
+fallback_beta: server-side-fallback-2026-07-01
+pricing_usd_per_mtok:               # used for cost accounting / estimates (update if pricing changes)
+  claude-opus-5-5: {input: 4.00, output: 20.00}
+  claude-sonnet-5-5: {input: 2.00, output: 10.00}
+  claude-haiku-5-5: {input: 0.10, output: 0.50}
+budget_usd_per_run: 2.00            # hard stop for one CLI invocation
+max_requests_per_run: 50
+cache_dir: data/processed/llm/cache
+ledger: data/processed/llm/usage_ledger.jsonl

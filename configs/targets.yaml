@@ -1,0 +1,104 @@
+# Acquisition target sets. Patterns are matched (case-insensitive regex) against the
+# manufacturer's own URL slug / listing name during DISCOVERY only. They select which official
+# catalog entries to acquire; they never create knowledge. Dataset labels are NOT used here.
+
+milestone1:
+  description: "Milestone 1 - small real-product validation (10-20 products per site)"
+  per_source_limit: 20
+  per_target_limit: 2
+  # Type words incl. manufacturer abbreviations used in Sklar slugs (fcp, nh, retr, scis).
+  targets:
+    kelly_forceps: '\bkelly\b.{0,40}(forcep|fcp|hemostat|haemostat|artery|clamp)|(forcep|hemostat|haemostat|artery|clamp).{0,40}\bkelly\b'
+    crile_forceps: '\bcrile\b.{0,40}(forcep|fcp|hemostat|haemostat|artery|clamp)|(forcep|hemostat|haemostat|artery|clamp).{0,40}\bcrile\b'
+    kocher_forceps: '\bkocher\b.{0,40}(forcep|fcp|hemostat|haemostat|artery|clamp)|(forcep|hemostat|haemostat|artery).{0,40}\bkocher\b'
+    babcock_forceps: '\bbabcock\b.{0,40}(forcep|fcp|tissue|grasp|intestin)|(forcep|tissue|grasp|intestin).{0,40}\bbabcock\b'
+    mayo_scissors: '\bmayo\b.{0,30}(scissor|scis\b)|(scissor|scis\b).{0,40}\bmayo\b'
+    metzenbaum_scissors: 'metzenbaum.{0,40}(scissor|scis\b)|(scissor|scis\b).{0,40}metzenbaum'
+    mayo_hegar_needle_holder: 'mayo[- ]?hegar.{0,40}(needle|\bnh\b|holder)|(needle|holder).{0,40}mayo[- ]?hegar'
+    mcpherson_forceps: 'mcpherson.{0,40}(forcep|fcp|tying)|(forcep|tying).{0,40}mcpherson'
+    castroviejo_forceps: 'castroviejo.{0,40}(forcep|fcp|suture|suturing)|(forcep|suture|suturing).{0,40}castroviejo'
+    deaver_retractor: '\bdeaver\b.{0,40}(retractor|retr\b|\d+\s*x\s*\d+)|retractor.{0,40}\bdeaver\b'
+    langenbeck_retractor: 'langenbeck.{0,40}(retractor|retr\b|hook)|(retractor|hook).{0,40}langenbeck'
+  # Optional ranking inside a target bucket (matching candidates first, then shorter names).
+  prefer:
+    kelly_forceps: 'hemostat|haemostat|artery'
+    crile_forceps: 'hemostat|haemostat|artery'
+    kocher_forceps: 'hemostat|haemostat|artery|1\s*x\s*2'
+    babcock_forceps: 'tissue|intestin'
+    mcpherson_forceps: 'tying'
+    castroviejo_forceps: 'sutur'
+  exclude: '\bster\b|\bc\d{2}\b|laparoscop|\b4000\b|\b5mm\b|\b10mm\b|sterile|econo|\bkit\b|tray|\bsets?\b|cs-\d|disposable|insert|replacement|spare|cleaning|container|storage|adhesive|sheets?\b|towel|scissor.{0,10}(kelly|crile)|needle holder.{0,30}(kelly|crile)|\bnh\b.{0,30}(kelly|crile)|crile.{0,10}(murray|wood|nh\b|needle)'
+
+general_core:
+  description: "Milestone 2 - bounded scale-up: general surgery, ophthalmic, micro and general orthopaedic hand instruments"
+  per_source_limit: 150
+  per_target_limit: 8
+  targets:
+    kelly: '\bkelly\b'
+    crile: '\bcrile\b'
+    kocher: '\bkocher\b|\bochsner\b'
+    babcock: '\bbabcock\b'
+    allis: '\ballis\b'
+    mosquito: 'mosquito|halsted'
+    rochester_pean: 'pean|rochester'
+    mixter_right_angle: 'mixter|overholt|right[- ]angle'
+    adson_forceps: 'adson.{0,20}(forcep|tissue|dressing)|(forcep|tissue|dressing).{0,20}adson'
+    debakey_forceps: 'debakey.{0,30}(forcep|tissue)|(forcep|tissue).{0,30}debakey'
+    ferris_smith: 'ferris[- ]smith'
+    bonney: '\bbonney\b'
+    backhaus: 'backhaus|towel'
+    sponge_forceps: 'sponge|foerster|forester'
+    tonsil: 'tonsil|schnidt'
+    mayo_scissors: 'mayo.{0,25}scissor|scissor.{0,40}mayo'
+    metzenbaum: 'metzenbaum'
+    iris_scissors: '\biris\b'
+    westcott: 'westcott|wescott'
+    vannas: 'vannas'
+    knapp: '\bknapp\b'
+    mayo_hegar: 'mayo[- ]?hegar'
+    webster_nh: 'webster'
+    castroviejo: 'castroviejo'
+    mcpherson: 'mcpherson'
+    barraquer: 'barraquer'
+    bishop_harmon: 'bishop[- ]harmon'
+    harms: '\bharms\b'
+    deaver: '\bdeaver\b'
+    langenbeck: 'langenbeck'
+    senn: '\bsenn\b'
+    army_navy: 'army[- ]navy'
+    weitlaner: 'weitlaner'
+    gelpi: '\bgelpi\b'
+    volkmann_rake: 'volkmann|rake'
+    hohmann: 'hohmann|hohman'
+    periosteal_elevator: 'periost|raspator|elevator'
+    graefe_hook: 'graefe|muscle[- ]hook|strabismus[- ]hook'
+    scalpel_handle: 'scalpel[- ]handle|knife[- ]handle'
+    probe: '\bprobe\b'
+  exclude: 'laparoscop|sterile|econo|kit|tray|\bsets?\b|cs-\d|disposable|insert|replacement|spare|cleaning|container|storage|blade[- ]breaker'
+
+specialty_expansion:
+  description: "Milestone 2b - ophthalmology, microsurgery and general orthopaedic hand instruments (generic nomenclature; NEW products only)"
+  per_source_limit: 100
+  per_target_limit: 6
+  new_only: true            # skip URLs already selected by any earlier target set
+  targets:
+    eye_speculum: '(eye|lid)[- ]?spec|specul.{0,20}(eye|lid)|barraquer.{0,20}specul|lieberman|cook.{0,10}specul'
+    eye_hook: '(muscle|strabismus|iris|lens|sinskey|kuglen|jameson|graefe|gass|lester|von[- ]graefe).{0,25}hook|hook.{0,25}(muscle|strabismus|iris|lens)'
+    ophthalmic_forceps: 'colibri|bishop[- ]harmon|\bharms\b|bonaccolto|nugent|utrata|kelman|capsulorh|tying.{0,15}(forcep|fcp)|(forcep|fcp).{0,30}tying|castroviejo.{0,25}(forcep|fcp|sutur)'
+    ophthalmic_scissors: 'vannas|westcott|wescott|stevens|tenotomy|corneal.{0,15}scis|castroviejo.{0,25}scis|\bknapp\b.{0,20}scis'
+    ophthalmic_needle_holder: '(castroviejo|barraquer|mcpherson|kalt|troutman).{0,30}(needle|\bnh\b)'
+    ophthalmic_cannula: 'cannula.{0,30}(irrigat|aspirat|anterior|viscoelastic|hydro|\d{2}\s*g\b|retrobulbar)|(irrigat|aspirat).{0,20}cannula'
+    caliper_marker: 'caliper|scleral.{0,10}(depressor|marker)|schocket|o.?connor'
+    micro_instruments: 'micro.{0,15}(scis|forcep|fcp|needle|\bnh\b|clamp)|(scis|forcep|needle holder).{0,20}micro'
+    bone_holding: 'bone[- ]holding|reduction.{0,10}forcep|lowman|verbrugge|\bkern\b|fragment.{0,10}forcep'
+    rongeur: 'rongeur|luer|leksell|stille.{0,10}rong'
+    osteotome_chisel: 'osteotome|chisel|gouge'
+    curette: 'bone.{0,10}curette|\bvolkmann.{0,10}(curette|spoon)|curette'
+    elevator: 'periost|raspator|\bcobb\b|\bfreer\b|elevator'
+    bone_lever: 'bone lever|hohmann|hohman'
+    mallet: '\bmallet\b'
+    bone_cutting: 'bone[- ]cutting|liston|bone cutter'
+    wire_instrument: 'wire.{0,10}(cutt|twist|bend|plier)|cutting plier'
+    retractor_general: 'army[- ]navy|richardson|\bsenn\b|weitlaner|\bgelpi\b|volkmann.{0,10}(retr|rake)|\brake\b|balfour|kocher.{0,15}retr|kelly.{0,15}retr|goulet|vein retr'
+    thumb_forceps: 'ferris[- ]smith|debakey.{0,20}(forcep|fcp|tissue)|adson.{0,20}(forcep|fcp)|bonney|gillies|dressing forcep|tissue forcep'
+  exclude: '\bster\b|\bc\d{2}\b|laparoscop|\b4000\b|\b5mm\b|\b10mm\b|sterile|econo|\bkit\b|tray|\bsets?\b|cs-\d|disposable|insert|replacement|spare|cleaning|container|storage|adhesive|sheets?\b|bowl|basin|\bcup\b|trocar|scope\b|snare|dental|tooth|root|periodont|veterinar|\bplaque\b'

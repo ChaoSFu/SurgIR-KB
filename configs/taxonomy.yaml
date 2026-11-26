@@ -1,0 +1,846 @@
+# SurgIR-KB instrument taxonomy (V1.0)
+#   Specialty -> Instrument Family -> Canonical Instrument Type -> Variant -> Manufacturer SKU
+#
+# Mapping rules are applied to the *normalized official product name* (see
+# normalization/names.py) in list order; the first type whose `match` AND `require` match and
+# whose `exclude` does not match wins. More specific types are therefore listed first.
+# This file is built from general surgical-instrument nomenclature and manufacturer naming;
+# evaluation-dataset labels are not used to construct it.
+
+version: "1.0"
+
+specialties:
+  general_surgery: General Surgery
+  ophthalmology: Ophthalmology
+  microsurgery: Microsurgery
+  orthopaedics: General Orthopaedics
+  cardiovascular: Cardiovascular / Thoracic Surgery
+  gynaecology: Gynaecology
+  plastic_surgery: Plastic Surgery
+  neurosurgery: Neurosurgery
+
+families:
+  hemostatic_forceps: {name: Hemostatic Forceps, group: forceps}
+  tissue_grasping_forceps: {name: Tissue Grasping Forceps (ring-handled), group: forceps}
+  thumb_forceps: {name: Thumb Forceps (dressing / tissue), group: forceps}
+  ophthalmic_forceps: {name: Ophthalmic Forceps, group: forceps}
+  bipolar_forceps: {name: Bipolar Forceps, group: forceps}
+  sponge_forceps: {name: Sponge Holding Forceps, group: forceps}
+  towel_clamps: {name: Towel Clamps, group: clamps}
+  vascular_clamps: {name: Vascular Clamps, group: clamps}
+  scissors: {name: Scissors, group: scissors}
+  ophthalmic_scissors: {name: Ophthalmic / Micro Scissors, group: scissors}
+  needle_holders: {name: Needle Holders, group: needle_holders}
+  retractors_handheld: {name: Hand-held Retractors, group: retractors}
+  retractors_self_retaining: {name: Self-retaining Retractors, group: retractors}
+  scalpel_handles: {name: Scalpel Handles, group: scalpel_handles}
+  hooks: {name: Hooks, group: hooks}
+  probes: {name: Probes, group: probes}
+  specula: {name: Specula, group: specula}
+  cannulas: {name: Cannulas, group: cannulas}
+  elevators: {name: Elevators / Raspatories, group: elevators}
+  calipers: {name: Calipers, group: measuring}
+  orthopaedic_general: {name: General Orthopaedic Instruments, group: orthopaedics}
+
+# Abbreviations / spelling variants applied during name normalization (token level, regex).
+name_rewrites:
+  - ['haemostatic', 'hemostatic']
+  - ['haemostat', 'hemostat']
+  - ['\bwescott\b', 'westcott']
+  - ['\blangebeck\b', 'langenbeck']
+  - ['\bhohman\b', 'hohmann']
+  - ['\bmetz\b', 'metzenbaum']
+  - ['\bforcep\b', 'forceps']
+  - ['\bfcps?\b', 'forceps']
+  - ['\bnh\b', 'needle holder']
+  - ['\bneedle driver\b', 'needle holder']
+  - ['\bscis\b', 'scissors']
+  - ['\bscissor\b', 'scissors']
+  - ['\bretrs?\b', 'retractor']
+  - ['\bretractors\b', 'retractor']
+  - ['\bhooks\b', 'hook']
+  - ['\bcvd\b', 'curved']
+  - ['\bstr\b', 'straight']
+  - ['\bserr\b', 'serrated']
+  - ['\bintest\b', 'intestinal']
+  - ['\bdissector\b', 'dissecting forceps']   # UK usage ("Bonney's dissector" = thumb forceps)
+  - ['\bbp handles?\b', 'scalpel handle']
+  - ['\bknife handle\b', 'scalpel handle']
+  - ['\bcastro\b', 'castroviejo']
+  - ['\bolliers?\b', 'ollier']
+  - ['\bbonneys\b', 'bonney']
+  - ['\bdebakey\b', 'debakey']
+  - ['\bde bakey\b', 'debakey']
+  - ['\bmayo[- ]hegar\b', 'mayo-hegar']
+  - ['\bacc\.? to\b', ' ']
+
+types:
+  # ------------------------------------------------------------------ needle holders (before eponym scissors/forceps)
+  - id: mayo_hegar_needle_holder
+    name: Mayo-Hegar Needle Holder
+    family: needle_holders
+    specialties: [general_surgery]
+    match: 'mayo-hegar|mayo hegar'
+    require: 'needle holder|needle'
+    exclude: 'masson|olsen|scissors'
+    aliases: [Mayo-Hegar Needle Driver, Mayo Hegar Needle Holder, Mayo Needle Holder]
+  - id: olsen_hegar_needle_holder
+    name: Olsen-Hegar Needle Holder
+    family: needle_holders
+    specialties: [general_surgery]
+    match: 'olsen[- ]hegar'
+    aliases: [Olsen-Hegar Needle Holder with Scissors]
+  - id: webster_needle_holder
+    name: Webster Needle Holder
+    family: needle_holders
+    specialties: [general_surgery, plastic_surgery]
+    match: '\bwebster\b'
+    require: 'needle'
+    exclude: 'halsey'
+    aliases: [Webster Needle Driver]
+  - id: crile_wood_needle_holder
+    name: Crile-Wood Needle Holder
+    family: needle_holders
+    specialties: [general_surgery]
+    match: 'crile[- ]wood'
+    require: 'needle'
+    exclude: 'debakey'
+  - id: debakey_needle_holder
+    name: DeBakey Needle Holder
+    family: needle_holders
+    specialties: [cardiovascular, general_surgery]
+    match: '\bdebakey\b'
+    require: 'needle holder'
+    exclude: 'crile|wood'
+  - id: castroviejo_needle_holder
+    name: Castroviejo Needle Holder
+    family: needle_holders
+    specialties: [ophthalmology, microsurgery]
+    match: 'castroviejo'
+    require: 'needle holder'
+    exclude: 'kalt'
+  - id: mcpherson_needle_holder
+    name: McPherson Needle Holder
+    family: needle_holders
+    specialties: [ophthalmology]
+    match: 'mcpherson'
+    require: 'needle holder'
+  - id: barraquer_needle_holder
+    name: Barraquer Needle Holder
+    family: needle_holders
+    specialties: [ophthalmology]
+    match: 'barraquer'
+    require: 'needle holder'
+  - id: micro_needle_holder
+    name: Micro / Microvascular Needle Holder
+    family: needle_holders
+    specialties: [microsurgery]
+    match: 'micro.{0,15}needle holder|microvascular needle holder|micro needle holder'
+    exclude: 'castroviejo|mcpherson|barraquer'
+  # ------------------------------------------------------------------ hemostatic forceps
+  - id: kelly_hemostatic_forceps
+    name: Kelly Hemostatic Forceps
+    family: hemostatic_forceps
+    specialties: [general_surgery]
+    match: '\bkelly\b'
+    require: 'forceps|hemostat|clamp'
+    exclude: 'scissors|sponge|needle|vulsellum|placenta|ovum|uterine|tissue forceps|organ|retractor|speculum|grasping'
+    aliases: [Kelly Forceps, Kelly Clamp, Kelly Hemostat, Kelly Artery Forceps]
+  - id: crile_rankin_forceps
+    name: Crile-Rankin Hemostatic Forceps
+    family: hemostatic_forceps
+    specialties: [general_surgery]
+    match: 'crile[- ]rankin|\brankin\b'
+    require: 'forceps|hemostat|clamp'
+  - id: adson_hemostatic_forceps
+    name: Adson Hemostatic Forceps
+    family: hemostatic_forceps
+    specialties: [general_surgery, neurosurgery]
+    match: '\badson\b'
+    require: 'hemostat'
+    exclude: 'tonsil|scissors|needle'
+  - id: crile_hemostatic_forceps
+    name: Crile Hemostatic Forceps
+    family: hemostatic_forceps
+    specialties: [general_surgery]
+    match: '\bcrile\b'
+    require: 'forceps|hemostat|clamp'
+    exclude: 'needle|wood|murray|retractor|hook|scissors|rankin'
+    aliases: [Crile Forceps, Crile Clamp, Crile Artery Forceps, Crile Hemostat]
+  - id: kocher_hemostatic_forceps
+    name: Kocher (Ochsner) Hemostatic Forceps
+    family: hemostatic_forceps
+    specialties: [general_surgery]
+    match: '\bkocher\b|rochester[- ]ochsner|\bochsner\b'
+    require: 'forceps|hemostat|clamp'
+    exclude: 'suture|intestinal|retractor|towel|backhaus|langenbeck|spatula|director|gall|thyroid|cushing'
+    aliases: [Kocher Forceps, Kocher Clamp, Ochsner Forceps, Rochester-Ochsner Forceps]
+  - id: mosquito_hemostatic_forceps
+    name: Halsted-Mosquito Hemostatic Forceps
+    family: hemostatic_forceps
+    specialties: [general_surgery, plastic_surgery]
+    match: 'mosquito|\bhalsted\b'
+    require: 'forceps|hemostat|clamp'
+    exclude: 'hartmann|retractor|needle|scissors'
+    aliases: [Mosquito Forceps, Mosquito Clamp, Halsted Mosquito]
+  - id: rochester_pean_forceps
+    name: Rochester-Pean Hemostatic Forceps
+    family: hemostatic_forceps
+    specialties: [general_surgery]
+    match: 'rochester[- ]p[eé]an|\bp[eé]an\b'
+    require: 'forceps|hemostat|clamp'
+    exclude: 'rochester[- ]ochsner'
+    aliases: [Pean Forceps, Rochester Pean]
+  - id: mixter_right_angle_forceps
+    name: Mixter / Right-Angle Dissecting & Ligature Forceps
+    family: hemostatic_forceps
+    specialties: [general_surgery, cardiovascular]
+    match: '\bmixter\b|overholt|right[- ]angle'
+    require: 'forceps|clamp|dissect|hemostat'
+    exclude: 'retractor|scissors|laparoscop'
+    aliases: [Right Angle Clamp, Mixter Forceps, Overholt Forceps]
+  - id: tonsil_hemostatic_forceps
+    name: Tonsil (Schnidt / Adson) Hemostatic Forceps
+    family: hemostatic_forceps
+    specialties: [general_surgery]
+    match: '\btonsil\b|\bschnidt\b'
+    require: 'forceps|hemostat|clamp'
+    exclude: 'snare|knife|scissors|dissector|retractor'
+    aliases: [Tonsil Clamp, Schnidt Forceps, Adson Tonsil Forceps]
+  - id: spencer_wells_artery_forceps
+    name: Spencer Wells Artery Forceps
+    family: hemostatic_forceps
+    specialties: [general_surgery]
+    match: 'spencer[- ]wells'
+    require: 'forceps|hemostat|clamp'
+  - id: lahey_forceps
+    name: Lahey Forceps
+    family: hemostatic_forceps
+    specialties: [general_surgery]
+    match: '\blahey\b'
+    require: 'forceps|clamp'
+    exclude: 'scissors|retractor|tenaculum'
+    note: "Eponym shared by several designs (gall-duct / thyroid traction); variant attributes required."
+  # ------------------------------------------------------------------ ring-handled tissue grasping
+  - id: babcock_tissue_forceps
+    name: Babcock Tissue Forceps
+    family: tissue_grasping_forceps
+    specialties: [general_surgery]
+    match: '\bbabcock\b'
+    require: 'forceps|clamp|grasp'
+    exclude: 'laparoscop|debakey|mini|endo'
+    aliases: [Babcock Forceps, Babcock Clamp, Babcock Intestinal Forceps]
+  - id: allis_tissue_forceps
+    name: Allis Tissue Forceps
+    family: tissue_grasping_forceps
+    specialties: [general_surgery]
+    match: '\ballis\b'
+    require: 'forceps|clamp'
+    exclude: 'laparoscop|atraumatic|adair'
+    aliases: [Allis Forceps, Allis Clamp]
+  - id: littlewood_tissue_forceps
+    name: Littlewood Tissue Forceps
+    family: tissue_grasping_forceps
+    specialties: [general_surgery]
+    match: 'littlewood'
+  - id: sponge_holding_forceps
+    name: Sponge Holding Forceps
+    family: sponge_forceps
+    specialties: [general_surgery, gynaecology]
+    match: '\bsponge\b|foerster|forester|rampley|maier'
+    require: 'forceps|holder|clamp'
+    exclude: 'kelly|laparoscop'
+    aliases: [Sponge Forceps, Foerster Sponge Forceps, Sponge Clamp]
+  - id: backhaus_towel_clamp
+    name: Backhaus Towel Clamp
+    family: towel_clamps
+    specialties: [general_surgery]
+    match: 'backhaus'
+    aliases: [Backhaus Towel Forceps, Towel Clip]
+  - id: ball_socket_towel_clamp
+    name: Ball-and-Socket Towel Clamp
+    family: towel_clamps
+    specialties: [general_surgery]
+    match: 'ball.{0,6}socket'
+  - id: towel_clamp_general
+    name: Towel Clamp (perforating / non-perforating)
+    family: towel_clamps
+    specialties: [general_surgery]
+    match: 'towel (?:clamp|forceps|clip)'
+    exclude: 'backhaus|ball.{0,6}socket'
+    aliases: [Towel Forceps, Jones Towel Clamp, Lorna Towel Clamp]
+  - id: debakey_vascular_clamp
+    name: DeBakey Vascular / Aneurysm Clamp
+    family: vascular_clamps
+    specialties: [cardiovascular]
+    match: '\bdebakey\b'
+    require: 'clamp|aneurysm|bulldog'
+    exclude: 'needle|scissors|forceps(?!.*clamp)'
+  # ------------------------------------------------------------------ thumb forceps
+  - id: adson_brown_forceps
+    name: Adson-Brown Tissue Forceps
+    family: thumb_forceps
+    specialties: [general_surgery, plastic_surgery]
+    match: 'adson[- ]brown'
+  - id: adson_forceps
+    name: Adson Dressing / Tissue Forceps
+    family: thumb_forceps
+    specialties: [general_surgery, plastic_surgery, neurosurgery]
+    match: '\badson\b'
+    require: 'forceps'
+    exclude: 'brown|graefe|retractor|elevator|hook|needle|rongeur|suction|tonsil|clamp|hemostat|ewald|bayonet|bipolar|dural|scissors'
+    aliases: [Adson Forceps, Adson Tissue Forceps, Adson Dressing Forceps]
+  - id: debakey_atraumatic_forceps
+    name: DeBakey Atraumatic Tissue Forceps
+    family: thumb_forceps
+    specialties: [cardiovascular, general_surgery]
+    match: '\bdebakey\b'
+    require: 'forceps'
+    exclude: 'needle|clamp|scissors|aneurysm|bulldog|babcock|laparoscop|endarterectomy|ligating|dilator|suction|rongeur'
+    aliases: [DeBakey Forceps, DeBakey Tissue Forceps, DeBakey Dissector]
+  - id: ferris_smith_forceps
+    name: Ferris Smith Tissue Forceps
+    family: thumb_forceps
+    specialties: [general_surgery]
+    match: 'ferris[- ]smith'
+    require: 'forceps'
+    exclude: 'rongeur'
+  - id: bonney_forceps
+    name: Bonney Tissue Forceps
+    family: thumb_forceps
+    specialties: [general_surgery, gynaecology]
+    match: '\bbonney\b'
+    require: 'forceps'
+    exclude: 'retractor|needle'
+    aliases: [Bonney's Dissector, Bonney Dissecting Forceps]
+  - id: gillies_forceps
+    name: Gillies Tissue Forceps
+    family: thumb_forceps
+    specialties: [plastic_surgery, general_surgery]
+    match: '\bgillies\b'
+    require: 'forceps'
+    exclude: 'hook|needle|elevator|scissors'
+    aliases: [Gillies Dissector]
+  - id: russian_tissue_forceps
+    name: Russian Tissue Forceps
+    family: thumb_forceps
+    specialties: [general_surgery, gynaecology]
+    match: 'russian'
+    require: 'forceps'
+  - id: standard_dressing_forceps
+    name: Standard Dressing (Anatomical) Forceps
+    family: thumb_forceps
+    specialties: [general_surgery]
+    match: 'dressing forceps|anatomical forceps|anatomic forceps|standard anatomic'
+    exclude: 'adson|debakey|bonney|gillies|ferris|potts|micro|bayonet|splinter'
+    aliases: [Dressing Forceps, Anatomical Forceps, Smooth Forceps]
+  - id: standard_tissue_forceps_toothed
+    name: Standard Surgical (Tissue) Forceps, toothed
+    family: thumb_forceps
+    specialties: [general_surgery]
+    match: 'surgical forceps|standard surgical|tissue forceps'
+    require: 'teeth|tooth|1\s*x\s*2|surgical'
+    exclude: 'adson|debakey|bonney|gillies|ferris|potts|micro|bayonet|castroviejo|babcock|allis|kelly|littlewood|iris|graefe|bishop|bonaccolto'
+    aliases: [Tissue Forceps with Teeth, Surgical Forceps, Rat-tooth Forceps]
+  # ------------------------------------------------------------------ ophthalmic forceps
+  - id: mcpherson_bipolar_forceps
+    name: McPherson Bipolar Forceps
+    family: bipolar_forceps
+    specialties: [ophthalmology]
+    match: 'mcpherson'
+    require: 'bipolar'
+  - id: ophthalmic_tying_forceps_other
+    name: Ophthalmic Tying Forceps (other designs, e.g. Bonn, Jaffe)
+    family: ophthalmic_forceps
+    specialties: [ophthalmology]
+    match: 'tying'
+    require: 'forceps'
+    exclude: 'mcpherson|harms|castroviejo'
+  - id: iris_forceps
+    name: Iris Forceps
+    family: ophthalmic_forceps
+    specialties: [ophthalmology]
+    match: 'iris forceps|stevens.{0,10}iris'
+    exclude: 'castroviejo'
+  - id: micro_forceps
+    name: Micro Forceps (microsurgery)
+    family: ophthalmic_forceps
+    specialties: [microsurgery, ophthalmology]
+    match: 'micro.{0,10}forceps|\bmicro forceps\b'
+    exclude: 'needle|scissors|castroviejo|mcpherson|bipolar'
+  - id: castroviejo_suture_forceps
+    name: Castroviejo Suture Forceps
+    family: ophthalmic_forceps
+    specialties: [ophthalmology, microsurgery]
+    match: 'castroviejo'
+    require: 'forceps'
+    exclude: 'needle holder|scissors|caliper|speculum|keratome|blade|capsule|laser|fixation|corneal transplant'
+    aliases: [Castroviejo Forceps, Castroviejo Suturing Forceps, Castroviejo Tissue Forceps]
+  - id: mcpherson_tying_forceps
+    name: McPherson Tying Forceps
+    family: ophthalmic_forceps
+    specialties: [ophthalmology]
+    match: 'mcpherson'
+    require: 'forceps|tying'
+    exclude: 'needle holder|speculum|bipolar|scissors|bechert|kelman|capsul'
+    aliases: [McPherson Forceps]
+  - id: harms_tying_forceps
+    name: Harms Tying Forceps
+    family: ophthalmic_forceps
+    specialties: [ophthalmology]
+    match: '\bharms\b'
+    require: 'forceps'
+  - id: bishop_harmon_forceps
+    name: Bishop-Harmon Forceps
+    family: ophthalmic_forceps
+    specialties: [ophthalmology]
+    match: 'bishop[- ]harmon'
+  - id: bonaccolto_forceps
+    name: Bonaccolto Forceps
+    family: ophthalmic_forceps
+    specialties: [ophthalmology]
+    match: 'bonaccolto'
+  - id: nugent_forceps
+    name: Nugent Utility Forceps
+    family: ophthalmic_forceps
+    specialties: [ophthalmology]
+    match: '\bnugent\b'
+  - id: colibri_forceps
+    name: Colibri Forceps
+    family: ophthalmic_forceps
+    specialties: [ophthalmology]
+    match: 'colibri'
+  # ------------------------------------------------------------------ scissors
+  - id: mayo_stille_scissors
+    name: Mayo-Stille Scissors
+    family: scissors
+    specialties: [general_surgery]
+    match: 'mayo[- ]stille'
+    require: 'scissors'
+  - id: mayo_harrington_scissors
+    name: Mayo-Harrington Scissors
+    family: scissors
+    specialties: [general_surgery]
+    match: 'harrington'
+    require: 'scissors'
+  - id: mayo_scissors
+    name: Mayo Dissecting Scissors
+    family: scissors
+    specialties: [general_surgery]
+    match: '\bmayo\b'
+    require: 'scissors'
+    exclude: 'hegar|stille|harrington|noble|santy|lexer|durotip.*metz'
+    aliases: [Mayo Scissors, Mayo Dissecting Scissors]
+  - id: metzenbaum_scissors
+    name: Metzenbaum Dissecting Scissors
+    family: scissors
+    specialties: [general_surgery]
+    match: 'metzenbaum'
+    require: 'scissors'
+    exclude: 'fino|nelson|lahey|laparoscop'
+    aliases: [Metzenbaum Scissors, Metz Scissors]
+  - id: iris_scissors
+    name: Iris Scissors
+    family: scissors
+    specialties: [ophthalmology, plastic_surgery, general_surgery]
+    match: '\biris\b'
+    require: 'scissors'
+    aliases: [Delicate Iris Scissors]
+  - id: stevens_tenotomy_scissors
+    name: Stevens Tenotomy Scissors
+    family: ophthalmic_scissors
+    specialties: [ophthalmology, plastic_surgery]
+    match: '\bstevens\b'
+    require: 'scissors'
+  - id: westcott_scissors
+    name: Westcott Scissors
+    family: ophthalmic_scissors
+    specialties: [ophthalmology]
+    match: 'westcott'
+    require: 'scissors'
+    aliases: [Westcott Tenotomy Scissors, Westcott Stitch Scissors]
+  - id: vannas_scissors
+    name: Vannas Capsulotomy Scissors
+    family: ophthalmic_scissors
+    specialties: [ophthalmology]
+    match: 'vannas'
+  - id: knapp_scissors
+    name: Knapp Strabismus Scissors
+    family: ophthalmic_scissors
+    specialties: [ophthalmology]
+    match: '\bknapp\b'
+    require: 'scissors'
+  - id: castroviejo_scissors
+    name: Castroviejo Scissors
+    family: ophthalmic_scissors
+    specialties: [ophthalmology, microsurgery]
+    match: 'castroviejo'
+    require: 'scissors'
+  - id: micro_scissors
+    name: Micro Scissors (microsurgery)
+    family: ophthalmic_scissors
+    specialties: [microsurgery]
+    match: 'micro.{0,10}scissors'
+    exclude: 'vannas|westcott|castroviejo|potts'
+  - id: potts_scissors
+    name: Potts (Potts-Smith) Scissors
+    family: scissors
+    specialties: [cardiovascular]
+    match: '\bpotts\b'
+    require: 'scissors'
+  - id: stitch_suture_scissors
+    name: Stitch / Suture Scissors
+    family: scissors
+    specialties: [general_surgery]
+    match: 'stitch scissors|suture scissors|ligature scissors|spencer.{0,10}scissors|littauer'
+  - id: bandage_dressing_scissors
+    name: Bandage / Dressing Scissors (Lister)
+    family: scissors
+    specialties: [general_surgery]
+    match: '\blister\b|bandage scissors|dressing scissors|plaster.{0,10}scissors'
+  - id: kelly_scissors
+    name: Kelly Scissors
+    family: scissors
+    specialties: [general_surgery, gynaecology]
+    match: '\bkelly\b'
+    require: 'scissors'
+  - id: deaver_scissors
+    name: Deaver Scissors
+    family: scissors
+    specialties: [general_surgery]
+    match: '\bdeaver\b'
+    require: 'scissors'
+  - id: standard_surgical_scissors
+    name: Standard Surgical (Operating) Scissors
+    family: scissors
+    specialties: [general_surgery]
+    match: 'surgical scissors|operating scissors|standard.{0,10}scissors'
+    exclude: 'deaver|mayo|metzenbaum|iris|micro|stitch'
+    aliases: [Operating Scissors]
+  # ------------------------------------------------------------------ retractors
+  - id: deaver_retractor
+    name: Deaver Retractor
+    family: retractors_handheld
+    specialties: [general_surgery]
+    match: '\bdeaver\b'
+    exclude: 'scissors|martract'
+    aliases: [Deaver Abdominal Retractor]
+  - id: langenbeck_retractor
+    name: Langenbeck Retractor
+    family: retractors_handheld
+    specialties: [general_surgery, orthopaedics]
+    match: 'langenbeck'
+    require: 'retractor|hook'
+    exclude: 'needle|elevator|periosteal|raspator|bone holding|forceps|martract'
+    aliases: [Langenbeck Hook, Kocher-Langenbeck Retractor]
+  - id: kocher_retractor
+    name: Kocher Retractor
+    family: retractors_handheld
+    specialties: [general_surgery]
+    match: '\bkocher\b'
+    require: 'retractor'
+    exclude: 'langenbeck'
+  - id: kelly_retractor
+    name: Kelly Retractor
+    family: retractors_handheld
+    specialties: [general_surgery, gynaecology]
+    match: '\bkelly\b'
+    require: 'retractor'
+  - id: army_navy_retractor
+    name: Army-Navy Retractor
+    family: retractors_handheld
+    specialties: [general_surgery]
+    match: 'army[- ]navy|us army'
+  - id: senn_retractor
+    name: Senn Retractor
+    family: retractors_handheld
+    specialties: [general_surgery, plastic_surgery]
+    match: '\bsenn\b'
+    aliases: [Senn-Miller Retractor]
+  - id: richardson_retractor
+    name: Richardson Retractor
+    family: retractors_handheld
+    specialties: [general_surgery]
+    match: 'richardson'
+    require: 'retractor'
+  - id: volkmann_rake_retractor
+    name: Volkmann Rake Retractor
+    family: retractors_handheld
+    specialties: [general_surgery, orthopaedics]
+    match: 'volkmann|\brake\b|israel'
+    require: 'retractor|rake'
+    exclude: 'spoon|curette'
+    aliases: [Rake Retractor]
+  - id: morris_retractor
+    name: Morris Retractor
+    family: retractors_handheld
+    specialties: [general_surgery]
+    match: '\bmorris\b'
+    require: 'retractor'
+  - id: ollier_retractor
+    name: Ollier Rake Retractor
+    family: retractors_handheld
+    specialties: [orthopaedics, general_surgery]
+    match: '\bollier\b'
+  - id: st_marks_retractor
+    name: St Mark's Retractor
+    family: retractors_handheld
+    specialties: [general_surgery]
+    match: 'st[ .-]*marks?'
+    require: 'retractor'
+  - id: czerny_retractor
+    name: Czerny Retractor
+    family: retractors_handheld
+    specialties: [general_surgery]
+    match: 'czerny'
+  - id: roux_retractor
+    name: Roux Retractor
+    family: retractors_handheld
+    specialties: [general_surgery]
+    match: '\broux\b'
+  - id: parker_retractor
+    name: Parker Retractor
+    family: retractors_handheld
+    specialties: [general_surgery]
+    match: '\bparker\b'
+    require: 'retractor'
+  - id: vein_retractor
+    name: Vein Retractor
+    family: retractors_handheld
+    specialties: [cardiovascular, general_surgery]
+    match: 'vein retractor|cushing.{0,10}vein'
+  - id: goulet_retractor
+    name: Goulet Retractor
+    family: retractors_handheld
+    specialties: [general_surgery]
+    match: 'goulet'
+  - id: hohmann_retractor
+    name: Hohmann Retractor
+    family: retractors_handheld
+    specialties: [orthopaedics]
+    match: 'hohmann'
+    aliases: [Hohmann Bone Lever]
+  - id: malleable_retractor
+    name: Malleable (Ribbon) Retractor
+    family: retractors_handheld
+    specialties: [general_surgery]
+    match: 'malleable|ribbon'
+    require: 'retractor'
+  - id: weitlaner_retractor
+    name: Weitlaner Self-retaining Retractor
+    family: retractors_self_retaining
+    specialties: [general_surgery, orthopaedics]
+    match: 'weitlaner'
+    aliases: [Weitlaner Retractor]
+  - id: gelpi_retractor
+    name: Gelpi Self-retaining Retractor
+    family: retractors_self_retaining
+    specialties: [general_surgery, orthopaedics]
+    match: '\bgelpi\b'
+  - id: balfour_retractor
+    name: Balfour Abdominal Retractor
+    family: retractors_self_retaining
+    specialties: [general_surgery]
+    match: 'balfour'
+  - id: schepens_retractor
+    name: Schepens Orbital Retractor
+    family: retractors_handheld
+    specialties: [ophthalmology]
+    match: 'schepens'
+  # ------------------------------------------------------------------ ophthalmic misc
+  - id: barraquer_eye_speculum
+    name: Barraquer Eye (Lid) Speculum
+    family: specula
+    specialties: [ophthalmology]
+    match: 'barraquer'
+    require: 'speculum|specula'
+  - id: lieberman_eye_speculum
+    name: Lieberman Eye Speculum
+    family: specula
+    specialties: [ophthalmology]
+    match: 'lieberman'
+    require: 'speculum|specula'
+  - id: eye_speculum_other
+    name: Eye (Lid) Speculum, other designs
+    family: specula
+    specialties: [ophthalmology]
+    match: 'eye speculum|eye spec\b|lid speculum|eye specula|\b(?:knapp|mcpherson|graefe|castroviejo|cook|williams)\b.{0,20}specul'
+    exclude: 'barraquer|lieberman'
+  - id: graefe_forceps
+    name: Graefe Tissue / Iris Forceps
+    family: ophthalmic_forceps
+    specialties: [ophthalmology]
+    match: '\bgraefe\b'
+    require: 'forceps'
+    exclude: 'adson'
+  - id: graefe_muscle_hook
+    name: Graefe Strabismus (Muscle) Hook
+    family: hooks
+    specialties: [ophthalmology]
+    match: '\bgraefe\b'
+    require: 'hook'
+  - id: jameson_muscle_hook
+    name: Jameson Muscle Hook
+    family: hooks
+    specialties: [ophthalmology]
+    match: '\bjameson\b'
+    require: 'hook'
+  - id: sinskey_hook
+    name: Sinskey Lens Manipulating Hook
+    family: hooks
+    specialties: [ophthalmology]
+    match: 'sinskey'
+  - id: iris_hook
+    name: Iris / Lens Hook (Tyrell, Wiener, Guthrie, Hirschman ...)
+    family: hooks
+    specialties: [ophthalmology]
+    match: 'iris hook|lens hook|\btyrell\b|\bwiener\b.{0,10}hook|\bguthrie\b|\bdardenne\b'
+    exclude: 'sinskey'
+  - id: gass_retinal_hook
+    name: Gass Retinal Detachment Hook
+    family: hooks
+    specialties: [ophthalmology]
+    match: '\bgass\b'
+    require: 'hook'
+  - id: scleral_depressor
+    name: Scleral Depressor
+    family: probes
+    specialties: [ophthalmology]
+    match: 'scleral depressor|schocket|o.?connor'
+    require: 'depressor'
+  - id: castroviejo_caliper
+    name: Castroviejo Caliper
+    family: calipers
+    specialties: [ophthalmology]
+    match: 'castroviejo'
+    require: 'caliper'
+  - id: surgical_caliper
+    name: Surgical Caliper (non-ophthalmic)
+    family: calipers
+    specialties: [general_surgery, orthopaedics]
+    match: '\bcaliper\b'
+    exclude: 'castroviejo|ekg|ecg'
+  - id: ophthalmic_cannula
+    name: Ophthalmic Irrigating / Aspirating Cannula
+    family: cannulas
+    specialties: [ophthalmology]
+    match: 'cannula'
+    require: 'irrigat|aspirat|viscoelastic|anterior chamber|hydrodissect|retrobulbar|\bga?u?ge?\b|\d+\s*g\b|ophthalm'
+    exclude: 'suction|liposuction|laparoscop'
+  # ------------------------------------------------------------------ scalpel handles, hooks, probes
+  - id: scalpel_handle
+    name: Scalpel Handle
+    family: scalpel_handles
+    specialties: [general_surgery]
+    match: 'scalpel handle|blade handle|scalpel.{0,10}handle'
+    exclude: 'beaver|electrode'
+    aliases: [BP Handle, Knife Handle, Bard-Parker Handle]
+  - id: beaver_blade_handle
+    name: Beaver Blade Handle
+    family: scalpel_handles
+    specialties: [ophthalmology, plastic_surgery]
+    match: 'beaver'
+    require: 'handle'
+  - id: skin_hook
+    name: Skin / Sharp Hook
+    family: hooks
+    specialties: [plastic_surgery, general_surgery, orthopaedics]
+    match: 'skin hook|sharp hook|gillies hook|joseph hook|frazier.{0,10}hook|single.{0,6}hook|double.{0,6}hook'
+  - id: watson_cheyne_probe
+    name: Watson-Cheyne Probe / Dissector
+    family: probes
+    specialties: [general_surgery]
+    match: 'watson[- ]cheyne'
+  - id: surgical_probe
+    name: Surgical Probe (general)
+    family: probes
+    specialties: [general_surgery]
+    match: '\bprobe\b|\bprobes\b'
+    exclude: 'electrode|bipolar|watson|lacrimal|pedicle|feeler|depth'
+  # ------------------------------------------------------------------ elevators & general orthopaedics
+  - id: freer_elevator
+    name: Freer Elevator
+    family: elevators
+    specialties: [orthopaedics, plastic_surgery]
+    match: '\bfreer\b'
+    require: 'elevator|raspator|dissector'
+  - id: cobb_elevator
+    name: Cobb Elevator
+    family: elevators
+    specialties: [orthopaedics]
+    match: '\bcobb\b'
+  - id: periosteal_elevator
+    name: Periosteal Elevator / Raspatory
+    family: elevators
+    specialties: [orthopaedics, general_surgery]
+    match: 'periost|raspator|\belevator\b'
+    exclude: 'freer|cobb|tooth|dental|root|nasal|septum|dural'
+    aliases: [Raspatory, Periosteal Raspatory]
+  - id: bone_holding_forceps
+    name: Bone Holding / Reduction Forceps
+    family: orthopaedic_general
+    specialties: [orthopaedics]
+    match: 'bone holding|bone[- ]holding|reduction forceps|lowman|verbrugge|\blane\b.{0,20}forceps|kern|fragment forceps'
+  - id: bone_rongeur
+    name: Bone Rongeur
+    family: orthopaedic_general
+    specialties: [orthopaedics, neurosurgery]
+    match: 'rongeur'
+  - id: bone_cutting_forceps
+    name: Bone Cutting Forceps
+    family: orthopaedic_general
+    specialties: [orthopaedics]
+    match: 'bone cutting|bone[- ]cutter|liston'
+  - id: bone_curette
+    name: Bone Curette
+    family: orthopaedic_general
+    specialties: [orthopaedics]
+    match: 'curette|curet\b'
+    exclude: 'uterine|ear|dermal|chalazion|suction|kevorkian|endocervical|adenoid|antrum|sinus|gynaec|gynec'
+  - id: osteotome
+    name: Osteotome / Chisel / Gouge
+    family: orthopaedic_general
+    specialties: [orthopaedics]
+    match: 'osteotome|chisel|gouge'
+  - id: surgical_mallet
+    name: Surgical Mallet
+    family: orthopaedic_general
+    specialties: [orthopaedics]
+    match: '\bmallet\b|\bhammer\b'
+    exclude: 'reflex|percussion'
+  - id: bone_lever
+    name: Bone Lever
+    family: orthopaedic_general
+    specialties: [orthopaedics]
+    match: 'bone lever'
+    exclude: 'hohmann'
+  - id: wire_cutting_pliers
+    name: Wire Cutter / Pliers
+    family: orthopaedic_general
+    specialties: [orthopaedics]
+    match: 'wire cutt|wire[- ]cutter|cutting pliers|wire twist|bending pliers|flat[- ]nose pliers'
+  - id: bone_awl
+    name: Bone Awl
+    family: orthopaedic_general
+    specialties: [orthopaedics]
+    match: '\bawl\b'
+  - id: depth_gauge
+    name: Depth Gauge
+    family: orthopaedic_general
+    specialties: [orthopaedics]
+    match: 'depth gauge|depth measuring|depth gauge'
+
+# family-level fallback when no type matches (assigns family only; canonical type stays empty)
+family_fallback:
+  - ['needle holder', needle_holders]
+  - ['scissors', scissors]
+  - ['retractor', retractors_handheld]
+  - ['speculum', specula]
+  - ['hemostatic|artery forceps|artery clamp', hemostatic_forceps]
+  - ['tissue forceps|dressing forceps|dissecting forceps|thumb forceps', thumb_forceps]
+  - ['towel', towel_clamps]
+  - ['hook', hooks]
+  - ['probe', probes]
+  - ['elevator|raspator', elevators]
+  - ['cannula', cannulas]
+  - ['scalpel|blade handle', scalpel_handles]

@@ -1,0 +1,100 @@
+# SurgIR-KB default configuration.
+# Every value can be overridden with --config <file> (deep-merged) on any CLI command.
+
+paths:
+  data_root: data
+  raw: data/raw                 # immutable raw HTML / JSON / PDF / sitemap snapshots
+  processed: data/processed     # structured extraction results (re-derivable from raw)
+  images: data/images           # original downloaded image bytes (content-addressed)
+  parts: data/parts             # part crops (derived, always reference the parent image)
+  cards: data/knowledge_cards   # validated knowledge cards (JSONL)
+  manifests: data/manifests     # fetch log (SQLite), discovery manifests, image manifest
+  audit_inputs: data/audit_inputs   # evaluation label lists - ONLY read by the audit module
+  reports: reports
+
+http:
+  # Identify honestly. Do not put personal e-mail addresses here unless you intend to.
+  user_agent: "SurgIR-KB-ResearchBot/1.0 (non-commercial academic research; respects robots.txt)"
+  timeout_s: 45
+  min_delay_s: 3.0            # floor between requests to the same host (robots Crawl-delay wins if larger)
+  jitter_s: 0.5
+  max_retries: 3
+  backoff_base_s: 5.0
+  max_redirects: 5
+  max_bytes: 41943040         # 40 MB hard cap per response
+  respect_visit_time: true    # honour the (non-standard) robots.txt Visit-time directive
+  # Requests to an "alias" URL prefix are additionally rate-limited / time-windowed with the
+  # robots policy of the upstream host that actually serves the bytes (courtesy rule).
+  upstream_policy:
+    "https://surgical-instruments.bbraun.com/_next/image": "https://ecatalog.bbraun.com/"
+  refresh_days: 30            # re-use a successful raw snapshot younger than this (incremental mode)
+  max_requests_per_run: 2000  # safety cap per CLI invocation
+
+sources:
+  aesculap:
+    manufacturer: "Aesculap"
+    allowed_hosts: ["surgical-instruments.bbraun.com", "ecatalog.bbraun.com"]
+    entry_points:
+      - "https://surgical-instruments.bbraun.com/en-01"
+      - "https://surgical-instruments.bbraun.com/en-01/c/OC_ASI0000000001/products"
+    sitemap_index: "https://surgical-instruments.bbraun.com/sitemap.xml"
+    sitemap_locale_filter: "/en_01/"
+    # ws.hybris.bbraun.com (redirect target of ecatalog eDoc URLs) answers robots.txt with HTTP 500
+    # -> RFC 9309 "assume complete disallow". We therefore download the official page's own
+    # rendered image (/_next/image on the allowed host) and apply ecatalog's robots policy to it.
+    image_mode: "next_image_rendition"
+    image_width: 3840
+  sklar:
+    manufacturer: "Sklar"
+    allowed_hosts: ["www.sklarcorp.com", "cdn.swell.store"]
+    entry_points:
+      - "https://www.sklarcorp.com/"
+      - "https://www.sklarcorp.com/catalogs"
+    sitemap_index: "https://www.sklarcorp.com/sitemap_index.xml"
+  kls_martin:
+    manufacturer: "KLS Martin"
+    allowed_hosts: ["www.klsmartin.com"]
+    entry_points:
+      - "https://www.klsmartin.com/en/products/surgical-instruments/"
+      - "https://www.klsmartin.com/shop/en/"
+    pdf_catalogs:
+      - "https://www.klsmartin.com/mediathek/90-100-48-07_General_Surgery.pdf"
+    # Shop sub-categories crawled for discovery (listing tiles carry Art. No. + name).
+    categories:
+      - scissors
+      - haemostatic-forceps
+      - artery-forceps
+      - forceps
+      - atraumatic-forceps
+      - needle-holders-micro-needle-holders
+      - retractors
+      - hooklets-and-retractors
+      - elevators
+      - chisels-periosteal-elevators-osteotome
+      - micro-scissors
+      - micro-forceps
+      - micro-needle-holders
+      - scalpels
+      - probes-applicators-spatulas
+      - general-instruments
+    max_listing_pages_per_category: 12
+
+acquisition:
+  # Default scale per source per run; overridden by --limit. Milestone 1 uses 10-20.
+  default_limit: 20
+
+images:
+  # resolution check on the long / short side (elongated instruments are naturally narrow)
+  min_long_side: 300
+  min_short_side: 24
+  max_per_product: 6
+  near_duplicate_hamming: 4      # pHash Hamming distance; calibrated on PDF line drawings (5-6 = mostly false positives on thin drawings)
+  placeholder_urls:
+    - "https://www.klsmartin.com/fileadmin/Online-Katalog/Online_catalog_preview.jpg"
+
+rights:
+  # Recorded on every raw asset and card. Changing this does NOT grant any right.
+  default_status: "copyright_manufacturer_local_research_use_only_no_redistribution"
+
+llm:
+  config_file: configs/llm.yaml

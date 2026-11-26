@@ -1,0 +1,138 @@
+# Observability knowledge (RESEARCH-DERIVED, not manufacturer facts).
+# For each visual attribute: the part where it is located and the conditions under which the
+# attribute can be reliably observed in a query image. Stored separately from official facts with
+# status `derived_research_hypothesis`. A reference image showing an attribute does NOT imply that
+# the attribute is observable in a query image.
+
+version: "1.0"
+
+# attribute -> part (generic); the actual part name is resolved per family (part_names below)
+attribute_part:
+  curvature: working_end
+  angle_deg: working_end
+  tip_profile: tips
+  teeth_pattern: tips
+  toothed: tips
+  teeth_size: tips
+  tip_width: tips
+  jaw_surface: jaws
+  serration_pattern: jaws
+  serration_extent: jaws
+  jaw_to_shank_length_ratio: jaws_and_shanks
+  tying_platform: tips
+  fenestrated: jaws
+  jaw_design: jaws
+  jaw_width_qualitative: jaws
+  jaw_or_blade_width: working_end
+  jaw_or_blade_depth: working_end
+  figure_size: working_end
+  prong_count: working_end
+  prong_pattern: working_end
+  prong_tip: working_end
+  locking_mechanism: ratchet
+  handle_design: handles
+  tungsten_carbide_inserts: jaws
+  overall_length: whole_instrument
+  pattern_weight: whole_instrument
+  working_end_type: working_end
+  handle_number: handles
+  gauge: working_end
+  blade_edge: working_end
+
+# family -> concrete part names for the generic part slots
+part_names:
+  scissors: {working_end: blades, tips: blade_tips, jaws: blades, handles: finger_rings}
+  ophthalmic_scissors: {working_end: blades, tips: blade_tips, jaws: blades, handles: handle}
+  hemostatic_forceps: {working_end: jaws, tips: jaw_tips, jaws: jaws, handles: finger_rings, ratchet: ratchet}
+  tissue_grasping_forceps: {working_end: jaws, tips: jaw_tips, jaws: jaws, handles: finger_rings, ratchet: ratchet}
+  sponge_forceps: {working_end: jaws, tips: jaw_tips, jaws: jaws, handles: finger_rings, ratchet: ratchet}
+  towel_clamps: {working_end: jaws, tips: jaw_tips, jaws: jaws, handles: finger_rings, ratchet: ratchet}
+  needle_holders: {working_end: jaws, tips: jaw_tips, jaws: jaws, handles: handles, ratchet: ratchet}
+  thumb_forceps: {working_end: tips, tips: tips, jaws: tips, handles: shanks}
+  ophthalmic_forceps: {working_end: tips, tips: tips, jaws: tips, handles: shanks}
+  bipolar_forceps: {working_end: tips, tips: tips, jaws: tips, handles: shanks}
+  retractors_handheld: {working_end: blade, tips: blade, jaws: blade, handles: handle}
+  retractors_self_retaining: {working_end: blades, tips: prongs, jaws: blades, handles: finger_rings, ratchet: ratchet}
+  _default: {working_end: working_end, tips: tip, jaws: working_end, handles: handle, ratchet: locking_mechanism}
+
+rules:
+  curvature:
+    - {id: obs.curv.1, requirement: "working end (jaws / blades / tip) visible", rationale: "curvature is a property of the working end"}
+    - {id: obs.curv.2, requirement: "viewing direction approximately perpendicular to the plane of curvature", rationale: "curvature lying along the viewing axis is foreshortened and can look straight"}
+    - {id: obs.curv.3, requirement: "no occlusion of the distal third of the instrument", rationale: "the bend is located in the distal working end"}
+  angle_deg:
+    - {id: obs.ang.1, requirement: "working end visible in profile so the bend angle lies in the image plane", rationale: "angles out of the image plane are projected"}
+    - {id: obs.ang.2, requirement: "adequate resolution of the bend region", rationale: "small angle differences (e.g. 25 vs 45 degree) need several pixels of displacement"}
+  tip_profile:
+    - {id: obs.tip.1, requirement: "both blade tips visible and not overlapping", rationale: "sharp/blunt is decided per tip"}
+    - {id: obs.tip.2, requirement: "adequate image resolution at the tips", rationale: "tip rounding is a small-scale feature"}
+  teeth_pattern:
+    - {id: obs.teeth.1, requirement: "tip region visible at close range / high resolution", rationale: "teeth are millimetre-scale features"}
+    - {id: obs.teeth.2, requirement: "tips seen in profile or jaws open (tip faces visible)", rationale: "interdigitating teeth are hidden in some closed top views"}
+    - {id: obs.teeth.3, requirement: "no specular saturation at the tips", rationale: "highlights on polished steel can hide teeth"}
+  toothed:
+    - {id: obs.teeth.1, requirement: "tip region visible at close range / high resolution", rationale: "teeth are millimetre-scale features"}
+    - {id: obs.teeth.2, requirement: "tips seen in profile or jaws open (tip faces visible)", rationale: "interdigitating teeth are hidden in some closed top views"}
+  teeth_size:
+    - {id: obs.sub.1, requirement: "macro / close-up view with metric reference", rationale: "sub-millimetre dimensions (e.g. 0.12 vs 0.3 mm) are not resolvable in tray-level images"}
+  tip_width:
+    - {id: obs.sub.1, requirement: "macro / close-up view with metric reference", rationale: "sub-millimetre dimensions are not resolvable in tray-level images"}
+  jaw_surface:
+    - {id: obs.jaw.1, requirement: "inner jaw surface visible (jaws open, or jaw face turned to camera)", rationale: "serrations are on the gripping faces"}
+    - {id: obs.jaw.2, requirement: "resolution sufficient to resolve the serration pitch", rationale: "fine serrations alias into a smooth appearance"}
+    - {id: obs.jaw.3, requirement: "illumination without saturated highlights on the jaws", rationale: "specular reflections hide surface texture"}
+  serration_pattern:
+    - {id: obs.jaw.1, requirement: "inner jaw surface visible (jaws open, or jaw face turned to camera)", rationale: "serrations are on the gripping faces"}
+    - {id: obs.jaw.2, requirement: "resolution sufficient to resolve the serration pitch", rationale: "cross vs. longitudinal patterns need the individual grooves"}
+  serration_extent:
+    - {id: obs.ext.1, requirement: "entire jaw length visible including the jaw-to-shank transition", rationale: "partial vs full serration is judged against the full jaw length"}
+    - {id: obs.ext.2, requirement: "jaw surface or jaw profile resolvable along its length", rationale: "the end of the serrated zone must be located"}
+  jaw_to_shank_length_ratio:
+    - {id: obs.ratio.1, requirement: "jaws, box joint and shanks visible without occlusion", rationale: "ratio needs both segment lengths"}
+    - {id: obs.ratio.2, requirement: "instrument roughly parallel to the image plane", rationale: "perspective foreshortening changes segment ratios"}
+  tying_platform:
+    - {id: obs.tp.1, requirement: "tip region visible at close range", rationale: "the platform is a millimetre-scale flat zone at the tips"}
+  fenestrated:
+    - {id: obs.fen.1, requirement: "jaw face visible (not edge-on)", rationale: "the window is only visible in face view"}
+  jaw_or_blade_width:
+    - {id: obs.dim.1, requirement: "metric scale reference available", rationale: "absolute dimensions cannot be inferred from pixel size of an arbitrarily scaled image"}
+    - {id: obs.dim.2, requirement: "blade face visible, roughly parallel to the image plane", rationale: "width is measured across the blade face"}
+  jaw_or_blade_depth:
+    - {id: obs.dim.1, requirement: "metric scale reference available", rationale: "absolute dimensions cannot be inferred from pixel size of an arbitrarily scaled image"}
+    - {id: obs.dim.3, requirement: "blade seen in profile", rationale: "depth is measured perpendicular to the shaft"}
+  prong_count:
+    - {id: obs.prong.1, requirement: "all prongs visible and not overlapping", rationale: "prongs are counted individually"}
+    - {id: obs.prong.2, requirement: "view roughly perpendicular to the plane of the prongs", rationale: "prongs in line with the viewing axis overlap"}
+  prong_tip:
+    - {id: obs.prong.3, requirement: "prong tips visible at close range", rationale: "sharp vs blunt tips are small features"}
+  locking_mechanism:
+    - {id: obs.lock.1, requirement: "ratchet region between the finger rings visible", rationale: "the locking mechanism is located on the shanks near the rings"}
+    - {id: obs.lock.2, requirement: "ratchet not occluded by hands, other instruments or tray structures", rationale: "the ratchet is small relative to the instrument"}
+  handle_design:
+    - {id: obs.handle.1, requirement: "handle / finger rings visible", rationale: "handle shape is a proximal feature"}
+  tungsten_carbide_inserts:
+    - {id: obs.tc.1, requirement: "colour image with handles visible", rationale: "gold-coloured handles are a common manufacturer marking for TC inserts, but the convention is not universal"}
+    - {id: obs.tc.2, requirement: "jaw insert visible at high resolution", rationale: "the insert itself is the definitive evidence"}
+  overall_length:
+    - {id: obs.len.1, requirement: "metric scale reference available (ruler, calibrated camera, known reference object in the same plane)", rationale: "absolute length cannot be inferred from the pixel length of an arbitrarily scaled image"}
+    - {id: obs.len.2, requirement: "entire instrument visible end to end", rationale: "length requires both ends"}
+    - {id: obs.len.3, requirement: "instrument roughly parallel to the image plane", rationale: "tilt shortens the projected length"}
+  pattern_weight:
+    - {id: obs.pw.1, requirement: "metric scale or a same-type reference in the same image", rationale: "delicate vs heavy is a relative thickness judgement"}
+  figure_size:
+    - {id: obs.dim.1, requirement: "metric scale reference available", rationale: "figure sizes encode absolute blade dimensions"}
+  handle_number:
+    - {id: obs.hn.1, requirement: "blade-mount region and handle visible; engraved number readable or metric scale", rationale: "No. 3 / 4 / 7 handles differ in mount size and handle form"}
+  blade_edge:
+    - {id: obs.edge.1, requirement: "blade cross-section or blade edge seen at close range", rationale: "bevel geometry is a millimetre-scale edge feature"}
+  gauge:
+    - {id: obs.sub.1, requirement: "macro / close-up view with metric reference", rationale: "cannula gauges differ by fractions of a millimetre"}
+
+measurement_caveats:
+  overall_length: "Size-only distinctions are not decidable from a single unscaled image; pixel length after arbitrary rescaling does not encode millimetres."
+  jaw_or_blade_width: "Absolute dimension; requires metric scale."
+  jaw_or_blade_depth: "Absolute dimension; requires metric scale."
+  tip_width: "Sub-millimetre dimension; requires macro view + metric scale."
+  teeth_size: "Sub-millimetre dimension; requires macro view + metric scale."
+  figure_size: "Encodes absolute blade size; requires metric scale."
+  gauge: "Encodes absolute diameter; requires macro view + metric scale."

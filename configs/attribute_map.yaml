@@ -1,0 +1,92 @@
+# Official spec label -> canonical attribute + value parser.
+# Labels are matched case-insensitively after whitespace normalisation.
+# parser names refer to functions in normalization/specs.py.
+# Attributes NOT listed here are kept only in the raw product record (never lost).
+
+version: "1.0"
+
+labels:
+  # ---------------- length / dimensions
+  length:                          {attribute: overall_length, parser: length}
+  total length:                    {attribute: overall_length, parser: length}
+  instrument_length_decimal_mm:    {attribute: overall_length, parser: length_mm_number}
+  length mm:                       {attribute: overall_length, parser: length_mm_number}
+  length (inch):                   {attribute: nominal_length_in, parser: length_inch}
+  instrument_length:               {attribute: nominal_length_in, parser: length_inch}
+  jaw/blade width:                 {attribute: jaw_or_blade_width, parser: length}
+  jaw/blade depth:                 {attribute: jaw_or_blade_depth, parser: length}
+  working length:                  {attribute: working_length, parser: length}
+  blade length:                    {attribute: blade_length, parser: length}
+  jaw length:                      {attribute: jaw_length, parser: length}
+  tip width:                       {attribute: tip_width, parser: length}
+  # ---------------- geometry
+  geometry:                        {attribute: curvature, parser: curvature}
+  curvature:                       {attribute: curvature, parser: curvature}
+  instrument_curvature:            {attribute: curvature, parser: curvature}
+  shape working end:               {attribute: working_end_shape, parser: curvature}
+  shape:                           {attribute: curvature, parser: curvature}
+  version:                         {attribute: curvature, parser: curvature_optional}
+  scissor tip:                     {attribute: scissor_tip, parser: scissor_tip}
+  tip profile:                     {attribute: tip_profile, parser: tip_profile}
+  tip config:                      {attribute: tip_config, parser: tip_config}
+  tip_config:                      {attribute: tip_config, parser: tip_config}
+  # ---------------- working surface
+  jaw profile:                     {attribute: jaw_profile, parser: jaw_surface}
+  working edge style:              {attribute: jaw_profile, parser: jaw_surface}
+  working_edge_style:              {attribute: jaw_profile, parser: jaw_surface}
+  jaw:                             {attribute: jaw_profile, parser: jaw_surface}
+  teeth:                           {attribute: jaw_profile, parser: jaw_surface}
+  blades / jaw:                    {attribute: jaw_design, parser: lower_text}
+  type working end:                {attribute: working_end_type, parser: lower_text}
+  form:                            {attribute: pattern_weight, parser: pattern_weight}
+  design:                          {attribute: design, parser: lower_text}
+  figure/size:                     {attribute: figure_size, parser: lower_text}
+  # ---------------- handle / locking
+  handle design:                   {attribute: handle_design, parser: handle}
+  handle style:                    {attribute: handle_design, parser: handle}
+  handle_style:                    {attribute: handle_design, parser: handle}
+  # ---------------- material
+  material:                        {attribute: material, parser: material}
+  instrument_material:             {attribute: material, parser: material}
+  tungsten carbide:                {attribute: tungsten_carbide_inserts, parser: yes_no}
+  # ---------------- identity / classification (manufacturer-declared)
+  author:                          {attribute: eponym, parser: eponym}
+  surname:                         {attribute: eponym, parser: eponym}
+  product search type:             {attribute: manufacturer_type, parser: lower_text}
+  product category:                {attribute: manufacturer_category, parser: lower_text}
+  family:                          {attribute: manufacturer_category, parser: lower_text}
+  type:                            {attribute: manufacturer_type, parser: lower_text}
+  scissor type:                    {attribute: manufacturer_line, parser: lower_text}
+  quality standard:                {attribute: manufacturer_line, parser: lower_text}
+  grade:                           {attribute: manufacturer_line, parser: lower_text}
+  altern. product name:            {attribute: alternative_name, parser: lower_text}
+  related specialties:             {attribute: manufacturer_specialties, parser: list_text}
+  related_specialties:             {attribute: manufacturer_specialties, parser: list_text}
+  discipline:                      {attribute: manufacturer_specialties, parser: list_text}
+  suture / wire preference:        {attribute: suture_size_range, parser: lower_text}
+  # ---------------- reprocessing (kept, low visual value)
+  sterility:                       {attribute: sterility, parser: lower_text}
+  sterility?:                      {attribute: sterility, parser: lower_text}
+  is_sterile:                      {attribute: sterility, parser: lower_text}
+  disposable / reusable:           {attribute: reusability, parser: lower_text}
+  disposable/reusable:             {attribute: reusability, parser: lower_text}
+  disposable_or_reusable:          {attribute: reusability, parser: lower_text}
+  single use product:              {attribute: reusability, parser: lower_text}
+  weight without packaging:        {attribute: weight, parser: weight}
+  # ---------------- KLS Martin PDF catalog (parsers/pdf_catalog.py)
+  pdf_length:                      {attribute: overall_length, parser: length}
+  pdf_group_name:                  {attribute: eponym, parser: eponym}
+  pdf_section:                     {attribute: manufacturer_category, parser: lower_text}
+
+# Free-text fields parsed with the title/description rules (normalization/specs.py: parse_free_text)
+free_text_labels: [name, page_title, spec_title, article text, description, pdf_sku_note, pdf_table_row]
+
+# Attributes that must be single-valued per SKU (multiple distinct values => conflicting)
+single_valued: [overall_length, curvature, tip_profile, teeth_pattern, jaw_surface, locking_mechanism,
+                handle_number, prong_count, tip_width, jaw_or_blade_width, jaw_or_blade_depth, angle_deg]
+
+# Attributes with visual relevance (used for discriminative mining and observability rules)
+visual_attributes: [curvature, angle_deg, tip_profile, teeth_pattern, toothed, jaw_surface, serration_pattern,
+                    locking_mechanism, handle_design, prong_count, prong_tip, jaw_or_blade_width,
+                    jaw_or_blade_depth, jaw_design, overall_length, tip_width, pattern_weight, working_end_type,
+                    figure_size, handle_number, tungsten_carbide_inserts, fenestrated, blade_edge]

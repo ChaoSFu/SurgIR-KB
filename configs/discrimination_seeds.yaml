@@ -1,0 +1,21 @@
+# Cross-family candidate pairs that share global morphology (ring handles, scissor-like shape).
+# Same-family type pairs and within-type variant pairs are generated automatically.
+# These seeds only PROPOSE a comparison; every discriminative statement must still be backed by
+# official facts (src/surgir_kb/discriminative_mining/mining.py).
+version: "1.0"
+cross_family_pairs:
+  - [type:mayo_hegar_needle_holder, type:kelly_hemostatic_forceps]
+  - [type:mayo_hegar_needle_holder, type:crile_hemostatic_forceps]
+  - [type:webster_needle_holder, type:mosquito_hemostatic_forceps]
+  - [type:crile_wood_needle_holder, type:crile_hemostatic_forceps]
+  - [type:sponge_holding_forceps, type:babcock_tissue_forceps]
+  - [type:backhaus_towel_clamp, type:allis_tissue_forceps]
+  - [type:iris_scissors, type:westcott_scissors]
+  - [type:iris_scissors, type:stevens_tenotomy_scissors]
+  - [type:iris_scissors, type:castroviejo_scissors]
+  - [type:metzenbaum_scissors, type:potts_scissors]
+  - [type:castroviejo_suture_forceps, type:adson_forceps]
+  - [type:mcpherson_tying_forceps, type:castroviejo_needle_holder]
+  - [type:freer_elevator, type:periosteal_elevator]
+  - [type:volkmann_rake_retractor, type:weitlaner_retractor]
+max_variant_pairs_per_type: 40
