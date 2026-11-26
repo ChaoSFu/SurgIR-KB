@@ -103,3 +103,18 @@ def test_runner_with_local_backend(tiny_qwen, built, tmp_path):
     meta = read_json(d / "experiment_metadata.json")
     assert meta["model"]["runtime"]["model_class"] == "Qwen3_5ForConditionalGeneration" and meta["status"] == "completed"
     assert "/E1/local/tiny-random-qwen3.5/" in d.as_posix()
+
+
+def test_tiny_qwen_interleaved_parts_fineg_layout(tiny_qwen, built):
+    """E3 FineG-RAG layout: text, query top, text, query side, text, reference image, text."""
+    from surgir_bench.common import read_jsonl
+    from surgir_bench.models.base import prepare_image
+    c = _client(tiny_qwen)
+    c.load()
+    q = read_jsonl(built.benchmark / "questions.jsonl")
+    ims = [prepare_image(built.root / im["path"]) for im in q[0]["images"]]
+    ref = prepare_image(built.root / q[1]["images"][0]["path"], max_side=24)
+    parts = ["Query Image 1: Top view.", ims[0], "Query Image 2: Side view.", ims[1], "Group 1:", ref, "Description 1: x. Return JSON."]
+    r = c.predict_parts(parts)
+    assert r.status == "success" and len(r.model_input_resolution) == 3
+    assert c.predict_parts(parts).raw_response == r.raw_response

@@ -58,7 +58,11 @@ class ZeroShotMethod:
                 out.append(self._record(q, p[0], next(results)))
         return out
 
-    def _record(self, q: dict, images, res, error: str | None = None) -> dict:
+    def fingerprint_params(self) -> dict:
+        """Method-specific settings that change model inputs (empty for E1 zero-shot)."""
+        return {}
+
+    def _record(self, q: dict, images, res, error: str | None = None, roles: list[dict] | None = None) -> dict:
         rec = {"sample_id": q["sample_id"], "experiment_id": self.experiment_id, "method": self.method_id,
                "input_mode": self.input_mode, "backend": self.client.backend, "model": self.client.name, "run_id": self.run_id,
                "prompt_version": self.prompt_version, "prompt_sha256": self.prompt_sha256, "timestamp": utc_now()}
@@ -69,7 +73,8 @@ class ZeroShotMethod:
         r = res.to_dict()
         rec.update({k: r[k] for k in ("raw_response", "error", "error_type", "latency_ms", "input_tokens", "output_tokens",
                                       "reasoning_tokens", "cost_usd", "model_version", "attempts", "model_input_resolution", "extra")})
-        rec["images_sent"] = [{"view": v, **im.describe()} for v, im in zip(INPUT_MODES[self.input_mode], images)]
+        roles = roles or [{"view": v} for v in INPUT_MODES[self.input_mode]]
+        rec["images_sent"] = [{**r, **im.describe()} for r, im in zip(roles, images)]
         if res.status != "success":
             rec.update(status="inference_error", prediction=None, parse=None)
             return rec

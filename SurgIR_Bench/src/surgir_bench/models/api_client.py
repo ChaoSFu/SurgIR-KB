@@ -19,7 +19,7 @@ import random
 import threading
 import time
 
-from .base import BaseVLMClient, PreparedImage, VLMResult
+from .base import BaseVLMClient, PreparedImage, VLMResult, split_parts
 
 RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504, 529}
 
@@ -61,14 +61,19 @@ class APIVLMClient(BaseVLMClient):
 
     # ------------------------------------------------------------------ request
     def _payload(self, images: list[PreparedImage], prompt: str) -> dict:
+        return self._payload_parts([*images, prompt])
+
+    def _payload_parts(self, parts: list) -> dict:
         detail = self.model_cfg.get("image_detail")          # e.g. "high" (OpenAI); omitted when null
         content = []
-        for im in images:
-            part = {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(im.png_bytes).decode("ascii")}}
-            if detail:
-                part["image_url"]["detail"] = detail
-            content.append(part)
-        content.append({"type": "text", "text": prompt})
+        for p in parts:
+            if isinstance(p, PreparedImage):
+                part = {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(p.png_bytes).decode("ascii")}}
+                if detail:
+                    part["image_url"]["detail"] = detail
+                content.append(part)
+            else:
+                content.append({"type": "text", "text": p})
         g = self.gen_cfg
         body = {"model": self.name, "messages": [{"role": "user", "content": content}]}
         if g.get("temperature") is not None:
@@ -84,9 +89,9 @@ class APIVLMClient(BaseVLMClient):
         body.update(self.model_cfg.get("extra_body") or {})
         return body
 
-    def request_preview(self, images: list[PreparedImage], prompt: str) -> dict:
-        """The request body with image data elided - stored in metadata so the call is reproducible."""
-        b = self._payload(images, prompt)
+    def request_preview(self, images: list, prompt: str | None = None) -> dict:
+        """The request body with image data elided (`images` may also be a full parts list)."""
+        b = self._payload_parts(list(images) if prompt is None else [*images, prompt])
         for part in b["messages"][0]["content"]:
             if part["type"] == "image_url":
                 part["image_url"]["url"] = "data:image/png;base64,<elided>"
@@ -112,12 +117,13 @@ class APIVLMClient(BaseVLMClient):
             self._local.session = requests.Session()
         return self._local.session
 
-    def predict(self, images: list[PreparedImage], prompt: str) -> VLMResult:
+    def predict_parts(self, parts: list) -> VLMResult:
         import requests
         if self._session is None:
             self.load()
         session = self._thread_session()
-        body = self._payload(images, prompt)
+        images, _ = split_parts(parts)
+        body = self._payload_parts(parts)
         url = f"{self.base_url}/chat/completions"
         timeout = float(self.gen_cfg.get("timeout", 120))
         max_retries = int(self.gen_cfg.get("max_retries", 3))

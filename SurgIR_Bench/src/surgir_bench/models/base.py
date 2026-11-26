@@ -1,7 +1,9 @@
 """Unified VLM client interface + leakage-safe image preparation.
 
-Every backend receives exactly: a list of anonymised images (fixed order: top view, side view) and
-the prompt text. No file names, paths, folder names, sample ids or answers ever reach a client.
+A request is a list of *parts* (str text segments and PreparedImage images) in display order.
+E1 sends [top view, side view, prompt]; retrieval-augmented methods (E3 FineG-RAG) interleave query
+images, reference images and text. No file names, paths, folder names, sample ids or answers ever
+reach a client - images are anonymised pixel copies.
 """
 from __future__ import annotations
 
@@ -9,7 +11,7 @@ import io
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Union
 
 
 @dataclass
@@ -51,7 +53,12 @@ def prepare_image(path: Path, max_side: int | None = None, max_pixels: int | Non
     from PIL import Image
     with Image.open(path) as src:
         src.load()
-        rgb = src.convert("RGB")
+        if src.mode in ("RGBA", "LA", "PA") or (src.mode == "P" and "transparency" in src.info):
+            rgba = src.convert("RGBA")                     # transparent catalogue images -> white background
+            rgb = Image.new("RGB", rgba.size, (255, 255, 255))
+            rgb.paste(rgba, mask=rgba.split()[-1])
+        else:
+            rgb = src.convert("RGB")
     clean = Image.new("RGB", rgb.size)
     clean.paste(rgb)
     w, h = clean.size
@@ -71,8 +78,17 @@ def prepare_image(path: Path, max_side: int | None = None, max_pixels: int | Non
     return PreparedImage(image=clean, original_size=(w, h), sent_size=clean.size, png_bytes=png)
 
 
+Part = Union[str, PreparedImage]
+
+
+def split_parts(parts: list) -> tuple[list[PreparedImage], str]:
+    """(images in order, all text segments joined) - for logging / mock inspection."""
+    return [p for p in parts if isinstance(p, PreparedImage)], "\n".join(p for p in parts if isinstance(p, str))
+
+
 class BaseVLMClient:
-    """predict(images, prompt) -> VLMResult. Implementations must not retry because of answer content."""
+    """predict(images, prompt) / predict_parts(parts) -> VLMResult.
+    Implementations must not retry because of answer content."""
 
     backend = "base"
 
@@ -91,10 +107,17 @@ class BaseVLMClient:
         """Load weights / open sessions once, before the first sample."""
 
     def predict(self, images: list[PreparedImage], prompt: str) -> VLMResult:
-        raise NotImplementedError
+        """E1 layout: all images first (fixed order), then the prompt text."""
+        return self.predict_parts([*images, prompt])
 
     def predict_batch(self, batch: list[tuple[list[PreparedImage], str]]) -> list[VLMResult]:
-        return [self.predict(ims, p) for ims, p in batch]
+        return self.predict_parts_batch([[*ims, p] for ims, p in batch])
+
+    def predict_parts(self, parts: list[Part]) -> VLMResult:
+        raise NotImplementedError
+
+    def predict_parts_batch(self, batch: list[list[Part]]) -> list[VLMResult]:
+        return [self.predict_parts(p) for p in batch]
 
     def describe(self) -> dict:
         """Model identity / version information for experiment metadata (no secrets)."""

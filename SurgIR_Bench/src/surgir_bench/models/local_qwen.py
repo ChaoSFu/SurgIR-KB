@@ -168,8 +168,9 @@ class LocalQwenClient(BaseVLMClient):
         self._template_kwargs = kw
 
     # ------------------------------------------------------------------ inference
-    def _messages(self, images: list[PreparedImage], prompt: str) -> list[dict]:
-        content = [{"type": "image", "image": im.image} for im in images] + [{"type": "text", "text": prompt}]
+    def _messages(self, parts: list) -> list[dict]:
+        content = [{"type": "image", "image": p.image} if isinstance(p, PreparedImage) else {"type": "text", "text": p}
+                   for p in parts]
         return [{"role": "user", "content": content}]
 
     def _generation_config(self):
@@ -194,13 +195,13 @@ class LocalQwenClient(BaseVLMClient):
         return {k: getattr(g, k, None) for k in ("max_new_tokens", "do_sample", "temperature", "top_p", "top_k",
                                                     "repetition_penalty", "num_beams")}
 
-    def predict(self, images: list[PreparedImage], prompt: str) -> VLMResult:
-        return self.predict_batch([(images, prompt)])[0]
+    def predict_parts(self, parts: list) -> VLMResult:
+        return self.predict_parts_batch([parts])[0]
 
-    def predict_batch(self, batch: list[tuple[list[PreparedImage], str]]) -> list[VLMResult]:
+    def predict_parts_batch(self, batch: list[list]) -> list[VLMResult]:
         import torch
         self.load()
-        convs = [self._messages(ims, p) for ims, p in batch]
+        convs = [self._messages(parts) for parts in batch]
         t0 = time.perf_counter()
         try:
             inputs = self.processor.apply_chat_template(
@@ -226,7 +227,7 @@ class LocalQwenClient(BaseVLMClient):
         grid = inputs.get("image_grid_thw")
         patch = self.runtime.get("patch_size") or 16
         res = []
-        n_imgs = [len(ims) for ims, _ in batch]
+        n_imgs = [sum(isinstance(x, PreparedImage) for x in parts) for parts in batch]
         offset = 0
         for i, text in enumerate(texts):
             ids = gen[i].tolist()

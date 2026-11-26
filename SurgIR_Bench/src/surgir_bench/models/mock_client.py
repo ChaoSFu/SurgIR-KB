@@ -12,7 +12,7 @@ from __future__ import annotations
 import hashlib
 import threading
 
-from .base import BaseVLMClient, PreparedImage, VLMResult
+from .base import BaseVLMClient, PreparedImage, VLMResult, split_parts
 
 DEFAULT_RESPONSE = '{"L1": "Unknown", "L2": "Unknown", "L3": "Unknown"}'
 
@@ -29,11 +29,14 @@ class MockVLMClient(BaseVLMClient):
         self.received: list[dict] = []
         self._lock = threading.Lock()
 
-    def predict(self, images: list[PreparedImage], prompt: str) -> VLMResult:
+    def predict_parts(self, parts: list) -> VLMResult:
+        images, prompt = split_parts(parts)
         with self._lock:
             self.calls += 1
             n = self.calls
             self.received.append({"prompt": prompt, "n_images": len(images),
+                                  "layout": ["image" if isinstance(p, PreparedImage) else "text" for p in parts],
+                                  "texts": [p for p in parts if isinstance(p, str)],
                                   "image_attrs": [{"size": im.image.size, "info": dict(im.image.info),
                                                    "filename": getattr(im.image, "filename", ""),
                                                    "png_bytes": im.png_bytes} for im in images]})
