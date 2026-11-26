@@ -141,7 +141,8 @@ def test_raw_parsing_fields_admin_pdf_and_paths(kb):
     assert not next(f for f in a.fields if f.label == "description").knowledge_relevant       # spec-table dump
     s = docs["sklar:11-1096"]
     assert [f.label for f in s.fields if f.text == "curved"] == ["Curvature"]                   # duplicate machine key merged
-    assert project_path("/Users/x/SurgIR-KB/data/raw/sklar/a.html").as_posix().endswith("SurgIR-KB/data/raw/sklar/a.html")
+    from surgir_kb.common.core import PROJECT_ROOT
+    assert project_path("/Users/x/SurgIR-KB/data/raw/sklar/a.html") == PROJECT_ROOT / "data/raw/sklar/a.html"   # machine-independent
 
 
 def test_missing_fields_and_placeholder_descriptions(kb):
