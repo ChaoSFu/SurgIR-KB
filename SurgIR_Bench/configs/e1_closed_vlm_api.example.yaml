@@ -1,0 +1,52 @@
+# E1 zero-shot - closed multimodal model through an OpenAI-compatible chat/completions API.
+# Copy to configs/e1_closed_vlm_api.server.yaml (git-ignored). The API key is read ONLY from the
+# environment variable named in api_key_env (e.g. `export VLM_API_KEY=...`, or a git-ignored .env you source).
+experiment:
+  id: E1
+  method: zero_shot
+  input_mode: dual_view
+  prompt: prompts/zero_shot_v1.txt
+  prompt_version: v1
+  seed: 42
+
+dataset:
+  root: /path/to/UFG-SIC
+  benchmark_root: benchmark
+  verify_images: true
+
+image:
+  max_side: null                   # null = send the original 1000x1000 PNG
+  max_pixels: null
+
+model:
+  backend: api
+  provider: openai_compatible
+  name: YOUR_VLM_MODEL_NAME        # provider model id
+  base_url: YOUR_API_BASE_URL      # e.g. https://<host>/v1  (the client POSTs {base_url}/chat/completions)
+  api_key_env: VLM_API_KEY
+  image_detail: high               # OpenAI-style image detail; set null for providers that do not accept it
+  max_tokens_param: max_tokens     # some reasoning models require max_completion_tokens
+  reasoning: null                  # provider-specific, passed through, e.g. {reasoning_effort: low}
+  extra_body: {}                   # any other provider-specific request fields (no tools / web search)
+  pricing:                         # optional, USD per 1M tokens, for cost reporting / estimates; null = not computed
+    input_per_1m_tokens: null
+    output_per_1m_tokens: null
+
+generation:
+  temperature: 0                   # set null to omit for models that only accept their default
+  max_output_tokens: 512
+  timeout: 120
+  max_retries: 3                   # transport / 429 / 5xx errors only - never because of the answer
+  concurrency: 4
+
+output:
+  root: results
+
+run:
+  api_confirm_threshold: 30        # runs with more pending samples need --yes (cost authorised)
+  abort_after_consecutive_errors: 10
+  progress_every: 1
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true

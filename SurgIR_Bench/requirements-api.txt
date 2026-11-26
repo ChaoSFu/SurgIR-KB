@@ -1,0 +1,3 @@
+# API backend (OpenAI-compatible chat/completions). No torch / transformers needed.
+-r requirements.txt
+requests>=2.31
