@@ -1,0 +1,39 @@
+# SurgIR-Bench: tracked = source, tests, prompts, config templates, aliases, docs.
+# Everything below stays local / on the GPU server.
+
+# ---- datasets (images are never committed)
+FGVC12_CVPR2025_Datasets/
+HOSPI-Tools/
+Hospitools_Dataset_DSLR/
+*.zip
+
+# ---- evaluation labels and the QA benchmark
+# The GitHub repository is public and the UFG-SIC redistribution licence has not been confirmed,
+# so the label-bearing files (answer mapping, QA / ground-truth JSONL, per-class audit) are kept
+# out of Git by default and copied to the server with scp/rsync (see README).
+# To version them (private repo or licence confirmed), delete the four lines below.
+annotations/*
+!annotations/README.md
+benchmark/*
+!benchmark/README.md
+
+# ---- experiment outputs, logs, caches
+results/
+logs/
+cache/
+reports/
+
+# ---- secrets and machine-specific configs
+.env
+.env.*
+!.env.example
+configs/*.local.yaml
+configs/*.server.yaml
+
+# ---- python / OS
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

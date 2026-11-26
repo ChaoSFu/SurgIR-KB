@@ -1,5 +1,6 @@
 # ---- environment
 .venv/
+venv/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -16,8 +17,27 @@ data/
 reports/review_samples/*.png
 
 # ---- evaluation datasets and experiment outputs (never part of the KB, never published)
-SurgIR_Bench/
+# SurgIR_Bench/ source code, configs, prompts and tests are tracked; datasets and outputs are not
+# (see also SurgIR_Bench/.gitignore)
+**/FGVC12_CVPR2025_Datasets/
+**/HOSPI-Tools/
+**/Hospitools_Dataset_DSLR/
 experiments/**/results/
+
+# ---- model weights / caches
+*.safetensors
+*.ckpt
+*.pth
+*.bin
+**/model_weights/
+**/.cache/
+
+# ---- secrets and machine-specific configs
+.env
+.env.*
+!.env.example
+**/configs/*.local.yaml
+**/configs/*.server.yaml
 
 # per-label coverage tables list every evaluation-dataset class -> kept local; only aggregate metrics are published
 reports/audit/*
