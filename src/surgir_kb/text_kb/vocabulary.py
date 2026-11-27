@@ -141,6 +141,14 @@ def to_mm(value, unit: str | None) -> float | None:
         try:
             v = float(Fraction(str(value).strip()))
         except (ValueError, ZeroDivisionError):
-            return None
-    f = LENGTH_UNITS.get((unit or "mm").strip().lower())
+            nums = numbers_in(str(value))                 # '5 3/4"', '5-1/2 in', '14,5 cm / 5 6/8"' (first = the stated unit)
+            if not nums:
+                return None
+            v = nums[0]
+    u = (unit or "mm").strip().lower()
+    if u not in LENGTH_UNITS:
+        import re as _re
+        m = _re.match(r'\s*(mm|cm|m|inches|inch|in|")', u)      # combined units, e.g. "cm / inch"
+        u = m.group(1) if m else u
+    f = LENGTH_UNITS.get(u)
     return round(v * f, 3) if f else None

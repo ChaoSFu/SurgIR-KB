@@ -10,7 +10,7 @@ llm:
   model_name: YOUR_MODEL_NAME
   api_key_env: TEXT_KB_API_KEY
   temperature: 0                     # null = omit (for models that only accept their default)
-  max_output_tokens: 4096
+  max_output_tokens: 8192
   max_tokens_param: max_tokens       # some reasoning models require max_completion_tokens
   response_format: json_schema       # json_schema | json_object | none (adapt to the provider)
   timeout: 120
@@ -23,7 +23,7 @@ llm:
     output_per_1m_tokens: null
 
 extraction:
-  prompt_version: v1                 # prompts/text_knowledge_extraction_v1.txt
+  prompt_version: v2                 # prompts/text_knowledge_extraction_v2.txt
   batch_size: 1                      # products per request (1 = one product card per call)
   cache_enabled: true                # SQLite cache keyed by source hash + model + prompt + parameters
   resume: true

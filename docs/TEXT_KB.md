@@ -318,13 +318,26 @@ The `extract` stage needs the KB data (`data/processed`, `data/manifests`) on th
 
 ## 10. Status
 
-* **Done and run on the real data:** audit, prepare, aggregate, validate and index. The current release holds **rule-based facts only**.
-* **LLM extraction:** implemented and tested offline with a mock provider. It has **not been run on real data**: no API endpoint or key
-  was provided, and API spend needs your approval.
+* **Done and run on the real data:** all stages. Current release `text_kb-1.0+17ac6e2f6202` (2026-11-27), validation passed.
+* **LLM extraction:** run with `qwen4-max` (DashScope international, OpenAI-compatible) and prompt `v2`, on all 1,982 products. All
+  1,982 succeeded, after two trials of 10 products (`--sample stratified`) and one repair run (see below). Total spend USD 33.79.
+  * Facts: 26,499 in total, 11,088 rule-based and 15,411 LLM-extracted, all source-verified. 5,238 of the LLM facts are visual,
+    509 are type statements and 352 are clinical functions.
+  * Cards: 13 family, 97 type, 1,010 variant, 1,982 product. 50 `type_common` summaries on 31 types.
+  * 67 unresolved conflicts. 2,121 review-queue items. 56 manual review samples.
+* **Fixes made during the run:**
+  * The cache key now includes `product_id`. Before this fix, identical KLS PDF texts shared one cached response, which carried the
+    other product's field ids. Those facts were all rejected by source verification, never misattributed. The 713 affected products
+    were re-extracted.
+  * Mixed inch fractions are parsed (`5 3/4"`).
+  * Count attributes accept integers only.
+  * `unknown_attributes` is capped at 10, and `max_output_tokens` is 8,192.
+  * Statements made on a product's own page in `type_statement` scope also count as evidence for that product.
+  * Value comparison is normalised, so spelling variants such as `No. 3` and `2x3 teeth` are not conflicts.
+  * Only enum, number and count attributes can conflict.
+* **Prompt files:** `prompts/text_knowledge_extraction_v1.txt` was edited in place (the `unknown_attributes` cap) between the two
+  trials. Production uses `v2`.
 * **Dense retrieval:** implemented, disabled by default (no local embedding model configured).
 * **Next:**
-  1. Configure the API.
-  2. Run `--limit 10` on representative products.
-  3. Review the facts and the token and cost report.
-  4. Approve the full run.
-  5. Review `manual_review_samples.csv`.
+  1. Review `reports/text_kb/manual_review_samples.csv` and the review queue.
+  2. Adjudicate the 67 conflicts.

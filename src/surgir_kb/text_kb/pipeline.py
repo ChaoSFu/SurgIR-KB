@@ -99,14 +99,16 @@ def load_docs(P: Paths) -> list[SourceDocument]:
     return [SourceDocument.model_validate(r) for r in read_jsonl(p)]
 
 
-def stage_extract(cfg: dict, P: Paths, limit: int | None = None, resume: bool = True, yes: bool = False, responder=None, log=print) -> dict:
+def stage_extract(cfg: dict, P: Paths, limit: int | None = None, resume: bool = True, yes: bool = False, responder=None, log=print,
+                  sample: str | None = None) -> dict:
     from .extract import run_extraction
     from .llm import TextKBLLMClient
     lc = cfg.get("llm") or {}
     if not lc.get("enabled", True):
         return {"skipped": "llm.enabled is false"}
     client = TextKBLLMClient(lc, P.llm / "cache.sqlite", P.llm / "usage_ledger.jsonl", (cfg.get("extraction") or {}).get("cache_enabled", True), responder)
-    rep = run_extraction(load_docs(P), load_vocab(), cfg, client, P.staging, limit=limit, resume=resume, yes=yes, log=log)
+    rep = run_extraction(load_docs(P), load_vocab(), cfg, client, P.staging, limit=limit, resume=resume, yes=yes, log=log, sample=sample,
+                         seed=int((cfg.get("review") or {}).get("seed", 42)))
     write_json(P.reports / "extraction_report.json", {**rep, "created_at": utc_now()})
     return rep
 

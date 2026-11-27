@@ -12,8 +12,8 @@ version: "1.0"
 
 attributes:
   # ------------------------------------------------------------ identity / category
-  instrument_family:        {part: instrument, type: text, category: identity, visual: false}
-  instrument_type:          {part: instrument, type: text, category: identity, visual: false}
+  instrument_family:        {part: instrument, type: text, category: identity, visual: false, multi_valued: true}
+  instrument_type:          {part: instrument, type: text, category: identity, visual: false, multi_valued: true}
   alias:                    {part: instrument, type: text, category: identity, visual: false, multi_valued: true}
   eponym:                   {part: instrument, type: text, category: identity, visual: false, multi_valued: true}
   manufacturer_category:    {part: instrument, type: text, category: category, visual: false, multi_valued: true}
@@ -47,7 +47,7 @@ attributes:
   angle:                    {part: working_end, type: number, unit: angle, category: dimension, visual: true, variant: true}
 
   # ------------------------------------------------------------ handle / joint / shaft
-  handle_type:              {part: handle, type: enum, category: part_attribute, visual: true,
+  handle_type:              {part: handle, type: enum, category: part_attribute, visual: true, multi_valued: true,
                              values: {ring_handle: [ring handle, ring handles, finger rings, ring_handle], flat_handle: [flat handle],
                                       round_handle: [round handle, round body], spring_handle: [spring handle, spring action]}}
   handle_geometry:          {part: handle, type: text, category: part_attribute, visual: true}

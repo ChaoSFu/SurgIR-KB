@@ -217,8 +217,13 @@ class TextKBLLMClient:
         c = self.cfg
         return {k: c.get(k) for k in ("provider", "model_name", "temperature", "max_output_tokens", "max_tokens_param", "response_format", "extra_body")}
 
-    def cache_key(self, source_hash: str, prompt_sha: str, schema_sha: str) -> str:
-        return sha256_text(json.dumps({"source": source_hash, "prompt": prompt_sha, "schema": schema_sha, **self.params()}, sort_keys=True))
+    def cache_key(self, source_hash: str, prompt_sha: str, schema_sha: str, product_id: str | None = None) -> str:
+        """product_id is part of the key: the prompt carries product-specific field ids, so two products with identical
+        text must never share a cached response (bug fixed 2026-11-27)."""
+        base = {"source": source_hash, "prompt": prompt_sha, "schema": schema_sha, **self.params()}
+        if product_id is not None:
+            base["product_id"] = product_id
+        return sha256_text(json.dumps(base, sort_keys=True))
 
     def cost(self, usage: dict) -> float | None:
         if usage.get("reported_cost") is not None:

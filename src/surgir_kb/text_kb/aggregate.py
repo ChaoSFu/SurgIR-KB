@@ -66,12 +66,42 @@ def length_label(facts: list[TextFact]) -> tuple[str | None, list[float]]:
     return None, []
 
 
+def vnorm(value) -> str | float | int:
+    """Comparison key for free-text values: case, spacing, 'No.'/'#'/'size' prefixes and '1 x 2' vs '1x2' do not
+    create a different value. Numbers and enum codes pass through unchanged."""
+    import re
+    if not isinstance(value, str):
+        return value
+    s = canon_text(value).replace("_", " ")
+    s = re.sub(r"\([^)]*\)", " ", s)                                   # explanatory parentheses
+    s = re.sub(r"^(no\.\s*|no\s+(?=\d)|nr\.?\s*|number\s+|#\s*|size\s+|fig\.\s*)", "", s)   # word-bounded ('non...' kept)
+    s = re.sub(r"(?<=\d)\s*[x×]\s*(?=\d)", "x", s)
+    s = re.sub(r"\s+(teeth|tooth|prongs?|tines?)$", "", s)               # '2x3 teeth' == '2x3'
+    s = re.sub(r"\s*(°|deg(ree)?s?)$", "", s)
+    s = re.sub(r"[.;,]+$", "", s).strip()
+    try:
+        return float(s)                                                    # '45 °' == 45.0
+    except ValueError:
+        pass
+    return s.replace(" ", "_") if re.fullmatch(r"[a-z_ ]+", s) else s
+
+
+def collapse_specific(vals: set) -> set:
+    """A value that is a less specific form of another value of the same product is not a conflict:
+    'blunt' vs 'blunt/blunt', 'curved' vs 'curved_sideways' -> keep the more specific one."""
+    vs = {str(v) for v in vals}
+    keep = {v for v in vs if not any(w != v and (w.startswith(v + "_") or w.startswith(v + "/")) for w in vs)}
+    return {v for v in vals if str(v) in keep}
+
+
 def product_states(facts: list[TextFact], vocab: Vocab) -> dict[str, set]:
     st = defaultdict(set)
     for f in facts:
-        if f.scope != "product" or f.attribute == "overall_length" or f.attribute.startswith("other:"):
+        if f.attribute == "overall_length" or f.attribute.startswith("other:"):   # product + type_statement scope (own page)
             continue
-        st[f.attribute].add(f.value)
+        st[f.attribute].add(vnorm(f.value))
+    for a in list(st):
+        st[a] = collapse_specific(st[a])
     lab, _ = length_label(facts)
     if lab:
         st["overall_length"].add(lab)
@@ -132,7 +162,8 @@ def aggregate(docs: list[SourceDocument], facts: list[TextFact], vocab: Vocab) -
             variant_members[vid].append(d.product_id)
         _, metric = length_label(fs)
         multi = {a: {str(v) for v in vals} for a, vals in st.items()
-                 if len(vals) > 1 and a != "overall_length" and not (vocab.spec(a) or {}).get("multi_valued")}
+                 if len(vals) > 1 and a != "overall_length" and not (vocab.spec(a) or {}).get("multi_valued")
+                 and (vocab.spec(a) or {}).get("type") in ("enum", "number", "count")}      # free text describes, cannot contradict
         if len(metric) > 1:
             multi["overall_length"] = {f"{x:g} mm" for x in metric}
         for a, vals in multi.items():
@@ -145,7 +176,7 @@ def aggregate(docs: list[SourceDocument], facts: list[TextFact], vocab: Vocab) -
                                              for v in sorted(vals)],
                                   "status": "unresolved", "note": "one product, several values (different sources / fields); all facts kept",
                                   "n_fact_ids": len(fids)})
-        cat = lambda c: [_fact_view(f) for f in fs if f.category in c and f.scope == "product"]   # noqa: E731
+        cat = lambda c: [_fact_view(f) for f in fs if f.category in c]   # noqa: E731
         llm_type = next((f for f in fs if f.attribute == "instrument_type"), None)
         if llm_type and tid:
             agree = _name_matches_type(str(llm_type.value), tax["types"].get(tid, {}))
@@ -176,7 +207,7 @@ def aggregate(docs: list[SourceDocument], facts: list[TextFact], vocab: Vocab) -
         tname = tax["types"][tid]["name"]
         sig_fact_ids = sorted({f.fact_id for p in pids for f in by_prod.get(p, []) if f.attribute in sig})
         vis = [_fact_view(f) for p in pids for f in by_prod.get(p, []) if f.visual and f.category in ("visual_appearance", "structure")
-               and f.scope == "product" and f.attribute not in sig]
+               and f.attribute not in sig]
         def part_name(a, v):
             kind = (vocab.spec(a) or {}).get("type")
             return display(a, v) if kind == "enum" or a in ("tip_shape", "overall_length") else f"{a.replace('_', ' ')} {display(a, v)}"
@@ -203,7 +234,8 @@ def aggregate(docs: list[SourceDocument], facts: list[TextFact], vocab: Vocab) -
             per = {p: states_by_prod[p].get(a, set()) for p in pids}
             fids = {p: [f.fact_id for f in by_prod.get(p, []) if f.attribute == a] for p in pids}
             spec = vocab.spec(a) or {}
-            s = summarise(a, spec.get("part", "instrument"), per, manuf, fids, bool(spec.get("variant") or spec.get("multi_valued")))
+            s = summarise(a, spec.get("part", "instrument"), per, manuf, fids,
+                          bool(spec.get("variant") or spec.get("multi_valued") or spec.get("type") == "text"))
             summaries.append(s)
             if s.status == "conflicting":
                 conflicts.append({"conflict_id": "conflict:" + short_hash(tid, a, n=12), "level": "instrument_type", "instrument_type_id": type_card_id(tid),
@@ -293,7 +325,7 @@ def aggregate(docs: list[SourceDocument], facts: list[TextFact], vocab: Vocab) -
 
 
 def _vkey(f: TextFact) -> str:
-    return f"{round(f.normalized_value, 1):g} mm" if f.attribute == "overall_length" and f.normalized_value is not None else str(f.value)
+    return f"{round(f.normalized_value, 1):g} mm" if f.attribute == "overall_length" and f.normalized_value is not None else str(vnorm(f.value))
 
 
 def _fact_view(f: TextFact) -> dict:

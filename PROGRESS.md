@@ -153,7 +153,9 @@ The release is `data/text_knowledge/` (version `text_kb-1.0+85b1b2d43b46`); the 
 * 11,088 rule-based facts, all source-verified; 1 rejected because its number was not found in the text;
 * 5,185 visual facts, 137 explicit absences, 240 manufacturer mm↔inch nominal pairs.
 
-**LLM extraction:** 0 products. Not run: no API endpoint or key was provided, and spend needs approval.
+**LLM extraction (update 2026-11-27):** run with `qwen4-max` and prompt `v2` on all 1,982 products (USD 33.79 in total, trials included).
+The release is now `text_kb-1.0+17ac6e2f6202`, with 26,499 facts (11,088 rule + 15,411 LLM), 1,010 variants, 67 conflicts and 2,121
+review items. The numbers below describe the earlier rule-only build. Current details: `docs/TEXT_KB.md` §10.
 
 **Cards:**
 

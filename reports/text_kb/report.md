@@ -1,6 +1,6 @@
 # SurgIR-KB Text Knowledge Base - build report
 
-knowledge version: `text_kb-1.0+85b1b2d43b46` (released)
+knowledge version: `text_kb-1.0+17ac6e2f6202` (released)
 
 ## Source audit
 
@@ -22,12 +22,18 @@ Known issues:
 
 ## Knowledge base
 
-* facts: {"total": 11088, "by_method": {"rule": 11088}, "llm_rejected": 0}
-* LLM extraction: {"products_extracted": 0, "by_status": {}, "models": [], "status": "not_run"}
-* cards: {"family": 13, "instrument_type": 97, "instrument_variant": 928, "product": 1982}
-* corpus documents: 3020, image-text links: 2642
-* unresolved conflicts: 19, review queue: 202
+* facts: {"total": 26499, "by_method": {"rule": 11088, "llm": 15411}, "llm_rejected": 246}
+* LLM extraction: {"products_extracted": 1982, "by_status": {"success": 1982}, "models": ["openai_compatible/qwen4-max:v2"], "status": "partial_or_complete"}
+* cards: {"family": 13, "instrument_type": 97, "instrument_variant": 1010, "product": 1982}
+* corpus documents: 3102, image-text links: 2642
+* unresolved conflicts: 67, review queue: 2121
 * review status: unreviewed (automatic checks only)
+
+## LLM extraction
+
+* plan: {"pending_products": 713, "estimated_input_tokens": 1202261, "assumed_output_tokens_per_product": 2475, "estimated_cost_usd": 9.7444}
+* stats: {"success": 713, "invalid_json": 0, "schema_error": 0, "api_error": 0, "facts_accepted": 3413, "facts_rejected": 28, "from_cache": 0}
+* model: qwen4-max, method: llm:openai_compatible/qwen4-max:v2
 
 ## Validation: PASSED
 
@@ -49,12 +55,12 @@ Known issues:
 | no_type_level_overgeneralisation | error | pass | 0 |
 | hierarchy_links_complete | error | pass | 0 |
 | type_cards_without_attributes | warning | warn | 1 |
-| product_cards_without_facts | warning | warn | 36 |
+| product_cards_without_facts | warning | pass | 0 |
 | duplicate_type_retrieval_text | warning | pass | 0 |
 | retrieval_text_present | error | pass | 0 |
 | no_marketing_or_price_text | warning | pass | 0 |
 | image_text_links_complete | error | pass | 0 |
-| unresolved_conflicts | warning | warn | 19 |
+| unresolved_conflicts | warning | warn | 67 |
 
 Automatic validation proves internal consistency and source traceability only; it is not an expert review.
-Manual review samples: 60 rows (reports/text_kb/manual_review_samples.csv, local only).
+Manual review samples: 56 rows (reports/text_kb/manual_review_samples.csv, local only).

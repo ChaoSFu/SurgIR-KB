@@ -11,7 +11,7 @@ Rules:
 4. Preserve the original measurement value and unit exactly as written (original_value, original_unit); add the value converted to mm only for lengths (normalized_value_mm). Inch to mm uses 25.4.
 5. For every fact, copy the supporting text VERBATIM (an exact, contiguous substring) from ONE source field and give that field's field_id. Facts without an exact supporting quote will be rejected.
 6. Use the attribute names of the attribute list below; they are part-specific (tip_shape, blade_curvature and shaft_curvature are different attributes; the word "curved" in an instrument name refers to its working end: working_end_curvature). If no listed attribute fits, use attribute "other" and put a short name in "other_attribute_name".
-7. Use polarity "absent" only when the source explicitly states that a feature is absent (e.g. "without teeth", "non-locking"). If a property is not documented, do not create a fact; list the attribute name in unknown_attributes instead. Unknown is never false.
+7. Use polarity "absent" only when the source explicitly states that a feature is absent (e.g. "without teeth", "non-locking"). If a property is not documented, do not create a fact; list at most 10 of the most relevant undocumented attribute names in unknown_attributes (never the whole attribute list). Unknown is never false.
 8. instrument_family and instrument_type are the source's own instrument naming (e.g. family "Scissors", type "Metzenbaum Scissors"); give them only when supported by the text, with a supporting quote.
 9. Aliases: only alternative names that the source itself gives for this instrument.
 10. clinical_function: only if the source states what the instrument is used for.

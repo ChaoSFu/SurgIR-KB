@@ -35,6 +35,7 @@ def main() -> int:
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--resume", dest="resume", action="store_true", default=True, help="extract: skip products already extracted with the same model/prompt/source (default)")
     g.add_argument("--no-resume", dest="resume", action="store_false")
+    ap.add_argument("--sample", choices=["stratified"], help="extract: representative order (family x manufacturer round-robin) before --limit")
     ap.add_argument("--yes", action="store_true", help="extract: authorise runs above extraction.confirm_threshold products")
     a = ap.parse_args()
     cfg = pl.load_config(Path(a.config))
@@ -51,7 +52,7 @@ def main() -> int:
             elif s == "prepare":
                 r = pl.stage_prepare(cfg, P)
             elif s == "extract":
-                r = pl.stage_extract(cfg, P, limit=a.limit, resume=a.resume, yes=a.yes)
+                r = pl.stage_extract(cfg, P, limit=a.limit, resume=a.resume, yes=a.yes, sample=a.sample)
             elif s == "aggregate":
                 r = pl.stage_aggregate(cfg, P)
             elif s == "validate":

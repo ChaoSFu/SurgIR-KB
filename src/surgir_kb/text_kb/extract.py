@@ -21,6 +21,7 @@ from .llm import BudgetStop, LLMConfigError, TextKBLLMClient, strict_json_schema
 from .schema import ExtractionRecord, LLMProductExtraction, SourceDocument, TextFact, Verification
 from .vocabulary import Vocab, number_in_text, supporting_text_found, to_mm, value_in_support
 
+REDUNDANT_OTHER = {"sku", "manufacturer", "manufacturer_name", "category_path", "product_name", "product_url", "item_number"}
 QUOTE_ATTRS = {"instrument_family": "identity", "instrument_type": "identity", "clinical_function": "clinical_function"}
 
 
@@ -94,7 +95,9 @@ def llm_facts(doc: SourceDocument, ext: LLMProductExtraction, vocab: Vocab, meth
                 item = {**item, "llm_normalized_value_mm_mismatch": llm_mm}
             value, norm_u, mtype = norm_v, "mm", "nominal"
         elif spec.get("type") in ("number", "count", "enum"):
-            value, _ = vocab.normalize_value(attr, value)
+            value, ok = vocab.normalize_value(attr, value)
+            if spec.get("type") == "count" and (not ok or not isinstance(value, int)):
+                return reject("count attribute needs a single integer (patterns such as '5 x 6' belong to *_pattern)", item)
         vis = value_in_support(vocab, attr, value, original_value, item["supporting_text"])
         if spec.get("type") in ("number", "count") and vis is False:
             return reject("numeric value not found in the supporting text", item)
@@ -125,12 +128,36 @@ def llm_facts(doc: SourceDocument, ext: LLMProductExtraction, vocab: Vocab, meth
         attr = lf.attribute
         if spec is None:
             name = (lf.other_attribute_name or lf.attribute).strip().lower().replace(" ", "_")
+            if name in REDUNDANT_OTHER:
+                reject("redundant: already a card field (sku / manufacturer / name / category)", item)
+                continue
             attr, spec = f"other:{name}", {"part": lf.part or "instrument", "type": "text", "category": lf.category, "visual": False}
         known = vocab.spec(lf.attribute) is not None             # vocabulary part / category win for known attributes
         make(attr, spec, lf.value, item, lf.original_value, lf.original_unit, lf.polarity, lf.scope,
              part=spec.get("part") if known else (lf.part or "instrument"), category=spec.get("category") if known else lf.category,
              llm_mm=lf.normalized_value_mm)
     return list(accepted.values()), rejected
+
+
+def stratified(docs: list[SourceDocument], seed: int = 42) -> list[SourceDocument]:
+    """Representative order: typed products first, round-robin over (instrument family, manufacturer) strata."""
+    import random
+    from collections import defaultdict
+    rng = random.Random(seed)
+    groups = defaultdict(list)
+    for d in docs:
+        groups[(d.family_id or "~untyped", d.manufacturer)].append(d)
+    keys = sorted(groups, key=lambda k: (k[0] == "~untyped", k))
+    rng.shuffle(keys)
+    keys.sort(key=lambda k: k[0] == "~untyped")
+    for k in keys:
+        rng.shuffle(groups[k])
+    out, used_fam = [], []
+    while any(groups[k] for k in keys):
+        for k in keys:
+            if groups[k]:
+                out.append(groups[k].pop())
+    return out
 
 
 def latest_records(path: Path) -> dict[str, dict]:
@@ -142,7 +169,8 @@ def latest_records(path: Path) -> dict[str, dict]:
 
 
 def run_extraction(docs: list[SourceDocument], vocab: Vocab, cfg: dict, client: TextKBLLMClient, staging: Path,
-                   limit: int | None = None, resume: bool = True, yes: bool = False, log=print) -> dict:
+                   limit: int | None = None, resume: bool = True, yes: bool = False, log=print, sample: str | None = None,
+                   seed: int = 42) -> dict:
     ex = cfg.get("extraction") or {}
     version = ex.get("prompt_version", "v1")
     system, prompt_sha = load_prompt(version, vocab)
@@ -154,9 +182,21 @@ def run_extraction(docs: list[SourceDocument], vocab: Vocab, cfg: dict, client: 
     sel = [d for d in docs if any(f.knowledge_relevant for f in d.fields)]
     if ex.get("manufacturers"):
         sel = [d for d in sel if d.manufacturer in set(ex["manufacturers"])]
-    keys = {d.product_id: client.cache_key(d.source_hash, prompt_sha, schema_sha) for d in sel}
-    pending = [d for d in sel if not (d.product_id in prev and prev[d.product_id]["status"] == "success" and prev[d.product_id]["cache_key"] == keys[d.product_id])]
+    keys = {d.product_id: client.cache_key(d.source_hash, prompt_sha, schema_sha, d.product_id) for d in sel}
+    legacy = {d.product_id: client.cache_key(d.source_hash, prompt_sha, schema_sha) for d in sel}
+
+    def done(d) -> bool:
+        r = prev.get(d.product_id)
+        if not r or r["status"] != "success":
+            return False
+        if r["cache_key"] == keys[d.product_id]:
+            return True
+        # records made before the product id was in the key stay valid only if they were a real call for this product
+        return r["cache_key"] == legacy[d.product_id] and not r.get("from_cache")
+    pending = [d for d in sel if not done(d)]
     cap = min(x for x in (limit, ex.get("max_products")) if x is not None) if (limit is not None or ex.get("max_products") is not None) else None
+    if sample == "stratified":
+        pending = stratified(pending, seed)
     if cap is not None:
         pending = pending[:cap]
     # ---- cost gate (before any call)
@@ -246,7 +286,8 @@ def current_llm_facts(staging: Path) -> tuple[list[TextFact], list[dict], dict]:
         summary["by_status"][r["status"]] = summary["by_status"].get(r["status"], 0) + 1
         if r["status"] == "success":
             summary["products_extracted"] += 1
-            facts += [TextFact.model_validate(f) for f in r.get("accepted_facts") or []]
+            facts += [TextFact.model_validate(f) for f in r.get("accepted_facts") or []
+                      if f["attribute"].removeprefix("other:") not in REDUNDANT_OTHER or not f["attribute"].startswith("other:")]
             rejected += r.get("rejected_facts") or []
     summary["models"] = sorted({f"{r['provider']}/{r['model_name']}:{r['prompt_version']}" for r in recs.values()})
     return facts, rejected, summary
