@@ -1,0 +1,64 @@
+# E2 VLM + Text RAG - closed multimodal model through an OpenAI-compatible chat/completions API.
+# Copy to configs/e2_text_rag_api.server.yaml (git-ignored). The API key is read ONLY from the
+# environment variable named in api_key_env (e.g. `export VLM_API_KEY=...`, or a git-ignored .env you source).
+experiment:
+  id: E2
+  method: text_rag
+  input_mode: dual_view
+  prompt: prompts/e2_text_rag_v1.yaml
+  prompt_version: text_rag_v1
+  seed: 42
+
+dataset:
+  root: /path/to/UFG-SIC
+  benchmark_root: benchmark
+  verify_images: true
+
+image:
+  max_side: null                   # null = send the original 1000x1000 PNG
+  max_pixels: null
+
+model:
+  backend: api
+  provider: openai_compatible
+  name: YOUR_VLM_MODEL_NAME        # provider model id
+  base_url: YOUR_API_BASE_URL      # e.g. https://<host>/v1  (the client POSTs {base_url}/chat/completions)
+  api_key_env: VLM_API_KEY
+  image_detail: high               # OpenAI-style image detail; set null for providers that do not accept it
+  max_tokens_param: max_tokens     # some reasoning models require max_completion_tokens
+  reasoning: null                  # provider-specific, passed through, e.g. {reasoning_effort: low}
+  extra_body: {}                   # any other provider-specific request fields (no tools / web search)
+  pricing:                         # optional, USD per 1M tokens, for cost reporting / estimates; null = not computed
+    input_per_1m_tokens: null
+    output_per_1m_tokens: null
+
+generation:
+  temperature: 0                   # set null to omit for models that only accept their default
+  max_output_tokens: 512
+  timeout: 120
+  max_retries: 3                   # transport / 429 / 5xx errors only - never because of the answer
+  concurrency: 4
+
+text_rag:                          # E2 VLM + Text RAG over the SurgIR-KB Text Knowledge Base (settings fixed before any E2 result)
+  text_kb_root: ../data/text_knowledge     # released text KB (knowledge_manifest.json, retrieval_corpus.jsonl, type_cards.jsonl)
+  index_root: ../indexes/text              # BM25 (+ optional dense) index built by scripts/build_text_kb.py --stage index
+  describe_prompt: prompts/e2_describe_v1.txt
+  query_mode: description+candidates      # description | candidates | description+candidates
+  backend: bm25                            # bm25 | dense | hybrid (dense/hybrid need text_rag.embedding + indexes/text/dense)
+  top_k: 5                                 # retrieved entries shown to the model
+  card_types: [instrument_type, instrument_variant]
+  deduplicate_by: instrument_type          # one entry per instrument type (near-identical SKUs cannot fill the top-k)
+
+knowledge_base_root: ..            # SurgIR-KB repository root (text retriever code + evaluation-side diagnostics)
+
+output:
+  root: results
+
+run:
+  api_confirm_threshold: 30        # runs with more pending samples need --yes (cost authorised)
+  abort_after_consecutive_errors: 10
+  progress_every: 1
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true

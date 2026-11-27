@@ -210,18 +210,24 @@ def write_report(run_dir: Path, meta: dict, metrics: dict, by_tray, by_family, b
         L += ["* MOCK run: all of the above describes the pipeline, not a model."]
     rd = metrics.get("retrieval_diagnostics")
     if rd:
-        fi = meta.get("fineg") or {}
-        L += ["", "## 12. FineG-RAG retrieval diagnostics (evaluation only)", "",
-              f"Knowledge database `{(fi.get('fineg_kb') or {}).get('fineg_kb_id')}` ({json.dumps((fi.get('fineg_kb') or {}).get('counts', {}).get('representative_images'))} "
-              f"representative images), retrieval `{(fi.get('retrieval') or {}).get('retrieval_id')}` (fusion {(fi.get('retrieval') or {}).get('fusion')}), "
-              f"method params {json.dumps(meta.get('method_params'))}.", "",
-              f"GT -> KB type: {rd['mapping']} ({rd['classes_mappable']}/{rd['classes_total']} classes).", "",
-              "| diagnostic | value |", "|---|---|"]
-        for k in ("type_hit_group1", "type_hit_any_shown_group", "type_hit_top5_ranking", "kb_family_hit_group1", "kb_group_hit_group1",
-                  "copied_family_would_score_L1", "L2_accuracy_given_group1_hit", "L2_accuracy_given_group1_miss",
-                  "prediction_follows_group1_type", "group1_name_would_score_correct", "L3_numbers_found_in_reference"):
-            L.append(f"| {k} | {json.dumps(rd[k])} |")
-        L.append(f"| type_hit_group1_by_tray | {json.dumps(rd['type_hit_group1_by_tray'])} |")
+        fi, ti = meta.get("fineg") or {}, meta.get("text_kb") or {}
+        if ti:
+            head = [f"## 12. Text RAG retrieval diagnostics (evaluation only)", "",
+                    f"Text knowledge base `{ti.get('knowledge_version')}` ({json.dumps(ti.get('cards'))}; facts {json.dumps(ti.get('facts'))}), "
+                    f"describe prompt {(ti.get('describe_prompt') or {}).get('path')}, method params {json.dumps(meta.get('method_params'))}."]
+        else:
+            head = ["## 12. FineG-RAG retrieval diagnostics (evaluation only)", "",
+                    f"Knowledge database `{(fi.get('fineg_kb') or {}).get('fineg_kb_id')}` ({json.dumps((fi.get('fineg_kb') or {}).get('counts', {}).get('representative_images'))} "
+                    f"representative images), retrieval `{(fi.get('retrieval') or {}).get('retrieval_id')}` (fusion {(fi.get('retrieval') or {}).get('fusion')}), "
+                    f"method params {json.dumps(meta.get('method_params'))}."]
+        L += [""] + head + ["", f"GT -> KB type: {rd['mapping']}.", "", "| diagnostic | value |", "|---|---|"]
+        for k in ("samples_with_retrieval", "description_json_parsed", "empty_retrieval", "type_hit_group1", "type_hit_any_shown_group",
+                  "type_hit_top5_ranking", "kb_family_hit_group1", "kb_group_hit_group1", "copied_family_would_score_L1",
+                  "L2_accuracy_given_group1_hit", "L2_accuracy_given_group1_miss", "prediction_follows_group1_type",
+                  "group1_name_would_score_correct", "L3_numbers_found_in_reference", "own_first_candidate_L2_correct",
+                  "retrieval_fixed_answer", "retrieval_broke_answer", "type_hit_group1_by_tray"):
+            if k in rd:
+                L.append(f"| {k} | {json.dumps(rd[k])} |")
     (run_dir / "report.md").write_text("\n".join(L) + "\n", encoding="utf-8")
 
 

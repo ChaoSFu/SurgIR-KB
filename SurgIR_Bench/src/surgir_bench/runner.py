@@ -46,7 +46,7 @@ DEFAULTS = {
     "evaluation": {"aliases": "configs/answer_aliases.json", "run_after_inference": True},
     "knowledge_base_root": "..",
 }
-METHODS = {"zero_shot": "vlm_zero_shot", "fineg_rag": "fineg_rag"}
+METHODS = {"zero_shot": "vlm_zero_shot", "fineg_rag": "fineg_rag", "text_rag": "text_rag"}
 # generation keys that cannot change model outputs (excluded from the resume fingerprint)
 _NON_OUTPUT_KEYS = {"timeout", "max_retries", "concurrency"}
 
@@ -198,6 +198,8 @@ class Runner:
         if exp["method"] == "zero_shot":
             from .methods.zero_shot import ZeroShotMethod
             return ZeroShotMethod(self.client, self.prompt_text, **common)
+        if exp["method"] == "text_rag":
+            return self._make_text_rag(common)
         from .methods.fineg_rag import FineGRAGMethod
         from .retrieval.visual import load_fineg_kb, load_retrieval
         fc = self.cfg.get("fineg") or {}
@@ -214,6 +216,40 @@ class Runner:
                            "paths": {"knowledge_root": str(resolve_path(fc["knowledge_root"])), "retrieval_root": str(resolve_path(fc["retrieval_root"]))}}
         params = {k: v for k, v in fc.items() if k not in ("knowledge_root", "retrieval_root")}
         return FineGRAGMethod(self.client, self.prompt_path, fineg_cfg=params, kb=kb, retrieval_manifest=rm, retrieval=rr, **common)
+
+    def _make_text_rag(self, common: dict):
+        """E2: load the released SurgIR-KB Text Knowledge Base (read-only) and its BM25 / dense retriever."""
+        from .methods.text_rag import TextRAGMethod
+        tc = dict(self.cfg.get("text_rag") or {})
+        root = resolve_path(tc.get("text_kb_root", "../data/text_knowledge"))
+        index_root = resolve_path(tc.get("index_root", "../indexes/text"))
+        kb_root = resolve_path(self.cfg.get("knowledge_base_root", ".."))
+        man = root / "knowledge_manifest.json"
+        if not man.exists():
+            raise SystemExit(f"text knowledge base not found: {man} (build it with scripts/build_text_kb.py or copy data/text_knowledge + indexes/text)")
+        m = read_json(man)
+        corpus = root / "retrieval_corpus.jsonl"
+        csha = sha256_file(corpus)
+        if m.get("files", {}).get("retrieval_corpus.jsonl") not in (None, csha):
+            raise SystemExit("retrieval_corpus.jsonl does not match knowledge_manifest.json - incomplete copy of the text knowledge base")
+        if str(kb_root / "src") not in sys.path:
+            sys.path.insert(0, str(kb_root / "src"))
+        from surgir_kb.text_kb.retrieval import TextRetriever
+        rcfg = {"retrieval": {"backend": tc.get("backend", "bm25"), "deduplicate_by": tc.get("deduplicate_by", "instrument_type"),
+                              "default_card_types": tc.get("card_types", ["instrument_type", "instrument_variant"])},
+                "embedding": tc.get("embedding") or {"enabled": False}}
+        retriever = TextRetriever.from_release(root, index_root, rcfg)
+        types = {c["card_id"]: {"canonical_name": c["canonical_name"], "aliases": c.get("aliases") or []}
+                 for c in read_jsonl(root / "type_cards.jsonl")}
+        dpath = resolve_path(tc.get("describe_prompt", "prompts/e2_describe_v1.txt"))
+        dtext = dpath.read_text(encoding="utf-8")
+        kb_info = {"knowledge_version": m["knowledge_version"], "corpus_sha256": csha, "facts": m.get("facts"),
+                   "llm_extraction": m.get("llm_extraction"), "cards": m.get("cards"), "root": str(root), "index_root": str(index_root),
+                   "bm25_index": (index_root / "bm25/bm25.json").exists()}
+        self.text_kb_info = {**kb_info, "describe_prompt": {"path": rel_to_bench(dpath), "sha256": sha256_file(dpath)}}
+        params = {k: v for k, v in tc.items() if k not in ("text_kb_root", "index_root", "describe_prompt", "embedding")}
+        return TextRAGMethod(self.client, self.prompt_path, rag_cfg=params, retriever=retriever, describe_text=dtext,
+                             describe_sha256=sha256_file(dpath), kb_info=kb_info, type_names=types, **common)
 
     def _select(self) -> list[dict]:
         a = self.args
@@ -302,6 +338,7 @@ class Runner:
             "status": status, "first_started_at": first_started, "sessions": sessions, "run_id": self.run_dir.name, "experiment_id": self.cfg["experiment"]["id"],
             "method": self.method.method_id, "input_mode": self.cfg["experiment"]["input_mode"],
             "method_params": self.method.fingerprint_params() or None, "fineg": getattr(self, "fineg_info", None),
+            "text_kb": getattr(self, "text_kb_info", None),
             "started_at": started, "ended_at": ended, "git": git_info(),
             "benchmark": {"benchmark_id": mf["benchmark_id"], "benchmark_version": mf["benchmark_version"],
                           "content_hash": mf["content_hash"], "questions_sha256": mf["files"]["questions.jsonl"]["sha256"],
@@ -328,7 +365,8 @@ class Runner:
             return
         est = self._estimate_cost(pending)
         n_img = 2 + (int((self.cfg.get("fineg") or {}).get("top_m", 1)) if self.method.method_id == "fineg_rag" else 0)
-        raise SystemExit(f"API run of {pending} samples (~{n_img * pending} images) exceeds run.api_confirm_threshold="
+        calls = 2 if self.method.method_id == "text_rag" else 1
+        raise SystemExit(f"API run of {pending} samples ({calls * pending} calls, ~{calls * n_img * pending} images) exceeds run.api_confirm_threshold="
                          f"{self.cfg['run']['api_confirm_threshold']}. Estimated cost: {est}. Re-run with --yes after authorising the spend.")
 
     def _estimate_cost(self, n: int) -> str:

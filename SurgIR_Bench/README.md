@@ -23,7 +23,7 @@ SurgIR_Bench/
 ├── src/surgir_bench/
 │   ├── dataset/    pairing.py, audit.py, annotations.py, benchmark.py, questions.py (inference-side loader)
 │   ├── models/     base.py (BaseVLMClient, image anonymisation), local_qwen.py, api_client.py, mock_client.py
-│   ├── methods/    zero_shot.py (E1), fineg_rag.py (E3), parsing.py
+│   ├── methods/    zero_shot.py (E1), text_rag.py (E2), fineg_rag.py (E3), parsing.py
 │   ├── knowledge/  fineg_kb.py (E3 FineG-RAG knowledge database built from SurgIR-KB)
 │   ├── retrieval/  visual.py (E3 image-to-image retrieval with the KB's frozen DINOv2)
 │   ├── evaluation/ normalization.py, scoring.py, metrics.py, error_analysis.py, ground_truth.py, evaluate.py
@@ -87,7 +87,7 @@ experiments in that case. It overwrites only with `--overwrite --version X`.
 ```bash
 cd SurgIR-KB/SurgIR_Bench
 python -m pip install -r requirements.txt          # or reuse the SurgIR-KB .venv
-python -m pytest tests -q                            # 97 tests, offline
+python -m pytest tests -q                            # 102 tests, offline
 python scripts/run_experiment.py --config configs/e1_mock.yaml --smoke
 python scripts/run_experiment.py --config configs/e1_mock.yaml --limit 30 --seed 42
 ```
@@ -411,6 +411,61 @@ Candidate synonyms observed on the dev split are kept, unapplied, in `configs/al
 (e.g. "Tweezers" for Forceps). Decide them before looking at full-benchmark results; accepting any of them means a new aliases
 version and re-evaluating every run.
 
+## 10b. E2: VLM + Text RAG (SurgIR-KB Text Knowledge Base)
+
+**Two calls per sample.** Both calls get the same two anonymised query images.
+
+1. **Describe call** (`prompts/e2_describe_v1.txt`). The model returns JSON with the visible features (overall shape, handle,
+   joint/lock, working end, tip, curvature, other) and up to three candidate names. It is asked to describe only what is visible.
+2. **Retrieval.** The description and the candidate names form the text query (`text_rag.query_mode`: `description+candidates` by
+   default, or `description`, or `candidates`).
+   * Search uses `surgir_kb.text_kb.retrieval.TextRetriever` over the released corpus: BM25, the top 5 entries, type and variant
+     cards, one entry per instrument type.
+   * No filters are applied, so nothing derived from ground truth can reach retrieval.
+   * If the description is not valid JSON, its raw text becomes the query. If it is JSON without the requested fields, its string
+     values are used. The model is never asked again.
+3. **Answer call** (`prompts/e2_text_rag_v1.yaml`). The prompt holds the retrieved entries, an instruction to use an entry only if it
+   matches the images, and **the unchanged E1 task**, so all experiments share one output format and one evaluation.
+
+Every prediction records:
+
+* the description, the query and its source;
+* the retrieved entries (card, type, score);
+* tokens and latency summed over both calls.
+
+The fingerprint includes the text-KB version, the corpus hash, the describe-prompt hash, `query_mode`, `top_k`, the card types,
+the de-duplication and the backend.
+
+**Diagnostics** (report section 12; evaluation side only):
+
+* Retrieval hits: the GT type is the top-1 entry or among the shown entries; KB family and group hit of the top-1 entry.
+* L2 accuracy when the GT type is or is not among the shown entries.
+* How often the answer follows the top-1 entry.
+* `own_first_candidate_L2_correct`: the model's own first candidate name, before retrieval.
+* `retrieval_fixed_answer` / `retrieval_broke_answer`: retrieval changed a wrong first candidate into a correct L2, or a correct
+  one into a wrong L2.
+
+**Deployment.** The text KB release is git-ignored. Copy it once from the machine that built it. From the SurgIR-KB root on the Mac
+(≈ 58 MB):
+
+```bash
+rsync -avR data/text_knowledge/*.jsonl data/text_knowledge/knowledge_manifest.json indexes/text user@server:/path/to/SurgIR-KB/
+```
+
+Then, on the server (`text_rag.text_kb_root` defaults to `../data/text_knowledge` relative to `SurgIR_Bench/`):
+
+```bash
+cp configs/e2_text_rag_qwen35_9b_local.example.yaml configs/e2_text_rag_qwen35_9b_local.server.yaml   # set dataset.root, model.model_path
+python scripts/preview_prompt.py --config configs/e2_text_rag_qwen35_9b_local.server.yaml --smoke      # describe prompt, query, entries, answer prompt
+CUDA_VISIBLE_DEVICES=0 python scripts/run_experiment.py --config configs/e2_text_rag_qwen35_9b_local.server.yaml --smoke
+CUDA_VISIBLE_DEVICES=0 python scripts/run_experiment.py --config configs/e2_text_rag_qwen35_9b_local.server.yaml --sample-list benchmark/splits/dev30_seed42.json
+CUDA_VISIBLE_DEVICES=0 python scripts/run_experiment.py --config configs/e2_text_rag_qwen35_9b_local.server.yaml
+python scripts/compare_runs.py --runs <E1 run> <E2 run> <E3 run> --labels E1 E2 E3 --out reports/compare.md
+```
+
+An E2 run makes two model calls per sample, so it takes about twice as long as E1 (≈ 11 s per sample on one GPU with the PyTorch
+fallback kernels). Offline pipeline check: `python scripts/run_experiment.py --config configs/e2_mock.yaml --smoke`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -419,6 +474,7 @@ version and re-evaluating every run.
 | local Qwen3.5 backend | implemented, offline-tested with a tiny random model; **real Qwen3.5-9B smoke test pending on the GPU server** |
 | API backend | implemented, offline-tested with mocked HTTP; **real smoke test pending (needs model name, endpoint and key)** |
 | evaluation, error analysis, reports | implemented, tested; mock end-to-end runs only |
+| E2 text RAG (describe call, text-KB retrieval, answer call, diagnostics) | implemented and tested (mock end to end on the real text KB `text_kb-1.0+17ac6e2f6202`); **VLM runs pending on the server** |
 | E3 FineG-RAG (knowledge DB, retrieval, prompt, method, diagnostics) | implemented and tested; knowledge DB and retrieval run on the real data; **VLM runs pending on the server** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.

@@ -1,0 +1,49 @@
+# E2 VLM + Text RAG, answer prompt version text_rag_v1 (second call). The first call (prompts/e2_describe_v1.txt)
+# describes the query images; that description is the text query for the SurgIR-KB Text Knowledge Base (BM25).
+# The task block is identical to prompts/zero_shot_v1.txt from "What surgical instrument..." on, so E1-E4 share
+# one output format and one evaluation. Images first (Image 1 top view, Image 2 side view), then this text.
+version: text_rag_v1
+intro: |-
+  You are a surgical instrument recognition assistant.
+
+  The two images show the same surgical instrument from different viewpoints.
+
+  Image 1: Top view.
+  Image 2: Side view.
+knowledge_intro: |-
+  Reference knowledge retrieved from official manufacturer catalogues, using a description of the images as the search query.
+  Each entry describes a reference instrument type or variant. The entries may or may not match the instrument in the images:
+entry: "[{i}] {text}"
+no_knowledge: "No reference knowledge was retrieved."
+instruction: |-
+  Use a reference entry only if its features are consistent with what you see in the images.
+  If no entry matches, rely on the visual evidence.
+task: |-
+  What surgical instrument is shown in the images?
+
+  Identify the instrument at three hierarchical levels:
+
+  L1 (Instrument Family):
+  The general family of the surgical instrument.
+
+  L2 (Instrument Type):
+  The specific instrument name or type.
+
+  L3 (Instrument Variant):
+  The specific shape, structural characteristics, size, or other distinguishing specifications.
+
+  Use standard English surgical instrument terminology.
+
+  Identify the instrument as precisely as the available visual evidence permits.
+
+  Do not invent instrument specifications.
+
+  If a level cannot be determined reliably, return "Unknown" for that level.
+
+  Return only a valid JSON object:
+
+  {
+    "L1": "...",
+    "L2": "...",
+    "L3": "..."
+  }

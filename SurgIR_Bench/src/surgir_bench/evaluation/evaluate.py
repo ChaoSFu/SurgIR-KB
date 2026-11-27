@@ -71,6 +71,11 @@ def evaluate_run(run_dir: Path, benchmark_root: Path, aliases_path: Path) -> dic
     write_csv(run_dir / "confusion_pairs.csv", pairs)
     write_jsonl(run_dir / "error_cases.jsonl", error_cases(rows, preds, questions))
     write_confusion_matrices(run_dir, rows, sorted({g["L1"] for g in gt.values()}), sorted({g["L2"] for g in gt.values()}))
+    if meta.get("method") == "text_rag":
+        from .retrieval_diagnostics import text_retrieval_diagnostics
+        cfg = read_json(run_dir / "experiment_config.json")
+        metrics["retrieval_diagnostics"] = text_retrieval_diagnostics(rows, preds, gt, Path(cfg["resolved_paths"]["knowledge_base_root"]), al)
+        write_json(run_dir / "metrics.json", metrics)
     if meta.get("method") == "fineg_rag" and meta.get("fineg"):
         from ..common import read_jsonl as _rj
         from .retrieval_diagnostics import retrieval_diagnostics

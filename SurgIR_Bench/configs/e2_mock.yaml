@@ -1,0 +1,52 @@
+# Offline pipeline test (no GPU, no API). Outputs are configured strings, NOT model predictions;
+# reports of mock runs are marked as such. Used by tests and local smoke checks.
+experiment:
+  id: E2
+  method: text_rag
+  input_mode: dual_view
+  prompt: prompts/e2_text_rag_v1.yaml
+  prompt_version: text_rag_v1
+  seed: 42
+
+dataset:
+  root: FGVC12_CVPR2025_Datasets
+  benchmark_root: benchmark
+  verify_images: true
+
+image:
+  max_side: null
+  max_pixels: null
+
+model:
+  backend: mock
+  name: mock-text-rag
+  mode: hash_cycle
+  responses:
+    - '{"overall_shape": "ring handles, long shanks, short curved blades", "candidate_names": ["Metzenbaum scissors"], "L1": "Scissors", "L2": "Metzenbaum Scissors", "L3": "Curved, 7 inch"}'
+    - "```json\n{\"L1\": \"Clamps\", \"L2\": \"Kelly Hemostat\", \"L3\": \"Curved\"}\n```"
+    - 'The instrument is {"L1": "Forceps", "L2": "Adson Tissue Forceps", "L3": "1x2 teeth"} as seen.'
+    - '{"L1": "Unknown", "L2": "Unknown", "L3": "Unknown"}'
+    - 'not a json answer'
+
+generation:
+  max_new_tokens: 64
+  batch_size: 1
+
+text_rag:                          # E2 VLM + Text RAG over the SurgIR-KB Text Knowledge Base (settings fixed before any E2 result)
+  text_kb_root: ../data/text_knowledge     # released text KB (knowledge_manifest.json, retrieval_corpus.jsonl, type_cards.jsonl)
+  index_root: ../indexes/text              # BM25 (+ optional dense) index built by scripts/build_text_kb.py --stage index
+  describe_prompt: prompts/e2_describe_v1.txt
+  query_mode: description+candidates      # description | candidates | description+candidates
+  backend: bm25                            # bm25 | dense | hybrid (dense/hybrid need text_rag.embedding + indexes/text/dense)
+  top_k: 5                                 # retrieved entries shown to the model
+  card_types: [instrument_type, instrument_variant]
+  deduplicate_by: instrument_type          # one entry per instrument type (near-identical SKUs cannot fill the top-k)
+
+knowledge_base_root: ..            # SurgIR-KB repository root (text retriever code + evaluation-side diagnostics)
+
+output:
+  root: results
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true

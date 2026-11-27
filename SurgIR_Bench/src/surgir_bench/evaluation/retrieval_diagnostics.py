@@ -170,3 +170,68 @@ def retrieval_only_report(retrieval: dict[str, dict], gt: dict[str, dict], kb_ro
     from collections import Counter
     res["most_retrieved_top1_types"] = Counter(r["images"][0]["type_id"] for _, _, r in rows).most_common(10)
     return res
+
+
+def text_retrieval_diagnostics(rows: list[dict], preds: dict[str, dict], gt: dict[str, dict], kb_root: Path, al: Aliases) -> dict:
+    """E2 (text RAG): did the text query find the GT type, did the answer follow the top entry, and did retrieval change
+    the model's own first candidate name (from the describe call)? Evaluation only."""
+    cmap = gt_class_to_kb_type(list(gt.values()), kb_root)
+    type_family, fam_group = kb_taxonomy(kb_root)
+    to_kb = lambda t: ("type:" + t.split(".", 1)[1]) if t and t.startswith("type.") else t      # noqa: E731
+    c = defaultdict(int)
+    acc = defaultdict(lambda: [0, 0])
+    for r in rows:
+        rec = preds.get(r["sample_id"]) or {}
+        ret = rec.get("retrieval")
+        if ret is None:
+            continue
+        c["with_retrieval"] += 1
+        desc = rec.get("description") or {}
+        c["description_parsed"] += desc.get("parsed") is not None
+        docs = ret.get("docs") or []
+        c["empty_retrieval"] += not docs
+        gt_type = cmap.get(r["class_id"])
+        t1 = to_kb(docs[0]["instrument_type_id"]) if docs else None
+        shown = [to_kb(d["instrument_type_id"]) for d in docs if d.get("instrument_type_id")]
+        if gt_type:
+            c["mappable"] += 1
+            c["hit1"] += t1 == gt_type
+            c["hitk"] += gt_type in shown
+            c["fam1"] += t1 is not None and type_family.get(t1) is not None and type_family.get(t1) == type_family.get(gt_type)
+            c["grp1"] += t1 is not None and fam_group.get(type_family.get(t1)) is not None and \
+                fam_group.get(type_family.get(t1)) == fam_group.get(type_family.get(gt_type))
+            k = "hit" if gt_type in shown else "miss"
+            acc[k][0] += bool(r["L2"]["correct"])
+            acc[k][1] += 1
+        if r["valid"] and docs:
+            c["valid"] += 1
+            forms = type_name_forms({"canonical_name": docs[0].get("type_name"), "aliases": docs[0].get("type_aliases")}, al)
+            if r["L2"]["pred_canonical"] and r["L2"]["pred_canonical"] in forms:
+                c["follow"] += 1
+                c["follow_wrong"] += not r["L2"]["correct"]
+        cands = (desc.get("parsed") or {}).get("candidate_names") or []
+        cands = cands if isinstance(cands, list) else [cands]
+        if r["valid"]:
+            first_ok = bool(cands) and l2_match(str(cands[0]), None, r["gt"]["L2"], al)
+            c["cand_ok"] += first_ok
+            c["cand_total"] += 1
+            c["rag_fixed"] += (not first_ok) and r["L2"]["correct"]
+            c["rag_broke"] += first_ok and not r["L2"]["correct"]
+    m = c["mappable"]
+    return {
+        "mapping": "GT class -> KB type via SurgIR-KB audit-only label rules (unreviewed)",
+        "samples_with_retrieval": c["with_retrieval"], "description_json_parsed": c["description_parsed"], "empty_retrieval": c["empty_retrieval"],
+        "type_hit_group1": {"rate": _rate(c["hit1"], m), "n": c["hit1"], "of_mappable": m, "note": "top-1 retrieved text entry has the GT type"},
+        "type_hit_any_shown_group": {"rate": _rate(c["hitk"], m), "n": c["hitk"], "of_mappable": m, "note": "GT type among the top-k entries shown"},
+        "kb_family_hit_group1": {"rate": _rate(c["fam1"], m), "n": c["fam1"], "of_mappable": m},
+        "kb_group_hit_group1": {"rate": _rate(c["grp1"], m), "n": c["grp1"], "of_mappable": m},
+        "L2_accuracy_given_group1_hit": {"rate": _rate(*acc["hit"]), "n_correct": acc["hit"][0], "of": acc["hit"][1],
+                                         "note": "GT type among the shown entries"},
+        "L2_accuracy_given_group1_miss": {"rate": _rate(*acc["miss"]), "n_correct": acc["miss"][0], "of": acc["miss"][1]},
+        "prediction_follows_group1_type": {"rate": _rate(c["follow"], c["valid"]), "n": c["follow"], "of_valid": c["valid"],
+                                           "of_which_wrong": c["follow_wrong"]},
+        "own_first_candidate_L2_correct": {"rate": _rate(c["cand_ok"], c["cand_total"]), "n": c["cand_ok"], "of_valid": c["cand_total"],
+                                           "note": "first candidate name of the describe call (before retrieval), scored as L2"},
+        "retrieval_fixed_answer": {"n": c["rag_fixed"], "note": "first candidate wrong -> final L2 correct"},
+        "retrieval_broke_answer": {"n": c["rag_broke"], "note": "first candidate correct -> final L2 wrong"},
+    }
