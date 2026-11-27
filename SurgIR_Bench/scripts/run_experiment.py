@@ -40,6 +40,8 @@ def main() -> int:
     ov.add_argument("--model-path")
     ov.add_argument("--model-name")
     ov.add_argument("--output-dir", help="results root (default: output.root, i.e. results/)")
+    ov.add_argument("--set", dest="sets", action="append", metavar="KEY=VALUE",
+                    help="override any config value, e.g. --set fineg.top_m=3 --set fineg.augmentation=description_only")
     rn = ap.add_argument_group("run control")
     rn.add_argument("--resume", action="store_true", help="continue the latest run (must match model/prompt/benchmark/generation/method)")
     rn.add_argument("--run-id", help="continue this specific run id")
@@ -55,7 +57,7 @@ def main() -> int:
         print(f"config not found: {cfg_path}", file=sys.stderr)
         return 1
     cfg = load_config(cfg_path, {"dataset_root": a.dataset_root, "benchmark_root": a.benchmark_root, "model_path": a.model_path,
-                                 "model_name": a.model_name, "output_dir": a.output_dir, "seed": a.seed})
+                                 "model_name": a.model_name, "output_dir": a.output_dir, "seed": a.seed}, a.sets)
     runner = Runner(cfg, a)
     runner.prepare()
     run_dir = runner.run()

@@ -26,7 +26,7 @@ import numpy as np
 
 from ..common import read_jsonl, sha256_file, sha256_text, utc_now, write_json, write_jsonl
 
-BUILDER_VERSION = "fineg_kb_builder_v1"
+BUILDER_VERSION = "fineg_kb_builder_v1.1"   # v1.1: optional catalogue example names; visual_hash in the manifest
 PERSPECTIVES = ("hierarchical", "appearance", "category_specific")
 
 # attribute -> (label, unit) for human-readable descriptions (units as stored in SurgIR-KB)
@@ -162,7 +162,8 @@ def _length_range(values: dict) -> str | None:
     return f"{lo:g}-{hi:g} mm ({lo / 25.4:.1f}-{hi / 25.4:.1f} in)"
 
 
-def describe_type(card: dict, names: dict[str, str], disc_cards: list[dict], max_contrasts: int = 3) -> dict:
+def describe_type(card: dict, names: dict[str, str], disc_cards: list[dict], max_contrasts: int = 3,
+                  catalogue_examples: bool = True) -> dict:
     """Three perspectives, each built only from KB facts of this type card and its discriminative cards."""
     t = card["instrument_type_id"]
     aliases = [a for a in card.get("aliases") or [] if a.lower() != card["canonical_name"].lower()]
@@ -231,7 +232,9 @@ def describe_type(card: dict, names: dict[str, str], disc_cards: list[dict], max
         mfr[a["manufacturer"]].append(f"{_label(a['attribute'])} {vals}")
     if mfr:
         c_txt += " Manufacturer-specific designs: " + "; ".join(f"{m}: {', '.join(v[:4])}" for m, v in sorted(mfr.items())) + "."
-    names_obs = sorted({n for n in card.get("observed_names") or [] if len(n) <= 90}, key=len)[:2]
+    # catalogue example names carry SKU-level sizes (e.g. "... - 5-1/2, Curved"); dev30 showed the VLM copying them into L3,
+    # so they can be switched off (catalogue_examples=False) for a category-level description as in the paper
+    names_obs = sorted({n for n in card.get("observed_names") or [] if len(n) <= 90}, key=len)[:2] if catalogue_examples else []
     if names_obs:
         c_txt += " Example catalogue names: " + "; ".join(f'"{n}"' for n in names_obs) + "."
     return {"hierarchical": h.strip(), "appearance": a_txt.strip(), "category_specific": c_txt.strip() or "No category-specific facts documented."}
@@ -239,7 +242,7 @@ def describe_type(card: dict, names: dict[str, str], disc_cards: list[dict], max
 
 # ----------------------------------------------------------------------------------------- build
 def build_fineg_kb(kb_root: Path, out: Path, k: int = 5, seed: int = 42, modalities: list[str] | None = None,
-                   copy_images: bool = True) -> dict:
+                   copy_images: bool = True, catalogue_examples: bool = True) -> dict:
     cards_p = kb_root / "data/knowledge_cards/instrument_type_cards.jsonl"
     disc_p = kb_root / "data/knowledge_cards/discriminative_cards.jsonl"
     vis = kb_root / "data/processed/vision"
@@ -282,7 +285,8 @@ def build_fineg_kb(kb_root: Path, out: Path, k: int = 5, seed: int = 42, modalit
         t = c["instrument_type_id"]
         descs.append({"type_id": t, "canonical_name": c["canonical_name"], "aliases": c.get("aliases") or [],
                       "family": c.get("family"), "family_name": c.get("family_name"), "specialties": c.get("specialties") or [],
-                      "perspectives": describe_type(c, names, disc_by_type.get(t, [])), "n_representatives": n_rep.get(t, 0),
+                      "perspectives": describe_type(c, names, disc_by_type.get(t, []), catalogue_examples=catalogue_examples),
+                      "n_representatives": n_rep.get(t, 0),
                       "kb_review_status": c.get("review_status")})
     write_jsonl(out / "representatives.jsonl", reps)
     np.save(out / "vectors.npy", rep_vecs.astype(np.float32))
@@ -294,7 +298,8 @@ def build_fineg_kb(kb_root: Path, out: Path, k: int = 5, seed: int = 42, modalit
         "params": {"k_clusters": k, "seed": seed, "kmeans": "k-means++ init, best of 10 by inertia, Euclidean on L2-normalised vectors",
                    "selection": "image nearest to each cluster centre", "modalities": modalities or ["photo", "illustration"],
                    "exclusions": ["images linked to more than one type", "untyped images", "pHash near-duplicates (one kept per group)"],
-                   "descriptions": "deterministic templates over SurgIR-KB facts (no LLM)", "perspectives": list(PERSPECTIVES)},
+                   "descriptions": "deterministic templates over SurgIR-KB facts (no LLM)", "perspectives": list(PERSPECTIVES),
+                   "catalogue_example_names": catalogue_examples},
         "encoder": {k2: vmeta.get(k2) for k2 in ("model_id", "revision", "image_size", "preprocess_version", "feature")},
         "kb_sources": {"instrument_type_cards": sha256_file(cards_p), "discriminative_cards": sha256_file(disc_p),
                        "global_rows": sha256_file(vis / "global_rows.jsonl"), "global_vectors": sha256_file(vis / "global_vectors.npy")},
@@ -302,6 +307,7 @@ def build_fineg_kb(kb_root: Path, out: Path, k: int = 5, seed: int = 42, modalit
                    "per_type_histogram": {str(n): sum(1 for v in n_rep.values() if v == n) for n in sorted(set(n_rep.values()))},
                    "modality": {m: sum(1 for r in reps if r["modality"] == m) for m in sorted({r["modality"] for r in reps})}},
         "files": files, "content_hash": sha256_text("".join(files[n] for n in sorted(files))),
+        "visual_hash": sha256_text(files["representatives.jsonl"] + files["vectors.npy"]),   # what retrieval depends on
         "rights": "manufacturer images/text: copyright, local non-commercial research use only - never publish",
     }
     write_json(out / "fineg_kb_manifest.json", manifest)

@@ -1,0 +1,16 @@
+# Synonym candidates observed during development (dev30 split). NOT applied: configs/answer_aliases.json (aliases_v1)
+# stays frozen. Accepting a candidate means a new aliases version + re-evaluation of every run
+# (python scripts/evaluate.py --run-dir ...; no new inference needed). Decide before looking at full-benchmark results.
+candidates:
+  - level: L1
+    candidate: "Tweezers"
+    gt: "Forceps"
+    evidence: "dev30 2026-11-27: Qwen3.5-9B E1 answered L2 'Tweezers' for 4 thumb forceps (L1 there was 'Forceps'); E3 answered L1 'Tweezers' for a DeBakey forceps"
+    note: "colloquial name of thumb (dressing / tissue) forceps; not a family term in UFG-SIC"
+    status: pending_user_decision
+  - level: L1
+    candidate: "Surgical Instrument"
+    gt: "-"
+    evidence: "dev30: E1 answered L1 'Surgical Instrument' for 11/30 samples"
+    note: "non-informative family; stays wrong (never mapped). Listed only for the record"
+    status: rejected_by_policy

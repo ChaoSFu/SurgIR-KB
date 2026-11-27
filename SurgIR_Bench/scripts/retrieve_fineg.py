@@ -32,11 +32,13 @@ def main() -> int:
     ap.add_argument("--top-n", type=int, default=20, help="images stored per sample (the prompt uses the first top_m)")
     ap.add_argument("--device", help="cpu | mps | cuda (default: KB vision.yaml)")
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--query-vectors-from", help="reuse query_vectors.npz of an earlier retrieval (same benchmark + encoder; no torch needed)")
     a = ap.parse_args()
     qs, bm = load_questions(resolve_path(a.benchmark_root))
     kb = load_fineg_kb(resolve_path(a.fineg_kb))
     m = run_retrieval(qs, bm, resolve_path(a.dataset_root), kb, resolve_path(a.kb_root), resolve_path(a.out),
-                      fusion=a.fusion, top_n=a.top_n, device=a.device, batch=a.batch_size)
+                      fusion=a.fusion, top_n=a.top_n, device=a.device, batch=a.batch_size,
+                      query_vectors_from=resolve_path(a.query_vectors_from) if a.query_vectors_from else None)
     print(json.dumps({k: m[k] for k in ("retrieval_id", "fusion", "n_samples", "content_hash")}, indent=1))
     return 0
 

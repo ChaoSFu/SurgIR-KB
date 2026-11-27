@@ -217,8 +217,9 @@ def write_report(run_dir: Path, meta: dict, metrics: dict, by_tray, by_family, b
               f"method params {json.dumps(meta.get('method_params'))}.", "",
               f"GT -> KB type: {rd['mapping']} ({rd['classes_mappable']}/{rd['classes_total']} classes).", "",
               "| diagnostic | value |", "|---|---|"]
-        for k in ("type_hit_group1", "type_hit_any_shown_group", "type_hit_top5_ranking", "L2_accuracy_given_group1_hit",
-                  "L2_accuracy_given_group1_miss", "prediction_follows_group1_type", "group1_name_would_score_correct"):
+        for k in ("type_hit_group1", "type_hit_any_shown_group", "type_hit_top5_ranking", "kb_family_hit_group1", "kb_group_hit_group1",
+                  "copied_family_would_score_L1", "L2_accuracy_given_group1_hit", "L2_accuracy_given_group1_miss",
+                  "prediction_follows_group1_type", "group1_name_would_score_correct", "L3_numbers_found_in_reference"):
             L.append(f"| {k} | {json.dumps(rd[k])} |")
         L.append(f"| type_hit_group1_by_tray | {json.dumps(rd['type_hit_group1_by_tray'])} |")
     (run_dir / "report.md").write_text("\n".join(L) + "\n", encoding="utf-8")

@@ -109,8 +109,12 @@ def retrieve(qv: dict[str, np.ndarray], kb: FineGKB, fusion: str, top_n: int = 2
 
 
 def run_retrieval(questions: list[dict], manifest_bench: dict, dataset_root: Path, kb: FineGKB, kb_root: Path, out: Path,
-                  fusion: str = "mean", top_n: int = 20, device: str | None = None, batch: int = 16) -> dict:
+                  fusion: str = "mean", top_n: int = 20, device: str | None = None, batch: int = 16,
+                  query_vectors_from: Path | None = None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
+    if query_vectors_from is not None and not (out / "query_vectors.npz").exists():
+        import shutil
+        shutil.copy2(query_vectors_from, out / "query_vectors.npz")      # validated below exactly like an own cache
     qhash = manifest_bench["files"]["questions.jsonl"]["sha256"]
     ids = [q["sample_id"] for q in questions]
     cache = out / "query_vectors.npz"
@@ -138,7 +142,8 @@ def write_retrieval(out: Path, ids: list[str], res: list[dict], kb: FineGKB, man
     from ..common import package_versions
     m = {"retrieval_id": out.name, "retriever_version": RETRIEVER_VERSION, "created_at": utc_now(),
          "method": "FineG-RAG image-to-image retrieval (Eq. 1), dual-view fusion", "fusion": fusion, "top_n_stored": top_n,
-         "fineg_kb": {"fineg_kb_id": kb.manifest["fineg_kb_id"], "content_hash": kb.manifest["content_hash"]},
+         "fineg_kb": {"fineg_kb_id": kb.manifest["fineg_kb_id"], "content_hash": kb.manifest["content_hash"],
+                      "visual_hash": visual_hash(kb)},
          "encoder": kb.manifest["encoder"], "benchmark": {"benchmark_version": manifest_bench["benchmark_version"],
                                                           "questions_sha256": qhash, "content_hash": manifest_bench["content_hash"]},
          "n_samples": len(rows), "runtime": {"python": platform.python_version(), **package_versions(["torch", "transformers"])},
@@ -148,12 +153,19 @@ def write_retrieval(out: Path, ids: list[str], res: list[dict], kb: FineGKB, man
     return m
 
 
+def visual_hash(kb: FineGKB) -> str:
+    """Hash of what retrieval depends on (representative images + vectors) - descriptions do not change retrieval."""
+    return kb.manifest.get("visual_hash") or sha256_text(kb.manifest["files"]["representatives.jsonl"] + kb.manifest["files"]["vectors.npy"])
+
+
 def load_retrieval(root: Path, fineg_kb: FineGKB, questions_sha256: str) -> tuple[dict, dict[str, dict]]:
     m = read_json(root / "retrieval_manifest.json")
     if sha256_file(root / "retrieval.jsonl") != m["files"]["retrieval.jsonl"]:
         raise RuntimeError("retrieval.jsonl does not match its manifest")
-    if m["fineg_kb"]["content_hash"] != fineg_kb.manifest["content_hash"]:
-        raise RuntimeError("retrieval results were computed against a different FineG knowledge database")
+    same_kb = m["fineg_kb"]["content_hash"] == fineg_kb.manifest["content_hash"]
+    same_visual = m["fineg_kb"].get("visual_hash") is not None and m["fineg_kb"]["visual_hash"] == visual_hash(fineg_kb)
+    if not (same_kb or same_visual):
+        raise RuntimeError("retrieval results were computed against a different FineG knowledge database (different representative images)")
     if m["benchmark"]["questions_sha256"] != questions_sha256:
         raise RuntimeError("retrieval results were computed for a different benchmark version")
     return m, {r["sample_id"]: r for r in read_jsonl(root / "retrieval.jsonl")}

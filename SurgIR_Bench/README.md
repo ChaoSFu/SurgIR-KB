@@ -87,7 +87,7 @@ experiments in that case. It overwrites only with `--overwrite --version X`.
 ```bash
 cd SurgIR-KB/SurgIR_Bench
 python -m pip install -r requirements.txt          # or reuse the SurgIR-KB .venv
-python -m pytest tests -q                            # 91 tests, offline
+python -m pytest tests -q                            # 97 tests, offline
 python scripts/run_experiment.py --config configs/e1_mock.yaml --smoke
 python scripts/run_experiment.py --config configs/e1_mock.yaml --limit 30 --seed 42
 ```
@@ -370,6 +370,46 @@ Compare these on the dev split only.
 The cause is the domain gap between official catalogue images (white background, 66% line drawings) and tray photographs (blue tray, holder,
 grazing side view). With m = 1, most E3 prompts will therefore show a wrong reference type. Whether the VLM is helped or misled is
 exactly what the E3 run measures, through report section 12. This motivates the adaptive retrieval of E4.
+
+### E3 development-split findings and variants (2026-11-27)
+
+These are findings on the 30 development samples (`benchmark/splits/dev30_seed42.json`), Qwen3.5-9B. They are not results.
+
+* **E1 baseline:** L1 26.7% (46.7% with Clamps and Forceps merged), L2 0/30. The model never produced an eponymous type name, and
+  answered "Surgical Instrument" as the family for 11/30 samples.
+* **E3:** L1 63.3%, L2 2/30. The model copied the retrieved type in 28/30 samples. L2 was correct only where retrieval was correct
+  (2/2), and wrong whenever it was not (0/26). Copying the retrieved KB family name alone would score L1 on exactly 19/30 samples, the
+  same as E3's L1.
+* **Retrieval granularity:** the KB family of the top-1 retrieved type matches 39% of the time; the KB group, 57%; the exact type, 7%.
+* **Specification copying:** the model copied SKU sizes from the "Example catalogue names" of the description into L3 (e.g. "5-1/2 inch").
+
+The report diagnostics now include:
+
+* `kb_family_hit_group1` and `kb_group_hit_group1` (same family / group as the GT type in the KB taxonomy);
+* `copied_family_would_score_L1`;
+* `L3_numbers_found_in_reference` (numbers in L3 that also occur in a shown description).
+
+**Variants.** Explore them on the dev split only; the original E3 (v1, m = 1) stays the paper-faithful result.
+
+* `knowledge/fineg_kb_v2`: descriptions without catalogue example names. It is built with `build_fineg_kb.py --no-catalogue-examples`
+  and keeps the same images, vectors and retrieval rankings as v1. Its retrieval file is `retrieval/fineg_kb_v2__mean`, made with
+  `retrieve_fineg.py --query-vectors-from retrieval/fineg_kb_v1__mean/query_vectors.npz`, so no re-encoding is needed.
+* Any config value can be overridden from the command line with `--set` (e.g. `--set fineg.top_m=3`). Every setting is part of the run
+  fingerprint, so each variant gets its own run directory.
+
+```bash
+rsync -avR knowledge/fineg_kb_v2 retrieval/fineg_kb_v2__mean user@server:/path/to/SurgIR-KB/SurgIR_Bench/      # from the Mac
+python scripts/run_experiment.py --config configs/e3_fineg_rag_qwen35_9b_local.server.yaml --sample-list benchmark/splits/dev30_seed42.json \
+       --set fineg.knowledge_root=knowledge/fineg_kb_v2 --set fineg.retrieval_root=retrieval/fineg_kb_v2__mean
+python scripts/run_experiment.py --config configs/e3_fineg_rag_qwen35_9b_local.server.yaml --sample-list benchmark/splits/dev30_seed42.json --set fineg.top_m=3
+python scripts/run_experiment.py --config configs/e3_fineg_rag_qwen35_9b_local.server.yaml --sample-list benchmark/splits/dev30_seed42.json --set fineg.augmentation=description_only
+python scripts/evaluate.py --run-dir results/E3/local/Qwen3.5-9B/<run_id>       # re-evaluate older runs to add the new diagnostics
+python scripts/compare_runs.py --runs <E1 run> <E3 run> <E3 variant run> --labels E1 E3 E3-v2 --samples --out reports/compare_dev30.md
+```
+
+Candidate synonyms observed on the dev split are kept, unapplied, in `configs/alias_review_candidates.yaml`
+(e.g. "Tweezers" for Forceps). Decide them before looking at full-benchmark results; accepting any of them means a new aliases
+version and re-evaluating every run.
 
 ## 11. Status and known issues
 

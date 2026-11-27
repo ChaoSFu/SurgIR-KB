@@ -58,8 +58,25 @@ def deep_merge(a: dict, b: dict) -> dict:
     return out
 
 
-def load_config(path: Path, overrides: dict) -> dict:
-    cfg = deep_merge(DEFAULTS, load_yaml(path))
+def apply_sets(cfg: dict, sets: list[str] | None) -> dict:
+    """--set a.b=value (value parsed as YAML: 3 -> int, true -> bool, [x, y] -> list). Changes the run fingerprint as usual."""
+    import yaml
+    for s in sets or []:
+        if "=" not in s:
+            raise SystemExit(f"--set expects key=value, got {s!r}")
+        key, val = s.split("=", 1)
+        node = cfg
+        parts = key.strip().split(".")
+        for p in parts[:-1]:
+            node = node.setdefault(p, {})
+            if not isinstance(node, dict):
+                raise SystemExit(f"--set {key}: {p} is not a section")
+        node[parts[-1]] = yaml.safe_load(val)
+    return cfg
+
+
+def load_config(path: Path, overrides: dict, sets: list[str] | None = None) -> dict:
+    cfg = apply_sets(deep_merge(DEFAULTS, load_yaml(path)), sets)
     ds = cfg["dataset"]
     if ds.get("questions"):                                # spec-style `dataset.questions: benchmark/questions.jsonl`
         ds["benchmark_root"] = str(Path(ds["questions"]).parent)

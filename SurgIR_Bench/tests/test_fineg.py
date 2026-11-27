@@ -235,3 +235,80 @@ def test_transparent_reference_images_get_white_background(tmp_path):
     p = tmp_path / "t.png"
     Image.new("RGBA", (8, 8), (0, 0, 0, 0)).save(p)
     assert prepare_image(p).image.getpixel((0, 0)) == (255, 255, 255)
+
+
+# ------------------------------------------------------------------ dev30 follow-ups: v2 descriptions, retrieval reuse, diagnostics, --set, compare
+def test_no_catalogue_examples_keeps_visual_part(tiny_kb, tmp_path):
+    m1 = build_fineg_kb(tiny_kb, tmp_path / "v1", k=3, seed=42)
+    m2 = build_fineg_kb(tiny_kb, tmp_path / "v2", k=3, seed=42, catalogue_examples=False)
+    d1 = {d["type_id"]: d for d in read_jsonl(tmp_path / "v1/descriptions.jsonl")}
+    d2 = {d["type_id"]: d for d in read_jsonl(tmp_path / "v2/descriptions.jsonl")}
+    assert "Example catalogue names" in d1["type:metzenbaum_scissors"]["perspectives"]["category_specific"]
+    assert all("Example catalogue names" not in d["perspectives"]["category_specific"] for d in d2.values())
+    assert m1["visual_hash"] == m2["visual_hash"] and m1["content_hash"] != m2["content_hash"]
+    assert m2["params"]["catalogue_example_names"] is False
+
+
+def test_retrieval_reuses_query_vectors_without_encoder(built, tiny_kb, tmp_path, monkeypatch):
+    from surgir_bench.retrieval import visual
+    kb1 = load_fineg_kb(_built(tiny_kb, tmp_path))
+    build_fineg_kb(tiny_kb, tmp_path / "v2", k=3, seed=42, catalogue_examples=False)
+    kb2 = load_fineg_kb(tmp_path / "v2")
+    qs = read_jsonl(built.benchmark / "questions.jsonl")
+    bm = read_json(built.benchmark / "benchmark_manifest.json")
+    rng = np.random.default_rng(5)
+    cache = tmp_path / "q.npz"
+    np.savez(cache, topCam=rng.normal(size=(len(qs), 16)).astype("float32"), sideView=rng.normal(size=(len(qs), 16)).astype("float32"),
+             sample_ids=np.array([q["sample_id"] for q in qs]), questions_sha256=np.array(bm["files"]["questions.jsonl"]["sha256"]),
+             encoder=np.array(json.dumps(kb1.manifest["encoder"], sort_keys=True)))
+    monkeypatch.setattr(visual, "kb_encoder", lambda *a, **k: (_ for _ in ()).throw(AssertionError("encoder must not be loaded")))
+    m1 = visual.run_retrieval(qs, bm, built.root, kb1, tiny_kb, tmp_path / "r1", query_vectors_from=cache)
+    m2 = visual.run_retrieval(qs, bm, built.root, kb2, tiny_kb, tmp_path / "r2", query_vectors_from=cache)
+    assert (tmp_path / "r1/retrieval.jsonl").read_text().replace('"fusion":"mean"', "") == (tmp_path / "r2/retrieval.jsonl").read_text().replace('"fusion":"mean"', "")
+    assert m1["content_hash"] != m2["content_hash"]                              # bound to its own knowledge database
+    visual.load_retrieval(tmp_path / "r1", kb2, bm["files"]["questions.jsonl"]["sha256"])    # same images/vectors -> accepted
+    build_fineg_kb(tiny_kb, tmp_path / "k2", k=2, seed=42)
+    with pytest.raises(RuntimeError, match="different representative images"):
+        visual.load_retrieval(tmp_path / "r1", load_fineg_kb(tmp_path / "k2"), bm["files"]["questions.jsonl"]["sha256"])
+
+
+def test_new_retrieval_diagnostics_and_number_parser(built, tiny_kb, tmp_path):
+    from surgir_bench.evaluation.retrieval_diagnostics import numbers
+    assert numbers('Curved, 5-1/2 inch (approx. 139.7 mm), 3 prongs, 110 mm (4 1/4")') == {5.5, 139.7, 110.0, 4.25}
+    cfg = _fineg_setup(built, tiny_kb, tmp_path)
+    cfg["model"]["responses"] = ['{"L1": "Scissors", "L2": "Metzenbaum Scissors", "L3": "Curved, 145 mm"}']
+    r, d = _run(cfg, no_eval=True)
+    from surgir_bench.evaluation.evaluate import evaluate_run
+    rd = evaluate_run(d, built.benchmark, Path(cfg["evaluation"]["aliases"]))["retrieval_diagnostics"]
+    for k in ("kb_family_hit_group1", "kb_group_hit_group1", "copied_family_would_score_L1", "L3_numbers_found_in_reference"):
+        assert k in rd
+    assert rd["L3_numbers_found_in_reference"]["of_valid_with_L3_numbers"] == len(r.samples)
+
+
+def test_set_overrides_change_the_run(built, tiny_kb, tmp_path):
+    from surgir_bench.runner import apply_sets
+    c = apply_sets({"fineg": {"top_m": 1}}, ["fineg.top_m=3", "fineg.perspectives=[hierarchical]", "model.enable_thinking=false"])
+    assert c["fineg"]["top_m"] == 3 and c["fineg"]["perspectives"] == ["hierarchical"] and c["model"]["enable_thinking"] is False
+    r1, d1 = _run(_fineg_setup(built, tiny_kb, tmp_path), no_eval=True)
+    cfg = apply_sets(_fineg_setup(built, tiny_kb, tmp_path), ["fineg.top_m=2"])
+    r2, d2 = _run(cfg, no_eval=True)
+    assert d1 != d2 and r2.method.cfg["top_m"] == 2
+
+
+def test_compare_runs_script(built, tiny_kb, tmp_path):
+    import subprocess
+    import sys
+    from surgir_bench.evaluation.evaluate import evaluate_run
+    out = tmp_path / "res"
+    e1 = mock_cfg(built, out)
+    _, d1 = _run(e1, no_eval=True)
+    evaluate_run(d1, built.benchmark, Path(e1["evaluation"]["aliases"]))
+    e3 = _fineg_setup(built, tiny_kb, tmp_path)
+    _, d3 = _run(e3, no_eval=True)
+    evaluate_run(d3, built.benchmark, Path(e3["evaluation"]["aliases"]))
+    md = tmp_path / "cmp.md"
+    p = subprocess.run([sys.executable, str(BENCH / "scripts/compare_runs.py"), "--runs", str(d1), str(d3), "--samples", "--out", str(md)],
+                       capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    t = md.read_text()
+    assert "## Overall" in t and "## Per ground-truth family" in t and "Transitions E1 -> E3" in t and "retrieved:" in t
