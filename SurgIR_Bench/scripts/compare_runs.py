@@ -50,8 +50,14 @@ def main() -> int:
             labels.append(f"{r['meta']['experiment_id']}{extra}")
     common = sorted(set.intersection(*(set(r["rows"]) for r in runs)))
     L = [f"# Run comparison ({len(common)} common samples)", ""]
+    envs = {}
     for lab, r in zip(labels, runs):
-        L.append(f"* **{lab}**: `{rel_to_bench(r['dir'])}` ({len(r['rows'])} samples)")
+        pk = (r["meta"].get("runtime") or {}).get("packages") or {}
+        envs[lab] = (pk.get("transformers"), pk.get("torch"))
+        L.append(f"* **{lab}**: `{rel_to_bench(r['dir'])}` ({len(r['rows'])} samples; transformers {envs[lab][0]}, torch {envs[lab][1]})")
+    if len(set(envs.values())) > 1:
+        L.append("* **WARNING: the runs were produced with different library versions** - greedy outputs can differ between versions; "
+                 "re-run in one environment before reporting differences")
     if any(len(r["rows"]) != len(common) for r in runs):
         L.append("* note: runs differ in their samples - only the common samples are compared below")
 

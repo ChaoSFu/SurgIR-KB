@@ -128,3 +128,12 @@ def test_missing_torchvision_gives_actionable_error(monkeypatch, tmp_path):
     with pytest.raises(local_qwen.LocalModelError, match="torchvision is not installed.*pip install"):
         local_qwen.require_torchvision()
     assert "torchvision" in local_qwen.torchvision_install_hint()
+
+
+def test_fingerprint_records_library_versions(tiny_qwen, monkeypatch):
+    from surgir_bench.models import local_qwen
+    fp = _client(tiny_qwen).fingerprint()
+    assert fp["runtime_versions"]["transformers"] and fp["runtime_versions"]["torch"]
+    monkeypatch.setattr(local_qwen, "runtime_versions", lambda: {"transformers": "5.2.0", "torch": "2.10.0", "accelerate": None})
+    assert "older than the tested" in local_qwen.version_warning()
+    assert _client(tiny_qwen).fingerprint()["runtime_versions"]["transformers"] == "5.2.0"

@@ -42,6 +42,34 @@ def torchvision_install_hint() -> str:
             f'matching torch {ver})')
 
 
+TESTED_TRANSFORMERS = (5, 24, 1)       # version the local backend was verified with (requirements-local.txt)
+
+
+def _version_tuple(v: str | None) -> tuple:
+    import re
+    return tuple(int(x) for x in re.findall(r"\d+", v or "")[:3]) if v else ()
+
+
+def runtime_versions() -> dict:
+    """Library versions that can change generated text; part of the local-backend fingerprint."""
+    from importlib import metadata
+    out = {}
+    for n in ("transformers", "torch", "accelerate"):
+        try:
+            out[n] = metadata.version(n)
+        except metadata.PackageNotFoundError:
+            out[n] = None
+    return out
+
+
+def version_warning() -> str | None:
+    v = runtime_versions().get("transformers")
+    if v and _version_tuple(v) < TESTED_TRANSFORMERS:
+        return (f"transformers {v} is older than the tested {'.'.join(map(str, TESTED_TRANSFORMERS))} (requirements-local.txt); "
+                f"outputs can differ between library versions - run all formal experiments in ONE environment")
+    return None
+
+
 def require_torchvision() -> None:
     import importlib.util
     if importlib.util.find_spec("torchvision") is None:
@@ -117,6 +145,11 @@ class LocalQwenClient(BaseVLMClient):
             raise LocalModelError(f"transformers {transformers.__version__} has no multimodal Qwen3.5 support - "
                                   f"install a version listed in requirements-local.txt")
         require_torchvision()
+        w = version_warning()
+        if w:
+            import logging
+            logging.getLogger("surgir_bench").warning(w)
+            print(f"WARNING: {w}", flush=True)
         mc = self.model_cfg
         path = Path(str(mc.get("model_path") or ""))
         if not str(mc.get("model_path") or "").strip() or str(mc.get("model_path")).startswith("/path/to"):
@@ -229,9 +262,10 @@ class LocalQwenClient(BaseVLMClient):
         convs = [self._messages(parts) for parts in batch]
         t0 = time.perf_counter()
         try:
+            extra = {"processor_kwargs": {"padding": True}} if len(convs) > 1 else {}       # only when batching
             inputs = self.processor.apply_chat_template(
                 convs if len(convs) > 1 else convs[0], tokenize=True, add_generation_prompt=True, return_dict=True,
-                return_tensors="pt", processor_kwargs={"padding": True} if len(convs) > 1 else None, **self._template_kwargs)
+                return_tensors="pt", **extra, **self._template_kwargs)
             inputs = inputs.to(self.model.device)
             with torch.inference_mode():
                 out = self.model.generate(**inputs, generation_config=self._generation_config())
@@ -286,4 +320,6 @@ class LocalQwenClient(BaseVLMClient):
         return {"backend": self.backend, "name": self.name,
                 "checkpoint": {k: self.ckpt.get(k) for k in ("config_sha256", "weights_index_sha256", "hf_snapshot_commit")},
                 "torch_dtype": mc.get("torch_dtype"), "enable_thinking": bool(mc.get("enable_thinking", False)),
-                "processor_min_pixels": mc.get("processor_min_pixels"), "processor_max_pixels": mc.get("processor_max_pixels")}
+                "processor_min_pixels": mc.get("processor_min_pixels"), "processor_max_pixels": mc.get("processor_max_pixels"),
+                # different library versions can change greedy outputs (observed: 3/30 dev samples) -> never mix them in one run
+                "runtime_versions": runtime_versions()}

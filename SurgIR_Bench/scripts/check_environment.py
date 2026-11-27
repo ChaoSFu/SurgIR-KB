@@ -75,6 +75,11 @@ def main() -> int:
             from transformers.models.auto.modeling_auto import MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES as M
             ok = M.get("qwen3_5") == "Qwen3_5ForConditionalGeneration"
             line(OK if ok else FAIL, "transformers", f"{pk['transformers']} - Qwen3.5 multimodal {'supported' if ok else 'NOT supported'}")
+            from surgir_bench.models.local_qwen import version_warning
+            vw = version_warning()
+            if vw:
+                line(WARN, "transformers version", vw)
+            print(f"       environment: {sys.prefix}  (use the SAME environment for every formal run)")
         if cfg["model"].get("device_map"):
             line(OK if pk["accelerate"] else FAIL, "accelerate", pk["accelerate"] or "needed for device_map")
         mp = cfg["model"].get("model_path")
