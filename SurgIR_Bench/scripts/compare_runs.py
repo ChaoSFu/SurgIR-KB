@@ -18,7 +18,20 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from surgir_bench.common import read_json, read_jsonl, rel_to_bench, resolve_path  # noqa: E402
+from surgir_bench.common import BENCH_ROOT, read_json, read_jsonl, rel_to_bench, resolve_path  # noqa: E402
+
+
+def find_run(arg: str) -> Path:
+    """A run directory, or just its run id (e.g. 20261127-101502_2d3f6ddd), looked up under results/."""
+    d = resolve_path(arg)
+    if d.is_dir():
+        return d
+    hits = sorted(p for p in (BENCH_ROOT / "results").glob(f"*/*/*/{Path(arg).name}") if p.is_dir())
+    if len(hits) == 1:
+        return hits[0]
+    if hits:
+        raise SystemExit(f"run id {arg} matches several directories - pass the full path: " + ", ".join(rel_to_bench(h) for h in hits))
+    raise SystemExit(f"run directory not found: {arg} (pass results/E*/<backend>/<model>/<run_id> or a run id under results/)")
 
 
 def load_run(d: Path) -> dict:
@@ -36,12 +49,12 @@ def pct(n, d):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--runs", nargs="+", required=True, help="run directories (results/E*/<backend>/<model>/<run_id>)")
+    ap.add_argument("--runs", nargs="+", required=True, help="run directories (results/E*/<backend>/<model>/<run_id>) or bare run ids")
     ap.add_argument("--labels", nargs="+", help="short names (default: experiment id + method params)")
     ap.add_argument("--samples", action="store_true", help="also list every sample with GT and each run's prediction")
     ap.add_argument("--out", help="write the comparison as Markdown (e.g. reports/compare_dev30.md; reports/ is git-ignored)")
     a = ap.parse_args()
-    runs = [load_run(resolve_path(r)) for r in a.runs]
+    runs = [load_run(find_run(r)) for r in a.runs]
     labels = a.labels or []
     for i, r in enumerate(runs):
         if i >= len(labels):
