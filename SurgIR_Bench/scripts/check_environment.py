@@ -45,7 +45,7 @@ def main() -> int:
     print(f"config: {a.config}  backend: {backend}  model: {cfg['model'].get('name')}\n")
     v = sys.version_info
     line(OK if v >= (3, 10) else FAIL, "python", f"{platform.python_version()} ({sys.executable})")
-    pk = package_versions(["numpy", "pillow", "pyyaml", "matplotlib", "requests", "torch", "transformers", "accelerate"])
+    pk = package_versions(["numpy", "pillow", "pyyaml", "matplotlib", "requests", "torch", "torchvision", "transformers", "accelerate"])
     for p in ("numpy", "pillow", "pyyaml", "matplotlib"):
         line(OK if pk[p] else FAIL, p, pk[p] or "not installed (pip install -r requirements.txt)")
 
@@ -65,6 +65,10 @@ def main() -> int:
                 line(OK if tot >= need else WARN, "gpu memory for 9B", f"{tot:.0f} GB available, ~{need:.0f} GB needed for weights + activations")
             else:
                 line(FAIL if str(cfg["model"].get("device", "cuda")).startswith("cuda") else WARN, "cuda", "torch.cuda.is_available() is False")
+        if pk["torch"]:
+            from surgir_bench.models.local_qwen import torchvision_install_hint
+            line(OK if pk["torchvision"] else FAIL, "torchvision",
+                 pk["torchvision"] or f"not installed - required by the Qwen3.5 processor; run: {torchvision_install_hint()}")
         if not pk["transformers"]:
             line(FAIL, "transformers", "not installed")
         else:

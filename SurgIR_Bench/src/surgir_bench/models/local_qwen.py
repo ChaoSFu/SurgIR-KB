@@ -28,6 +28,27 @@ class LocalModelError(RuntimeError):
     pass
 
 
+def torchvision_install_hint() -> str:
+    """Exact install command for a torchvision that matches the installed torch (pip wheels) - never upgrades torch."""
+    try:
+        import torch
+        ver = torch.__version__
+    except ImportError:
+        return "install torch first (requirements-local.txt)"
+    base, _, tag = ver.partition("+")
+    if tag.startswith("cu") or tag == "cpu":
+        return f'pip install "torch=={base}" torchvision --index-url https://download.pytorch.org/whl/{tag}'
+    return (f'pip install "torch=={base}" torchvision   (or, in a conda env: conda install torchvision -c pytorch -c nvidia, '
+            f'matching torch {ver})')
+
+
+def require_torchvision() -> None:
+    import importlib.util
+    if importlib.util.find_spec("torchvision") is None:
+        raise LocalModelError("torchvision is not installed, but the Qwen3.5 processor needs it (Qwen3VLVideoProcessor). "
+                              f"Install a build matching your torch: {torchvision_install_hint()}")
+
+
 def _jsonable(v):
     """SizeDict and similar config objects -> plain dict / str for metadata JSON."""
     if v is None or isinstance(v, (str, int, float, bool)):
@@ -95,6 +116,7 @@ class LocalQwenClient(BaseVLMClient):
         if "qwen3_5" not in MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES:
             raise LocalModelError(f"transformers {transformers.__version__} has no multimodal Qwen3.5 support - "
                                   f"install a version listed in requirements-local.txt")
+        require_torchvision()
         mc = self.model_cfg
         path = Path(str(mc.get("model_path") or ""))
         if not str(mc.get("model_path") or "").strip() or str(mc.get("model_path")).startswith("/path/to"):
@@ -129,6 +151,9 @@ class LocalQwenClient(BaseVLMClient):
         except OSError as e:
             raise LocalModelError(f"could not load model/processor from {path} with local_files_only="
                                   f"{load_kw['local_files_only']}: {e}") from e
+        except ImportError as e:
+            raise LocalModelError(f"missing dependency while building the Qwen3.5 processor / model: {e}. "
+                                  f"torchvision: {torchvision_install_hint()}") from e
         cls = type(self.model).__name__
         if cls != "Qwen3_5ForConditionalGeneration":
             raise LocalModelError(f"loaded {cls}, expected Qwen3_5ForConditionalGeneration (multimodal)")

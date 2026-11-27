@@ -118,3 +118,13 @@ def test_tiny_qwen_interleaved_parts_fineg_layout(tiny_qwen, built):
     r = c.predict_parts(parts)
     assert r.status == "success" and len(r.model_input_resolution) == 3
     assert c.predict_parts(parts).raw_response == r.raw_response
+
+
+def test_missing_torchvision_gives_actionable_error(monkeypatch, tmp_path):
+    import importlib.util
+    from surgir_bench.models import local_qwen
+    real = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: None if name == "torchvision" else real(name, *a))
+    with pytest.raises(local_qwen.LocalModelError, match="torchvision is not installed.*pip install"):
+        local_qwen.require_torchvision()
+    assert "torchvision" in local_qwen.torchvision_install_hint()

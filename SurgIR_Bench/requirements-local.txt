@@ -1,7 +1,12 @@
 # Local Qwen3.5-9B backend (GPU server). If the server already has a working CUDA PyTorch in a conda env,
 # keep that torch and only install the rest:  pip install -r requirements.txt "transformers>=5.24.1,<6" "accelerate>=1.0"
+# plus a torchvision build matching that torch (see the torchvision line below).
 -r requirements.txt
 torch>=2.6            # install the CUDA build matching the driver, see https://pytorch.org/get-started/locally/
+torchvision           # REQUIRED: the Qwen3.5 processor builds Qwen3VLVideoProcessor, which imports torchvision.
+                      # Install the build that matches the installed torch, e.g. for torch 2.6.0+cu124:
+                      #   pip install "torch==2.6.0" torchvision --index-url https://download.pytorch.org/whl/cu124
+                      # (pinning torch stops pip from replacing the CUDA torch; check_environment.py prints the exact command)
 transformers>=5.24.1,<6   # verified: 5.24.1 (qwen3_5 -> Qwen3_5ForConditionalGeneration, Qwen3VLProcessor)
 accelerate>=1.0       # needed for device_map: auto
 # Optional speed-ups for the Gated-DeltaNet layers of Qwen3.5 (without them transformers uses a slower,
