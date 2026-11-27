@@ -87,7 +87,7 @@ experiments in that case. It overwrites only with `--overwrite --version X`.
 ```bash
 cd SurgIR-KB/SurgIR_Bench
 python -m pip install -r requirements.txt          # or reuse the SurgIR-KB .venv
-python -m pytest tests -q                            # 102 tests, offline
+python -m pytest tests -q                            # 103 tests, offline
 python scripts/run_experiment.py --config configs/e1_mock.yaml --smoke
 python scripts/run_experiment.py --config configs/e1_mock.yaml --limit 30 --seed 42
 ```
@@ -222,7 +222,15 @@ Each run writes to `results/E1/{local|api|mock}/{model_name}/{run_id}/`:
 | `confusion_matrix_L1.png`, `confusion_matrix_L2.png` | row-normalised confusion matrices |
 | `report.md` | dataset, configuration, overall, per-tray, per-family and per-class results, attributes, confusions, failure cases, Unknown and failure rates, speed and cost, limitations |
 
-## 8. Evaluation rules (frozen before any model result: `configs/answer_aliases.json` v1)
+## 8. Evaluation rules (`configs/answer_aliases.json`, current version aliases_v2)
+
+**Versions.**
+
+* aliases_v1 was frozen before any model result existed.
+* aliases_v2 (2026-11-27) adds a single L1 synonym: "Tweezers" counts as Forceps. You accepted it from
+  `configs/alias_review_candidates.yaml` after the dev30 runs and before any full-benchmark result was viewed.
+* L2 and L3 rules are unchanged. Every run is re-evaluated with the current version, which `metrics.json` records as
+  `aliases_version` together with the file hash.
 
 **Parsing.**
 

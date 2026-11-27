@@ -1,5 +1,5 @@
-# Synonym candidates observed during development (dev30 split). NOT applied: configs/answer_aliases.json (aliases_v1)
-# stays frozen. Accepting a candidate means a new aliases version + re-evaluation of every run
+# Synonym candidates observed during development (dev30 split). Only candidates with status accepted_in_* are applied
+# (in the named version of configs/answer_aliases.json). Accepting a candidate means a new aliases version + re-evaluation of every run
 # (python scripts/evaluate.py --run-dir ...; no new inference needed). Decide before looking at full-benchmark results.
 candidates:
   - level: L1
@@ -7,7 +7,8 @@ candidates:
     gt: "Forceps"
     evidence: "dev30 2026-11-27: Qwen3.5-9B E1 answered L2 'Tweezers' for 4 thumb forceps (L1 there was 'Forceps'); E3 answered L1 'Tweezers' for a DeBakey forceps"
     note: "colloquial name of thumb (dressing / tissue) forceps; not a family term in UFG-SIC"
-    status: pending_user_decision
+    status: accepted_in_aliases_v2
+    decided: "2026-11-27 by the user, before viewing full-benchmark results; applied to L1 only (L2 unchanged)"
   - level: L1
     candidate: "Surgical Instrument"
     gt: "-"

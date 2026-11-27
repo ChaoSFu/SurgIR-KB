@@ -193,3 +193,9 @@ def test_macro_f1():
     assert macro_f1(["a", "a", "b", "b"], ["a", "a", "b", "b"])["macro_f1"] == 1.0
     # a: P=1 R=.5 F1=2/3 ; b: P=.5 R=.5 F1=.5
     assert macro_f1(["a", "a", "b", "b"], ["a", "b", "__invalid__", "b"])["macro_f1"] == pytest.approx((2 / 3 + 0.5) / 2, abs=1e-4)
+
+
+def test_aliases_v2_tweezers_is_l1_forceps_only():
+    assert AL.version == "aliases_v2"
+    assert l1_family("Tweezers", AL) == "Forceps" and l1_family("tweezer", AL) == "Forceps"
+    assert not l2_match("Tweezers", "Forceps", "DeBakey Forceps", AL) and not l2_match("Tweezers", "Forceps", "General Forceps", AL)

@@ -1,8 +1,8 @@
 {
-  "version": "aliases_v1",
+  "version": "aliases_v2",
   "status": "frozen",
-  "frozen_at": "2026-11-26",
-  "frozen_before_any_model_result": true,
+  "frozen_at": "2026-11-27",
+  "frozen_before_any_model_result": false,
   "policy": [
     "Deterministic rules only: no fuzzy / edit-distance / embedding matching and no LLM judge.",
     "An alias is listed only when both strings name the same instrument (spelling variant, abbreviation, or an established alternative name such as clamp/forceps/hemostat for the same eponymous hemostat). Evidence: SurgIR-KB taxonomy aliases built from official Aesculap / Sklar / KLS Martin catalogue naming (configs/taxonomy.yaml in the repository root) or standard US OR nomenclature.",
@@ -60,7 +60,8 @@
       "barraquers": "barraquer",
       "flush": "flushing",
       "debakeys": "debakey",
-      "castroviejos": "castroviejo"
+      "castroviejos": "castroviejo",
+      "tweezer": "tweezers"
     },
     "l2_descriptor_drop": {
       "comment": "generic descriptors dropped from L2 on both sides; checked to never merge two GT types",
@@ -207,9 +208,11 @@
         "head_terms": [
           "forceps",
           "pickups",
-          "pickup"
+          "pickup",
+          "tweezers"
         ],
-        "aliases": []
+        "aliases": [],
+        "evidence": "'tweezers' = colloquial name of thumb (dressing / tissue) forceps (accepted in aliases_v2; L1 only - it is not an instrument type name, so it never matches an L2 type)"
       },
       "Hooks": {
         "head_terms": [
@@ -602,6 +605,24 @@
       "version": "aliases_v1",
       "date": "2026-11-26",
       "change": "initial frozen version, written before any E1 model output existed"
+    },
+    {
+      "version": "aliases_v2",
+      "date": "2026-11-27",
+      "change": "L1 Forceps head term += 'tweezers' (token alias 'tweezer' -> 'tweezers'). Accepted by the user from the dev30 candidate list before viewing full-benchmark results. L2 / L3 rules unchanged."
+    }
+  ],
+  "frozen_before_full_benchmark_results": true,
+  "freeze_history": [
+    {
+      "version": "aliases_v1",
+      "frozen_at": "2026-11-26",
+      "context": "written before any E1 model output existed"
+    },
+    {
+      "version": "aliases_v2",
+      "frozen_at": "2026-11-27",
+      "context": "one L1 synonym accepted by the user from configs/alias_review_candidates.yaml after inspecting the dev30 split, before any full-benchmark result was viewed; all runs are re-evaluated with v2"
     }
   ]
 }
