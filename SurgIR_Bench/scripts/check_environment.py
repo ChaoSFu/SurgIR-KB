@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from surgir_bench.common import package_versions, read_json, resolve_path, sha256_file  # noqa: E402
+from surgir_bench.common import package_versions, python_env, read_json, resolve_path, sha256_file  # noqa: E402
 from surgir_bench.runner import load_config  # noqa: E402
 
 OK, WARN, FAIL = "OK  ", "WARN", "FAIL"
@@ -45,6 +45,10 @@ def main() -> int:
     print(f"config: {a.config}  backend: {backend}  model: {cfg['model'].get('name')}\n")
     v = sys.version_info
     line(OK if v >= (3, 10) else FAIL, "python", f"{platform.python_version()} ({sys.executable})")
+    pe = python_env()
+    line(WARN if pe["kind"] == "system" else OK, "python environment",
+         f"{pe['kind']} '{pe['name']}' (id {pe['prefix_hash']})" + (" - no virtualenv / conda env is active: activate the project "
+         "environment first (source .venv/bin/activate or conda activate <env>)" if pe["kind"] == "system" else ""))
     pk = package_versions(["numpy", "pillow", "pyyaml", "matplotlib", "requests", "torch", "torchvision", "transformers", "accelerate"])
     for p in ("numpy", "pillow", "pyyaml", "matplotlib"):
         line(OK if pk[p] else FAIL, p, pk[p] or "not installed (pip install -r requirements.txt)")

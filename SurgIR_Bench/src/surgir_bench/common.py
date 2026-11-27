@@ -157,7 +157,16 @@ def package_versions(names: Iterable[str]) -> dict:
     return out
 
 
+def python_env() -> dict:
+    """Which interpreter environment is running, without recording its path: kind (venv | conda | system), the
+    environment's folder / conda name, and a short hash of sys.prefix that tells two environments apart."""
+    conda = os.environ.get("CONDA_DEFAULT_ENV") if os.environ.get("CONDA_PREFIX") == sys.prefix else None
+    kind = "venv" if sys.prefix != sys.base_prefix else ("conda" if conda else "system")
+    return {"kind": kind, "name": conda or Path(sys.prefix).name, "prefix_hash": sha256_text(sys.prefix)[:12]}
+
+
 def runtime_info() -> dict:
     return {"python": sys.version.split()[0], "platform": platform.platform(), "hostname_hash": sha256_text(platform.node())[:12],
+            "python_env": python_env(),
             "packages": package_versions(["torch", "transformers", "accelerate", "pillow", "numpy", "requests", "pyyaml",
                                           "matplotlib", "qwen-vl-utils", "flash-attn"])}

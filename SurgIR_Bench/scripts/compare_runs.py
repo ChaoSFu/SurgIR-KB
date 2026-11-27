@@ -52,9 +52,11 @@ def main() -> int:
     L = [f"# Run comparison ({len(common)} common samples)", ""]
     envs = {}
     for lab, r in zip(labels, runs):
-        pk = (r["meta"].get("runtime") or {}).get("packages") or {}
+        rt = r["meta"].get("runtime") or {}
+        pk, pe = rt.get("packages") or {}, rt.get("python_env") or {}
         envs[lab] = (pk.get("transformers"), pk.get("torch"))
-        L.append(f"* **{lab}**: `{rel_to_bench(r['dir'])}` ({len(r['rows'])} samples; transformers {envs[lab][0]}, torch {envs[lab][1]})")
+        where = f", env {pe.get('kind')} '{pe.get('name')}' {pe.get('prefix_hash')}" if pe else ""
+        L.append(f"* **{lab}**: `{rel_to_bench(r['dir'])}` ({len(r['rows'])} samples; transformers {envs[lab][0]}, torch {envs[lab][1]}{where})")
     if len(set(envs.values())) > 1:
         L.append("* **WARNING: the runs were produced with different library versions** - greedy outputs can differ between versions; "
                  "re-run in one environment before reporting differences")
