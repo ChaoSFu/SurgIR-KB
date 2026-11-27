@@ -405,13 +405,14 @@ class Runner:
             self.client.load()                               # weights / session loaded exactly once
             log.info("model loaded: %s", json.dumps(self.client.describe(), default=str)[:2000])
             self._write_config_and_metadata("running", started)
-            stats = {"success": 0, "parse_error": 0, "inference_error": 0, "lat": []}
+            stats = {"success": 0, "parse_error": 0, "inference_error": 0, "lat": [], "truncated": 0}
             consecutive_err = [0]
             abort_n = int(self.cfg["run"]["abort_after_consecutive_errors"])
 
             def on_record(rec, i):
                 append_jsonl(pred_path, rec)
                 stats[rec["status"]] += 1
+                stats["truncated"] += (rec.get("extra") or {}).get("finish_reason") in ("length", "max_tokens")
                 if rec.get("latency_ms") is not None and rec["status"] != "inference_error":
                     stats["lat"].append(rec["latency_ms"])
                 consecutive_err[0] = consecutive_err[0] + 1 if rec["status"] == "inference_error" else 0
@@ -419,7 +420,7 @@ class Runner:
                 eta = el / i * (len(pending) - i)
                 avg = sum(stats["lat"]) / len(stats["lat"]) if stats["lat"] else float("nan")
                 msg = (f"[{i}/{len(pending)}] ok={stats['success']} parse_err={stats['parse_error']} "
-                       f"inf_err={stats['inference_error']} avg_latency={avg:.0f}ms elapsed={el/60:.1f}min eta={eta/60:.1f}min")
+                       f"inf_err={stats['inference_error']} truncated={stats['truncated']} avg_latency={avg:.0f}ms elapsed={el/60:.1f}min eta={eta/60:.1f}min")
                 if i % int(self.cfg["run"]["progress_every"]) == 0 or i == len(pending):
                     print(msg, flush=True)
                 log.info("%s %s %s", rec["sample_id"], rec["status"], msg)

@@ -2,7 +2,7 @@
 
 Two calls per sample, both with the same two anonymised query images (Image 1 = top view, Image 2 = side view):
   1. describe  (prompts/e2_describe_v1.txt): visible features + up to 3 candidate names, as JSON;
-  2. answer    (prompts/e2_text_rag_v1.yaml): the top-k text-KB entries retrieved with that description, an instruction
+  2. answer    (prompts/e2_text_rag_v2.yaml): the top-k text-KB entries retrieved with that description, an instruction
                to use an entry only if it matches the images, and the unchanged E1 three-level task.
 Retrieval: surgir_kb.text_kb.retrieval.TextRetriever on the released corpus (BM25 by default; one entry per
 instrument type). No filters are applied - nothing derived from ground truth can reach retrieval or the prompt.
@@ -126,7 +126,8 @@ class TextRAGMethod(ZeroShotMethod):
             query, source = build_query(parsed, clean, self.cfg["query_mode"])
             docs = self.retrieve(query)
             info[i] = {"description": {"raw_response": d.raw_response, "parsed": parsed, "query_source": source,
-                                       "latency_ms": d.latency_ms, "input_tokens": d.input_tokens, "output_tokens": d.output_tokens},
+                                       "latency_ms": d.latency_ms, "input_tokens": d.input_tokens, "output_tokens": d.output_tokens,
+                                       "finish_reason": (d.extra or {}).get("finish_reason")},
                        "retrieval": {"query": query, "query_mode": self.cfg["query_mode"], "top_k": int(self.cfg["top_k"]),
                                      "docs": [{k: v for k, v in x.items() if k != "text"} for x in docs]},
                        "text": self.answer_text(docs)}

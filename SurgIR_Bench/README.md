@@ -432,8 +432,13 @@ version and re-evaluating every run.
    * No filters are applied, so nothing derived from ground truth can reach retrieval.
    * If the description is not valid JSON, its raw text becomes the query. If it is JSON without the requested fields, its string
      values are used. The model is never asked again.
-3. **Answer call** (`prompts/e2_text_rag_v1.yaml`). The prompt holds the retrieved entries, an instruction to use an entry only if it
-   matches the images, and **the unchanged E1 task**, so all experiments share one output format and one evaluation.
+3. **Answer call** (`prompts/e2_text_rag_v2.yaml`). The prompt holds the retrieved entries, an instruction to use an entry only if it
+   matches the images and to answer directly, and **the unchanged E1 task**, so all experiments share one output format and one
+   evaluation.
+   * v2 adds "Answer directly: do not describe the images, compare the entries or explain your reasoning". With v1 the model wrote a
+     comparison of the entries first, and in the smoke run it reached the 512-token limit before the JSON. v1 is kept for that run.
+   * `max_new_tokens` stays 512 as in E1/E3 (their answers stay under 100 tokens). An answer that reaches the limit is recorded
+     as `finish_reason: "length"` and counted in `output_truncated_rate`; it is never re-requested.
 
 Every prediction records:
 

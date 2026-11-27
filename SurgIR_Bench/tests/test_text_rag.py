@@ -45,7 +45,7 @@ def text_kb(tmp_path) -> Path:
 
 def _cfg(built, text_kb, tmp_path, responses=None, fail_first=0, **rag):
     cfg = mock_cfg(built, tmp_path / "res", responses=responses or [DESC], fail_first=fail_first)
-    cfg["experiment"].update(id="E2", method="text_rag", prompt=str(BENCH / "prompts/e2_text_rag_v1.yaml"), prompt_version="text_rag_v1")
+    cfg["experiment"].update(id="E2", method="text_rag", prompt=str(BENCH / "prompts/e2_text_rag_v2.yaml"), prompt_version="text_rag_v2")
     cfg["text_rag"] = {"text_kb_root": str(text_kb), "index_root": str(tmp_path / "no_index"),
                        "describe_prompt": str(BENCH / "prompts/e2_describe_v1.txt"), **rag}
     cfg["knowledge_base_root"] = str(KB_ROOT)
@@ -135,3 +135,20 @@ def test_guards_fingerprint_and_text_kb_integrity(built, text_kb, tmp_path):
         _run(_cfg(built, text_kb, tmp_path), no_eval=True)
     with pytest.raises(SystemExit, match="text knowledge base not found"):
         _run(_cfg(built, tmp_path / "missing", tmp_path), no_eval=True)
+
+
+def test_answer_prompt_v2_keeps_e1_task_and_asks_for_direct_answer():
+    from surgir_bench.common import load_yaml
+    e1 = (BENCH / "prompts/zero_shot_v1.txt").read_text(encoding="utf-8")
+    v2 = load_yaml(BENCH / "prompts/e2_text_rag_v2.yaml")
+    assert v2["version"] == "text_rag_v2"
+    assert e1.rstrip().endswith(v2["task"].rstrip()) and e1[e1.index("What surgical instrument"):].rstrip() == v2["task"].rstrip()
+    assert "Answer directly" in v2["instruction"]
+    v1 = load_yaml(BENCH / "prompts/e2_text_rag_v1.yaml")        # kept unchanged for the earlier smoke run
+    assert v1["task"] == v2["task"] and "Answer directly" not in v1["instruction"]
+
+
+def test_truncated_answer_is_counted_not_retried():
+    from surgir_bench.evaluation.scoring import output_truncated
+    assert output_truncated({"extra": {"finish_reason": "length"}}) and output_truncated({"extra": {"finish_reason": "max_tokens"}})
+    assert not output_truncated({"extra": {"finish_reason": "stop"}}) and not output_truncated({"extra": {}}) and not output_truncated(None)

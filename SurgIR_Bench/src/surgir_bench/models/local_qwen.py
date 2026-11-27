@@ -286,6 +286,7 @@ class LocalQwenClient(BaseVLMClient):
         grid = inputs.get("image_grid_thw")
         patch = self.runtime.get("patch_size") or 16
         res = []
+        limit = int(self.gen_cfg.get("max_new_tokens", 512))
         n_imgs = [sum(isinstance(x, PreparedImage) for x in parts) for parts in batch]
         offset = 0
         for i, text in enumerate(texts):
@@ -300,7 +301,8 @@ class LocalQwenClient(BaseVLMClient):
             res.append(VLMResult(raw_response=text, latency_ms=latency, input_tokens=int(mask.sum()), output_tokens=n_out,
                                  model_version=self.ckpt.get("hf_snapshot_commit") or self.ckpt.get("config_sha256", "")[:12],
                                  model_input_resolution=sizes,
-                                 extra={"thinking_effective": self.thinking.get("effective"),
+                                 extra={"finish_reason": "stop" if eos_ids & set(ids) or n_out < limit else "length",
+                                        "thinking_effective": self.thinking.get("effective"),
                                         "contains_think_tag": "<think>" in text or "</think>" in text}))
         return res
 

@@ -78,6 +78,10 @@ def overall_metrics(rows: list[dict]) -> dict:
     m["format_noncompliance_rate"] = {"value": rate(sum(1 for r in responses if not r["format_compliant"]), len(responses)),
                                       "n": sum(1 for r in responses if not r["format_compliant"]), "of_responses": len(responses),
                                       "note": "response was not exactly one JSON object (object extracted from surrounding text)"}
+    tr = [r for r in responses if r.get("output_truncated")]
+    m["output_truncated_rate"] = {"value": rate(len(tr), len(responses)), "n": len(tr), "of_responses": len(responses),
+                                  "n_parse_error": sum(1 for r in tr if r["status"] == "parse_error"),
+                                  "note": "answer reached the output-token limit (never re-requested)"}
     m["partial_json_rate"] = {"value": rate(sum(1 for r in valid if r.get("parse_status") == "partial"), len(valid)),
                               "n": sum(1 for r in valid if r.get("parse_status") == "partial"), "of_valid": len(valid)}
     for lv in ("L1", "L2", "L3"):

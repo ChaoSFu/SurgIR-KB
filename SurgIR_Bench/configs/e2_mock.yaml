@@ -4,8 +4,8 @@ experiment:
   id: E2
   method: text_rag
   input_mode: dual_view
-  prompt: prompts/e2_text_rag_v1.yaml
-  prompt_version: text_rag_v1
+  prompt: prompts/e2_text_rag_v2.yaml
+  prompt_version: text_rag_v2
   seed: 42
 
 dataset:

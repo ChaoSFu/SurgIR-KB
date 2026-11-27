@@ -47,6 +47,11 @@ def map_class(pred_l2_vocab: str | None, pred_l3_parsed: dict, classes: dict[str
     return cands[0][1]
 
 
+def output_truncated(rec: dict | None) -> bool:
+    """The (final) answer stopped at the output-token limit (local: no EOS within max_new_tokens; API: finish_reason length)."""
+    return bool(rec) and ((rec.get("extra") or {}).get("finish_reason") in ("length", "max_tokens"))
+
+
 def score_sample(gt: dict, rec: dict | None, al: Aliases, classes: dict[str, dict]) -> dict:
     status = rec["status"] if rec else "missing"
     out = {"sample_id": gt["sample_id"], "tray": gt["tray"], "class_id": gt["class_id"], "original_label": gt["original_label"],
@@ -55,7 +60,8 @@ def score_sample(gt: dict, rec: dict | None, al: Aliases, classes: dict[str, dic
            "status": status, "prediction": None, "format_compliant": None,
            "latency_ms": rec.get("latency_ms") if rec else None, "input_tokens": rec.get("input_tokens") if rec else None,
            "output_tokens": rec.get("output_tokens") if rec else None, "reasoning_tokens": rec.get("reasoning_tokens") if rec else None,
-           "cost_usd": rec.get("cost_usd") if rec else None}
+           "cost_usd": rec.get("cost_usd") if rec else None,
+           "output_truncated": output_truncated(rec)}
     valid = False
     pred = None
     if rec and rec.get("raw_response") is not None and status in ("success", "parse_error"):

@@ -78,6 +78,7 @@ def test_tiny_qwen_client_two_images_greedy_thinking_off(tiny_qwen, built):
     r1, r2 = c.predict(ims, "Identify."), c.predict(ims, "Identify.")
     assert r1.status == "success" and r1.raw_response == r2.raw_response            # deterministic greedy decoding
     assert len(r1.model_input_resolution) == 2 and r1.input_tokens > 0 and r1.output_tokens >= 1
+    assert r1.extra["finish_reason"] == ("length" if r1.output_tokens >= 6 else "stop")        # max_new_tokens=6
     batch = c.predict_batch([(ims, "Identify."), (ims, "Identify the instrument now.")])
     assert [b.status for b in batch] == ["success", "success"]
 
