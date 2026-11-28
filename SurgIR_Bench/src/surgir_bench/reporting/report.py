@@ -226,7 +226,8 @@ def write_report(run_dir: Path, meta: dict, metrics: dict, by_tray, by_family, b
                     f"representative images), retrieval `{(fi.get('retrieval') or {}).get('retrieval_id')}` (fusion {(fi.get('retrieval') or {}).get('fusion')}), "
                     f"method params {json.dumps(meta.get('method_params'))}."]
         L += [""] + head + ["", f"GT -> KB type: {rd['mapping']}.", "", "| diagnostic | value |", "|---|---|"]
-        for k in ("samples_with_retrieval", "description_json_parsed", "empty_retrieval", "type_hit_group1", "type_hit_any_shown_group",
+        for k in ("samples_with_retrieval", "description_json_parsed", "empty_retrieval", "query_sources", "empty_retrieval_reasons",
+                  "description_query_names_a_candidate", "type_hit_group1", "type_hit_any_shown_group",
                   "type_hit_top5_ranking", "kb_family_hit_group1", "kb_group_hit_group1", "copied_family_would_score_L1",
                   "L2_accuracy_given_group1_hit", "L2_accuracy_given_group1_miss", "prediction_follows_group1_type",
                   "group1_name_would_score_correct", "L3_numbers_found_in_reference", "own_first_candidate_L2_correct",

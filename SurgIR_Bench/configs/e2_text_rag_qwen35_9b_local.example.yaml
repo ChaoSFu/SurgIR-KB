@@ -42,6 +42,7 @@ text_rag:                          # E2 VLM + Text RAG over the SurgIR-KB Text K
   index_root: ../indexes/text              # BM25 (+ optional dense) index built by scripts/build_text_kb.py --stage index
   describe_prompt: prompts/e2_describe_v1.txt
   query_mode: description+candidates      # description | candidates | description+candidates
+  query_builder: strict_v2               # strict_v2: only the mode's whitelisted fields; legacy_v1: builder of the first E2 runs
   backend: bm25                            # bm25 | dense | hybrid (dense/hybrid need text_rag.embedding + indexes/text/dense)
   top_k: 5                                 # retrieved entries shown to the model
   card_types: [instrument_type, instrument_variant]

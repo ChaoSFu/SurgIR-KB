@@ -59,17 +59,56 @@ def _run(cfg, **args):
     return r, r.run()
 
 
-def test_query_construction_and_fallbacks():
+def test_legacy_v1_builder_is_unchanged():
+    """legacy_v1 reproduces the queries of the first E2 runs, including their fallbacks."""
     parsed, clean = parse_description("```json\n" + DESC + "\n```")
-    q, src = build_query(parsed, clean, "description+candidates")
-    assert src == "description_json" and "ring handles" in q and "Candidate names: Metzenbaum scissors, Mayo scissors." in q
-    assert "handle: Unknown" not in q                                                   # Unknown fields dropped
-    assert "Candidate" not in build_query(parsed, clean, "description")[0]
-    assert build_query(parsed, clean, "candidates")[0] == "Candidate names: Metzenbaum scissors, Mayo scissors."
+    q = build_query(parsed, clean, "description+candidates", "legacy_v1")
+    assert q["source"] == "description_json" and "ring handles" in q["query"] and "Candidate names: Metzenbaum scissors, Mayo scissors." in q["query"]
+    assert "handle: Unknown" not in q["query"]                                          # Unknown fields dropped
+    assert "Candidate" not in build_query(parsed, clean, "description", "legacy_v1")["query"]
+    assert build_query(parsed, clean, "candidates", "legacy_v1")["query"] == "Candidate names: Metzenbaum scissors, Mayo scissors."
     p2, c2 = parse_description('<think>x</think>{"L1": "Clamps", "L2": "Kelly hemostat"}')
-    assert build_query(p2, c2, "description+candidates") == ("Clamps Kelly hemostat", "json_values_fallback")
+    q2 = build_query(p2, c2, "description+candidates", "legacy_v1")
+    assert (q2["query"], q2["source"]) == ("Clamps Kelly hemostat", "json_values_fallback")
     p3, c3 = parse_description("a curved scissors with ring handles")
-    assert p3 is None and build_query(p3, c3, "description") == ("a curved scissors with ring handles", "raw_text")
+    q3 = build_query(p3, c3, "description", "legacy_v1")
+    assert p3 is None and (q3["query"], q3["source"]) == ("a curved scissors with ring handles", "raw_text")
+    names_only = parse_description('{"candidate_names": ["Kelly clamp"]}')
+    assert build_query(*names_only, "description", "legacy_v1")["query"] == "Kelly clamp"           # the leak strict_v2 closes
+    desc_only = parse_description('{"tip": "blunt", "candidate_names": []}')
+    assert build_query(*desc_only, "candidates", "legacy_v1")["query"] == "blunt"
+
+
+def test_strict_v2_builder_uses_only_the_modes_fields():
+    parsed, clean = parse_description("```json\n" + DESC + "\n```")
+    both = build_query(parsed, clean, "description+candidates")
+    assert both["query"] == build_query(parsed, clean, "description+candidates", "legacy_v1")["query"]   # same query when fields are there
+    assert both["fields"] == ["overall_shape", "tip", "candidate_names"] and both["ignored_keys"] == ["L1", "L2", "L3"]
+    d = build_query(parsed, clean, "description")
+    assert "Metzenbaum" not in d["query"] and "candidate_names" in d["ignored_keys"] and d["empty_reason"] is None
+    c = build_query(parsed, clean, "candidates")
+    assert c["query"] == "Candidate names: Metzenbaum scissors, Mayo scissors." and "overall_shape" in c["ignored_keys"]
+    # requested fields missing / empty: no fallback to the other component or to non-schema keys
+    q = build_query(*parse_description('{"candidate_names": ["Kelly clamp"]}'), "description")
+    assert q["query"] == "" and q["source"] == "none" and q["empty_reason"] == "requested_fields_missing"
+    q = build_query(*parse_description('{"tip": "blunt", "candidate_names": []}'), "candidates")
+    assert q["query"] == "" and q["empty_reason"] == "requested_fields_empty_or_unknown"
+    q = build_query(*parse_description('{"L1": "Clamps", "L2": "Kelly hemostat"}'), "description+candidates")
+    assert q["query"] == "" and q["empty_reason"] == "requested_fields_missing" and q["ignored_keys"] == ["L1", "L2"]
+    q = build_query(*parse_description('{"tip": "Unknown", "curvature": "unknown (not visible)"}'), "description")
+    assert q["query"] == "" and q["empty_reason"] == "requested_fields_empty_or_unknown"
+    # list values: Unknown items are dropped one by one; non-scalar items are ignored
+    q = build_query(*parse_description('{"tip": ["blunt", "Unknown"], "handle": {"x": 1}, "curvature": 0}'), "description")
+    assert q["query"] == "tip: blunt. curvature: 0." and q["fields"] == ["tip", "curvature"]
+    # unparseable output: raw text only when both components are requested
+    raw = parse_description("a curved Metzenbaum scissors with ring handles")
+    assert build_query(*raw, "description+candidates")["source"] == "raw_text"
+    for mode in ("description", "candidates"):
+        q = build_query(*raw, mode)
+        assert q["query"] == "" and q["empty_reason"] == "unparseable_description"
+    assert build_query(None, "", "description+candidates")["empty_reason"] == "empty_description"
+    with pytest.raises(ValueError, match="query builder"):
+        build_query(parsed, clean, "description", "v3")
 
 
 def test_two_calls_retrieval_and_no_label_leakage(built, text_kb, tmp_path):
@@ -152,3 +191,47 @@ def test_truncated_answer_is_counted_not_retried():
     from surgir_bench.evaluation.scoring import output_truncated
     assert output_truncated({"extra": {"finish_reason": "length"}}) and output_truncated({"extra": {"finish_reason": "max_tokens"}})
     assert not output_truncated({"extra": {"finish_reason": "stop"}}) and not output_truncated({"extra": {}}) and not output_truncated(None)
+
+
+def test_strict_description_mode_records_empty_retrieval_and_ablation_leaks(built, text_kb, tmp_path):
+    names_only = '{"overall_shape": "Unknown", "candidate_names": ["Metzenbaum scissors"]}'
+    r, d = _run(_cfg(built, text_kb, tmp_path, responses=[names_only], query_mode="description"), no_eval=True)
+    recs = read_jsonl(d / "predictions.jsonl")
+    assert all(x["retrieval"]["docs"] == [] and x["retrieval"]["empty_reason"] == "requested_fields_empty_or_unknown" for x in recs)
+    assert all(x["retrieval"]["query_builder"] == "strict_v2" and x["description"]["query_source"] == "none" for x in recs)
+    no_kb = r.method.tpl["no_knowledge"]
+    assert all(no_kb in c["prompt"] for c in r.client.received[1::2])                 # answer calls: no entries shown
+    meta = read_json(d / "experiment_metadata.json")
+    assert meta["method_params"]["query_builder"] == "strict_v2"
+    # a description that names the candidate itself is counted (the ablation is not clean for that sample)
+    leak = '{"other_features": "looks like Metzenbaum scissors", "candidate_names": ["Metzenbaum scissors"]}'
+    cfg = _cfg(built, text_kb, tmp_path, responses=[leak], query_mode="description")
+    cfg["output"]["root"] = str(tmp_path / "res2")
+    r2, d2 = _run(cfg, no_eval=True)
+    from surgir_bench.evaluation.evaluate import evaluate_run
+    rd = evaluate_run(d2, built.benchmark, Path(cfg["evaluation"]["aliases"]))["retrieval_diagnostics"]
+    assert rd["description_query_names_a_candidate"] == {"n": len(r2.samples), "of": len(r2.samples), "note": rd["description_query_names_a_candidate"]["note"]}
+    assert rd["query_sources"] == {"description_json": len(r2.samples)} and rd["empty_retrieval_reasons"] == {}
+    assert "description_query_names_a_candidate" in (d2 / "report.md").read_text()
+
+
+def test_query_builder_fingerprint_keeps_legacy_runs(built, text_kb, tmp_path):
+    r1, d1 = _run(_cfg(built, text_kb, tmp_path, query_builder="legacy_v1"), no_eval=True)
+    assert "query_builder" not in r1.fingerprint["method_params"]                        # same fingerprint as runs before strict_v2
+    assert read_jsonl(d1 / "predictions.jsonl")[0]["retrieval"]["query_builder"] == "legacy_v1"
+    with pytest.raises(SystemExit, match="query_builder"):
+        _run(_cfg(built, text_kb, tmp_path), resume=True, no_eval=True)                    # strict_v2 cannot continue a legacy run
+    with pytest.raises(ValueError, match="query_builder"):
+        _run(_cfg(built, text_kb, tmp_path, query_builder="v3"), no_eval=True)
+
+
+def test_check_e2_queries_script(built, text_kb, tmp_path):
+    import subprocess
+    import sys
+    _, d = _run(_cfg(built, text_kb, tmp_path, query_builder="legacy_v1"), no_eval=True)
+    p = subprocess.run([sys.executable, str(BENCH / "scripts/check_e2_queries.py"), "--run-dir", str(d)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    assert "builder legacy_v1" in p.stdout and "unchanged" in p.stdout and "changed 0/" in p.stdout
+    p = subprocess.run([sys.executable, str(BENCH / "scripts/check_e2_queries.py"), "--run-dir", str(d), "--mode", "description"],
+                       capture_output=True, text=True)
+    assert p.returncode == 0 and "changed" in p.stdout and "Candidate names" in p.stdout

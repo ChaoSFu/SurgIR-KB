@@ -40,7 +40,8 @@ def main() -> int:
         desc = a.description or json.dumps({"overall_shape": "ring handles, long slender shanks, short blades", "tip": "blunt",
                                             "curvature": "curved", "candidate_names": ["Metzenbaum scissors"]})
         parsed, clean = parse_description(desc)
-        query, src = build_query(parsed, clean, r.method.cfg["query_mode"])
+        qi = build_query(parsed, clean, r.method.cfg["query_mode"], r.method.cfg["query_builder"])
+        query, src = qi["query"], qi["source"] + (f", empty: {qi['empty_reason']}" if qi["empty_reason"] else "")
         docs = r.method.retrieve(query)
         ims = r.method.build_images(q)
         L = [f"# Prompt preview - {q['sample_id']} (text_rag, {cfg['experiment']['prompt_version']})", "",

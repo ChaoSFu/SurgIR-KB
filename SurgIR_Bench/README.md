@@ -430,8 +430,19 @@ version and re-evaluating every run.
    * Search uses `surgir_kb.text_kb.retrieval.TextRetriever` over the released corpus: BM25, the top 5 entries, type and variant
      cards, one entry per instrument type.
    * No filters are applied, so nothing derived from ground truth can reach retrieval.
-   * If the description is not valid JSON, its raw text becomes the query. If it is JSON without the requested fields, its string
-     values are used. The model is never asked again.
+   * The model is never asked again. How the query is built is set by `text_rag.query_builder`:
+     * `strict_v2` (default): only the fields of the query mode are used. `description` uses the seven feature fields,
+       `candidates` uses `candidate_names`, and `description+candidates` uses both. Unknown and empty values are dropped item by
+       item, and other keys are ignored (listed in `retrieval.ignored_keys`). If the output is not valid JSON, its raw text is the
+       query only in `description+candidates`, because it cannot be split into the two parts. Otherwise the query is empty,
+       nothing is retrieved, and the answer prompt says that no entries were found. `retrieval.empty_reason` records why:
+       `unparseable_description`, `requested_fields_missing`, `requested_fields_empty_or_unknown`, `empty_description`, or
+       `no_hits` (BM25 found nothing).
+     * `legacy_v1`: the builder of the first E2 runs, kept so they can be reproduced. JSON without the requested fields fell back
+       to all its string values, and raw text was used in every mode. As a result `description` could retrieve with the
+       candidate names and `candidates` with the description. Runs made with it keep their old fingerprint.
+     * `python scripts/check_e2_queries.py --run-dir <E2 run>` rebuilds a finished run's queries from its recorded descriptions
+       with another builder or mode, with no model call, and counts how many would change.
 3. **Answer call** (`prompts/e2_text_rag_v2.yaml`). The prompt holds the retrieved entries, an instruction to use an entry only if it
    matches the images and to answer directly, and **the unchanged E1 task**, so all experiments share one output format and one
    evaluation.
@@ -446,13 +457,17 @@ Every prediction records:
 * the retrieved entries (card, type, score);
 * tokens and latency summed over both calls.
 
-The fingerprint includes the text-KB version, the corpus hash, the describe-prompt hash, `query_mode`, `top_k`, the card types,
-the de-duplication and the backend.
+The fingerprint includes the text-KB version, the corpus hash, the describe-prompt hash, `query_mode`, `query_builder` (absent for
+`legacy_v1`), `top_k`, the card types, the de-duplication and the backend.
 
 **Diagnostics** (report section 12; evaluation side only):
 
 * Retrieval hits: the GT type is the top-1 entry or among the shown entries; KB family and group hit of the top-1 entry.
 * L2 accuracy when the GT type is or is not among the shown entries.
+* `query_sources` and `empty_retrieval_reasons`: how each query was built and why a retrieval was empty.
+* `description_query_names_a_candidate` (`description` mode only): the description fields themselves contain one of the model's
+  own candidate names, so the sample is not a clean description-only ablation. This is an exact, case-insensitive match, so it is a
+  lower bound.
 * How often the answer follows the top-1 entry.
 * `own_first_candidate_L2_correct`: the model's own first candidate name, before retrieval.
 * `retrieval_fixed_answer` / `retrieval_broke_answer`: retrieval changed a wrong first candidate into a correct L2, or a correct

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from .normalization import Aliases, fold, l1_family, l2_canonical, l2_match
@@ -172,6 +172,10 @@ def retrieval_only_report(retrieval: dict[str, dict], gt: dict[str, dict], kb_ro
     return res
 
 
+def _str_list(v) -> list[str]:
+    return [x for x in (v if isinstance(v, list) else [v]) if isinstance(x, str)]
+
+
 def text_retrieval_diagnostics(rows: list[dict], preds: dict[str, dict], gt: dict[str, dict], kb_root: Path, al: Aliases) -> dict:
     """E2 (text RAG): did the text query find the GT type, did the answer follow the top entry, and did retrieval change
     the model's own first candidate name (from the describe call)? Evaluation only."""
@@ -180,6 +184,7 @@ def text_retrieval_diagnostics(rows: list[dict], preds: dict[str, dict], gt: dic
     to_kb = lambda t: ("type:" + t.split(".", 1)[1]) if t and t.startswith("type.") else t      # noqa: E731
     c = defaultdict(int)
     acc = defaultdict(lambda: [0, 0])
+    sources, reasons = Counter(), Counter()
     for r in rows:
         rec = preds.get(r["sample_id"]) or {}
         ret = rec.get("retrieval")
@@ -190,6 +195,14 @@ def text_retrieval_diagnostics(rows: list[dict], preds: dict[str, dict], gt: dic
         c["description_parsed"] += desc.get("parsed") is not None
         docs = ret.get("docs") or []
         c["empty_retrieval"] += not docs
+        sources[desc.get("query_source") or "unrecorded"] += 1
+        if not docs:
+            reasons[ret.get("empty_reason") or "unrecorded"] += 1
+        if ret.get("query_mode") == "description":          # does a description-only query still name the model's own candidates?
+            names = [x.strip().lower() for x in _str_list((desc.get("parsed") or {}).get("candidate_names")) if len(x.strip()) >= 4]
+            q = (ret.get("query") or "").lower()
+            c["desc_only"] += 1
+            c["desc_names"] += any(n in q for n in names)
         gt_type = cmap.get(r["class_id"])
         t1 = to_kb(docs[0]["instrument_type_id"]) if docs else None
         shown = [to_kb(d["instrument_type_id"]) for d in docs if d.get("instrument_type_id")]
@@ -221,6 +234,11 @@ def text_retrieval_diagnostics(rows: list[dict], preds: dict[str, dict], gt: dic
     return {
         "mapping": "GT class -> KB type via SurgIR-KB audit-only label rules (unreviewed)",
         "samples_with_retrieval": c["with_retrieval"], "description_json_parsed": c["description_parsed"], "empty_retrieval": c["empty_retrieval"],
+        "query_sources": dict(sources), "empty_retrieval_reasons": dict(reasons),
+        **({"description_query_names_a_candidate": {"n": c["desc_names"], "of": c["desc_only"],
+                                                     "note": "query_mode description: the query contains one of the model's own candidate "
+                                                             "names verbatim (case-insensitive; a lower bound) - these samples are not a "
+                                                             "clean description-only ablation"}} if c["desc_only"] else {}),
         "type_hit_group1": {"rate": _rate(c["hit1"], m), "n": c["hit1"], "of_mappable": m, "note": "top-1 retrieved text entry has the GT type"},
         "type_hit_any_shown_group": {"rate": _rate(c["hitk"], m), "n": c["hitk"], "of_mappable": m, "note": "GT type among the top-k entries shown"},
         "kb_family_hit_group1": {"rate": _rate(c["fam1"], m), "n": c["fam1"], "of_mappable": m},
