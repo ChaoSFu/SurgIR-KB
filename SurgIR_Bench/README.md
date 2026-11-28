@@ -415,6 +415,34 @@ python scripts/evaluate.py --run-dir results/E3/local/Qwen3.5-9B/<run_id>       
 python scripts/compare_runs.py --runs <E1 run> <E3 run> <E3 variant run> --labels E1 E3 E3-v2 --samples --out reports/compare_dev30.md
 ```
 
+**Comparing runs** (`scripts/compare_runs.py`, evaluation side only). Runs are compared on their common samples, each against the
+first run given:
+
+* **Comparability.** The script checks the transformers / torch versions, the Python env (when recorded), the model checkpoint
+  (config and weights-index hashes, shards, dtype, thinking), the generation parameters (do_sample, max_new_tokens, temperature,
+  top_p, top_k, repetition_penalty), image preprocessing, the benchmark (questions hash, content hash), the ground-truth version,
+  the parser, the alias dictionary (version and hash), the scoring rules, and the ordered sample list. A field that an old run did
+  not record is shown as `unknown`; it never causes a crash.
+* **`--strict`** refuses with exit code 2 and writes nothing if any of these differ, or if one run did not record one of them (the
+  Python env only counts when every run recorded it). Use it for every number that goes into the paper. Without `--strict`, the
+  differences are printed as a warning and the comparison is diagnostic only.
+* **Paired differences** for L2 (the primary endpoint), L1 and merged L1:
+  * the difference with a 95% percentile CI from a cluster bootstrap (`--bootstrap 10000`, `--seed 0`);
+  * the discordant counts and an exact two-sided McNemar p-value (sample level).
+* **Bootstrap unit** (`--cluster`):
+  * `duplicate_group` (default): byte-identical image pairs kept in both trays are resampled together, and every other sample on
+    its own.
+  * `class`: all samples of a GT class are resampled together. This is conservative and is the unit to use when the claim should
+    hold for other instrument classes. Example: the E3 − E1 L2 difference on the full benchmark is +0.042, with a 95% CI of
+    [+0.022, +0.061] by duplicate group and [−0.011, +0.101] by class. (Those two runs also differ in their library versions, so
+    `--strict` refuses them.)
+  * `sample`: single samples.
+
+```bash
+python scripts/compare_runs.py --runs <E1 run> <E3 run> <E4 run> --labels E1 E3 E4 --strict --out reports/compare_dev30.md
+python scripts/compare_runs.py --runs <E1 run> <E4 run> --strict --cluster class        # conservative CI
+```
+
 Candidate synonyms observed on the dev split are kept, unapplied, in `configs/alias_review_candidates.yaml`
 (e.g. "Tweezers" for Forceps). Decide them before looking at full-benchmark results; accepting any of them means a new aliases
 version and re-evaluating every run.

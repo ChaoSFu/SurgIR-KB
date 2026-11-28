@@ -4,9 +4,17 @@
   python scripts/compare_runs.py --runs results/E1/local/Qwen3.5-9B/<run_id> results/E3/local/Qwen3.5-9B/<run_id>
   python scripts/compare_runs.py --runs <run_a> <run_b> <run_c> --labels E1 E3 E3-top3 --samples --out reports/compare_dev30.md
 
+  python scripts/compare_runs.py --runs <E1 run> <E4 run> --strict          # refuse unless the runs share every condition
+
 Reads only evaluated outputs (evaluated_results.jsonl, predictions.jsonl, metrics.json) of finished runs.
-Prints / writes: overall metrics (strict and Clamps+Forceps-merged L1), retrieval diagnostics, per-GT-family counts,
-L1/L2 transitions between the first two runs, and optionally the per-sample predictions.
+Prints / writes: comparability checks, overall metrics (strict and Clamps+Forceps-merged L1), paired differences of each run
+against the first one (cluster bootstrap 95% CI and exact McNemar test), retrieval diagnostics, per-GT-family counts,
+L1/L2 transitions against the first run, and optionally the per-sample predictions.
+
+--strict refuses (exit code 2, nothing written) when the runs differ in library versions, Python env (when recorded),
+model checkpoint, generation parameters, image preprocessing, benchmark, ground truth, parser, alias dictionary, scoring
+rules or the ordered sample list, or when a run did not record one of these. Without it the same checks are printed as
+warnings and the comparison is diagnostic only.
 """
 from __future__ import annotations
 
@@ -19,6 +27,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from surgir_bench.common import BENCH_ROOT, read_json, read_jsonl, rel_to_bench, resolve_path  # noqa: E402
+from surgir_bench.evaluation.paired import (CLUSTER_UNITS, cluster_key, comparability, mcnemar_exact,  # noqa: E402
+                                            paired_bootstrap, strict_failures)
+
+LEVELS = (("L2", lambda x: x["L2"]["correct"]), ("L1", lambda x: x["L1"]["correct"]),
+          ("L1 merged", lambda x: x["L1"]["correct_merged"]))
 
 
 def find_run(arg: str) -> Path:
@@ -53,14 +66,33 @@ def main() -> int:
     ap.add_argument("--labels", nargs="+", help="short names (default: experiment id + method params)")
     ap.add_argument("--samples", action="store_true", help="also list every sample with GT and each run's prediction")
     ap.add_argument("--out", help="write the comparison as Markdown (e.g. reports/compare_dev30.md; reports/ is git-ignored)")
+    ap.add_argument("--strict", action="store_true", help="refuse unless the runs share every recorded condition (see above)")
+    ap.add_argument("--bootstrap", type=int, default=10000, help="bootstrap resamples for the paired CIs (0 = off; default 10000)")
+    ap.add_argument("--seed", type=int, default=0, help="bootstrap seed (default 0)")
+    ap.add_argument("--cluster", choices=CLUSTER_UNITS, default="duplicate_group",
+                    help="resampling unit: duplicate_group (default; identical image pairs together), class (conservative), sample")
     a = ap.parse_args()
     runs = [load_run(find_run(r)) for r in a.runs]
-    labels = a.labels or []
+    labels = list(a.labels or [])
     for i, r in enumerate(runs):
         if i >= len(labels):
             mp = r["meta"].get("method_params") or {}
-            extra = f" m={mp.get('top_m')} {mp.get('augmentation', '')}".rstrip() if mp else ""
+            extra = f" m={mp.get('top_m')} {mp.get('augmentation', '')}".rstrip() if mp and "top_m" in mp else ""
             labels.append(f"{r['meta']['experiment_id']}{extra}")
+    seen = defaultdict(int)
+    for i, lab in enumerate(labels):                     # unique labels (e.g. two E2 runs)
+        seen[lab] += 1
+        if seen[lab] > 1:
+            labels[i] = f"{lab}-{seen[lab]}"
+    labels = labels[:len(runs)]
+    checks = comparability(runs, labels)
+    fails = strict_failures(checks)
+    if a.strict and fails:
+        print("STRICT: the runs are not comparable - " + ", ".join(labels), file=sys.stderr)
+        for c in fails:
+            print(f"  - {c['check']} ({c['status']}): " + "; ".join(f"{k}: {v}" for k, v in c["values"].items()), file=sys.stderr)
+        print("Re-run in one environment with the same settings, or compare without --strict (diagnostic only).", file=sys.stderr)
+        return 2
     common = sorted(set.intersection(*(set(r["rows"]) for r in runs)))
     L = [f"# Run comparison ({len(common)} common samples)", ""]
     envs = {}
@@ -75,6 +107,21 @@ def main() -> int:
                  "re-run in one environment before reporting differences")
     if any(len(r["rows"]) != len(common) for r in runs):
         L.append("* note: runs differ in their samples - only the common samples are compared below")
+    if a.strict:
+        L.append(f"* strict mode: all {len(checks)} comparability checks passed")
+    elif fails:
+        L.append(f"* **WARNING: diagnostic comparison only** - {len(fails)} condition(s) differ or were not recorded "
+                 "(see Comparability); `--strict` would refuse")
+
+    # ---- comparability
+    other = [c for c in checks if c["status"] != "same"]
+    L += ["", "## Comparability", "", f"{len(checks) - len(other)} of {len(checks)} checks identical."
+          + (" Differences and unrecorded fields:" if other else "")]
+    if other:
+        L += ["", "| check | status | " + " | ".join(labels) + " |", "|---|---|" + "---|" * len(runs)]
+        for c in other:
+            st = c["status"] + ("" if c["required"] or c["status"] == "differs" else " (optional)")
+            L.append(f"| {c['check']} | {st} | " + " | ".join(c["values"][lab] for lab in labels) + " |")
 
     # ---- overall (recomputed on the common samples)
     L += ["", "## Overall (common samples, end-to-end)", "",
@@ -93,6 +140,33 @@ def main() -> int:
                  f"{pct(fol['n'], fol['of_valid']) if fol else '-'} | "
                  f"{(pct(hit['n'], hit['of_mappable']) + ' / ' + pct(fh['n'], fh['of_mappable'])) if hit and fh else (pct(hit['n'], hit['of_mappable']) if hit else '-')} |")
 
+    # ---- paired differences against the first run
+    if len(runs) >= 2 and common:
+        A = runs[0]["rows"]
+        clusters = [cluster_key(A[s], a.cluster) for s in common]
+        n_cl = len(set(clusters))
+        unit = {"duplicate_group": "duplicate_group (byte-identical image pairs resampled together, other samples alone)",
+                "class": "GT class (all samples of a class resampled together; conservative)", "sample": "single samples"}[a.cluster]
+        L += ["", f"## Paired differences vs {labels[0]} (common samples, end-to-end)", ""]
+        L.append((f"Cluster bootstrap: unit {unit}, {n_cl} clusters from {len(common)} samples, {a.bootstrap} resamples, "
+                  f"seed {a.seed}, 95% percentile CI." if a.bootstrap > 0 else "Bootstrap disabled (--bootstrap 0).")
+                 + " McNemar: exact two-sided test on the discordant samples, at sample level (it ignores the clusters).")
+        L += ["", f"| run | level | {labels[0]} | run | difference | 95% CI | only {labels[0]} / only run correct | McNemar p |",
+              "|---|---|---|---|---|---|---|---|"]
+        for lab, r in zip(labels[1:], runs[1:]):
+            B = r["rows"]
+            for lv, f in LEVELS:
+                ra, rb = [bool(f(A[s])) for s in common], [bool(f(B[s])) for s in common]
+                o_ref = sum(x and not y for x, y in zip(ra, rb))
+                o_oth = sum(y and not x for x, y in zip(ra, rb))
+                ci = "-"
+                if a.bootstrap > 0:
+                    bs = paired_bootstrap(ra, rb, clusters, a.bootstrap, a.seed)
+                    ci = f"[{bs['ci_low']:+.3f}, {bs['ci_high']:+.3f}]"
+                diff = (sum(rb) - sum(ra)) / len(common)
+                L.append(f"| {lab} | {lv} | {pct(sum(ra), len(common))} | {pct(sum(rb), len(common))} | {diff:+.3f} | {ci} | "
+                         f"{o_ref} / {o_oth} | {mcnemar_exact(o_ref, o_oth):.3g} |")
+
     # ---- per GT family
     fams = defaultdict(list)
     for s in common:
@@ -104,10 +178,10 @@ def main() -> int:
         cells = [f"{sum(r['rows'][s]['L1']['correct'] for s in ss)} / {sum(r['rows'][s]['L2']['correct'] for s in ss)}" for r in runs]
         L.append(f"| {f} | {len(ss)} | " + " | ".join(cells) + " |")
 
-    # ---- transitions between the first two runs
-    if len(runs) >= 2:
-        A, B = runs[0]["rows"], runs[1]["rows"]
-        L += ["", f"## Transitions {labels[0]} -> {labels[1]}", "", "| level | both correct | only " + labels[0] + " | only " + labels[1] + " | both wrong |",
+    # ---- transitions against the first run
+    for lab, r in zip(labels[1:], runs[1:]):
+        A, B = runs[0]["rows"], r["rows"]
+        L += ["", f"## Transitions {labels[0]} -> {lab}", "", "| level | both correct | only " + labels[0] + " | only " + lab + " | both wrong |",
               "|---|---|---|---|---|"]
         for lv in ("L1", "L2"):
             c = defaultdict(int)
