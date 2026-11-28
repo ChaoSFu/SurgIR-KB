@@ -235,3 +235,107 @@ def text_retrieval_diagnostics(rows: list[dict], preds: dict[str, dict], gt: dic
         "retrieval_fixed_answer": {"n": c["rag_fixed"], "note": "first candidate wrong -> final L2 correct"},
         "retrieval_broke_answer": {"n": c["rag_broke"], "note": "first candidate correct -> final L2 wrong"},
     }
+
+
+def _p95(xs: list[float]):
+    if not xs:
+        return None
+    s = sorted(xs)
+    return round(s[max(0, -(-95 * len(s) // 100) - 1)], 1)
+
+
+def ad_vrag_diagnostics(rows: list[dict], preds: dict[str, dict], gt: dict[str, dict], kb_root: Path,
+                        descriptions: dict[str, dict], al: Aliases) -> dict:
+    """E4 AD-VRAG, evaluation side only: the evidence funnel with denominators at every layer
+    (mappable -> KB has a reference -> in the candidate pool -> difference card available -> feature observed -> L2 correct),
+    trigger / path / fallback counts, observation outcomes, candidate following, calls and latency."""
+    from collections import Counter
+    cmap = gt_class_to_kb_type(list(gt.values()), kb_root)
+    kb_types = set(descriptions)
+    paths, fallbacks, obs_status, f, follow = Counter(), Counter(), Counter(), Counter(), Counter()
+    acc = defaultdict(lambda: [0, 0])
+    calls, lat, agree, l3num = [], [], [0, 0], [0, 0]
+    for r in rows:
+        rec = preds.get(r["sample_id"]) or {}
+        t = rec.get("ad_vrag")
+        if not t:
+            continue
+        f["with_trace"] += 1
+        f["triggered"] += bool((t.get("trigger") or {}).get("triggered"))
+        paths[t.get("path") or "no_answer_call"] += 1
+        if t.get("fallback_reason"):
+            fallbacks[t["fallback_reason"]] += 1
+        calls.append(int(t.get("n_calls") or 1))
+        if rec.get("latency_ms") is not None:
+            lat.append(float(rec["latency_ms"]))
+        for e in t.get("observations") or []:
+            obs_status[e["status"].split(":")[0]] += 1
+        pool = [c["type_id"] for c in t.get("pool") or []]
+        gt_type, correct = cmap.get(r["class_id"]), bool(r["L2"]["correct"])
+        acc[f"path_{t.get('path') or 'no_answer_call'}"][0] += correct
+        acc[f"path_{t.get('path') or 'no_answer_call'}"][1] += 1
+        if gt_type:
+            f["mappable"] += 1
+            hit = gt_type in pool
+            acc["pool_hit" if hit else "pool_miss"][0] += correct
+            acc["pool_hit" if hit else "pool_miss"][1] += 1
+            acc["candidate1_hit" if pool[:1] == [gt_type] else "candidate1_miss"][0] += correct
+            acc["candidate1_hit" if pool[:1] == [gt_type] else "candidate1_miss"][1] += 1
+            if gt_type in kb_types:
+                f["kb_has_reference"] += 1
+                if hit:
+                    f["pool_hit"] += 1
+                    ev = [a for a in t.get("evidence_candidates") or [] if gt_type in {c["type_id"] for c in a["candidates"]}]
+                    if ev:
+                        f["card_available"] += 1
+                        obs = {e["attribute"]: e for e in t.get("observations") or []}
+                        seen = [a for a in ev if (obs.get(a["attribute"]) or {}).get("status") == "observed"]
+                        if seen:
+                            f["feature_observed"] += 1
+                            f["final_L2_correct"] += correct
+                            for a in seen:
+                                gv = next(c["values"] for c in a["candidates"] if c["type_id"] == gt_type)
+                                agree[1] += 1
+                                agree[0] += obs[a["attribute"]]["value"] in gv
+        if r["valid"]:
+            follow["valid"] += 1
+            pc = r["L2"]["pred_canonical"]
+            k = next((i for i, tid in enumerate(pool) if pc and pc in type_name_forms(descriptions.get(tid) or {}, al)), None)
+            if k is not None:
+                follow["any"] += 1
+                follow["first"] += k == 0
+                follow["wrong"] += not correct
+                follow["outside_pool_gt"] += bool(gt_type) and gt_type not in pool
+            l3num[1] += 1
+            l3num[0] += bool(numbers((r.get("prediction") or {}).get("L3")))
+        follow["name_upper_bound"] += any(name_scores_as_gt(descriptions.get(tid) or {}, r["gt"]["L2"], al) for tid in pool)
+    layers = ["mappable", "kb_has_reference", "pool_hit", "card_available", "feature_observed", "final_L2_correct"]
+    funnel, prev = {"samples": {"n": len(rows)}}, len(rows)
+    for k in layers:
+        funnel[k] = {"n": f[k], "of_previous": prev, "rate": _rate(f[k], prev)}
+        prev = f[k]
+    n_obs = sum(obs_status.values())
+    return {
+        "mapping": "GT class -> KB type via SurgIR-KB audit-only label rules (unreviewed)",
+        "samples_with_trace": f["with_trace"],
+        "evidence_funnel": funnel,
+        "trigger_rate": {"rate": _rate(f["triggered"], f["with_trace"]), "n": f["triggered"], "of": f["with_trace"]},
+        "paths": dict(paths), "fallback_reasons": dict(fallbacks),
+        "observation_outcomes": {"counts": dict(obs_status), "failure_rate": _rate(n_obs - obs_status.get("observed", 0), n_obs), "of": n_obs},
+        "observed_value_matches_gt_type": {"rate": _rate(*agree), "n": agree[0], "of": agree[1],
+                                           "note": "observed feature value is one of the GT type's documented values (GT type in the verified pair)"},
+        "L2_accuracy_given_pool_hit": {"rate": _rate(*acc["pool_hit"]), "n_correct": acc["pool_hit"][0], "of": acc["pool_hit"][1]},
+        "L2_accuracy_given_pool_miss": {"rate": _rate(*acc["pool_miss"]), "n_correct": acc["pool_miss"][0], "of": acc["pool_miss"][1]},
+        "L2_accuracy_given_candidate1_hit": {"rate": _rate(*acc["candidate1_hit"]), "n_correct": acc["candidate1_hit"][0], "of": acc["candidate1_hit"][1]},
+        "L2_accuracy_given_candidate1_miss": {"rate": _rate(*acc["candidate1_miss"]), "n_correct": acc["candidate1_miss"][0], "of": acc["candidate1_miss"][1]},
+        "L2_accuracy_by_path": {k[5:]: {"rate": _rate(*v), "n_correct": v[0], "of": v[1]} for k, v in sorted(acc.items()) if k.startswith("path_")},
+        "prediction_follows_a_candidate": {"rate": _rate(follow["any"], follow["valid"]), "n": follow["any"], "of_valid": follow["valid"],
+                                           "of_which_candidate1": follow["first"], "of_which_wrong": follow["wrong"],
+                                           "of_which_gt_type_not_in_pool": follow["outside_pool_gt"]},
+        "pool_name_would_score_correct": {"rate": _rate(follow["name_upper_bound"], len(rows)), "n": follow["name_upper_bound"], "of": len(rows),
+                                          "note": "upper bound: some candidate's KB name / alias would be scored L2-correct (aliases frozen)"},
+        "L3_with_numbers": {"n": l3num[0], "of_valid": l3num[1],
+                            "note": "numbers in the predicted L3; the tray images carry no scale, so sizes have no observable basis"},
+        "calls_per_sample": {"mean": round(sum(calls) / len(calls), 3) if calls else None, "two_calls": sum(1 for c in calls if c == 2)},
+        "latency_ms": {"mean": round(sum(lat) / len(lat), 1) if lat else None, "p95": _p95(lat)},
+    }

@@ -479,6 +479,57 @@ python scripts/compare_runs.py --runs <E1 run> <E2 run> <E3 run> --labels E1 E2 
 An E2 run makes two model calls per sample, so it takes about twice as long as E1 (≈ 11 s per sample on one GPU with the PyTorch
 fallback kernels). Offline pipeline check: `python scripts/run_experiment.py --config configs/e2_mock.yaml --smoke`.
 
+## 10c. E4: AD-VRAG (adaptive discriminative visual retrieval)
+
+E4 (`experiment.method: ad_vrag`) makes at most two VLM calls per sample. Encoders and the VLM stay frozen; the knowledge
+bases are read-only; inference reads only `questions.jsonl`, the anonymised images and official KB evidence.
+
+1. **Global recall.** The query vectors from E3 (`retrieval/fineg_kb_v1__mean/query_vectors.npz`, checked against the
+   benchmark and encoder) are compared with every FineG representative image and aggregated per KB type. The pool holds the
+   best `candidates_k` (5) distinct types, one image each. Per-view rankings, the fused ranking (`fusion: mean` = E3 ranking,
+   or `rank` = reciprocal-rank fusion) and the cosine margin are recorded. Ties are broken by type id.
+2. **Trigger.** Local verification is attempted when a configured condition fires: low fused cosine margin, top-2 in the
+   same KB family, or (off by default) top-1 disagreement between the views. `trigger.policy: always | never` are variants.
+3. **Evidence.** Pairs among the top `verify_top_n` (3) candidates are looked up in the E4 package (`knowledge/e4_kb_v1`,
+   `scripts/build_e4_kb.py`). An attribute is usable only if both candidates have values backed by official facts, the values
+   are disjoint, and no metric scale is needed. Up to `max_attributes` (2) are chosen; with none, the sample gets the global
+   answer (`fallback_reason`).
+4. **Observe call.** Only the two query images and the feature questions are shown, with the part, the observability
+   conditions and the attribute's KB-wide value vocabulary. No candidate names, reference images or candidate values are shown.
+   The answer (image, 0-1000 box, visibility, issues, value) is validated. Not visible, occluded, reflections, invalid boxes
+   and invalid values all count as missing evidence and are never re-requested.
+5. **Part retrieval** (`evidence: cards_parts`). The observed box is cropped from the query image (box recorded) and encoded
+   with the KB DINOv2 encoder (local weights only, self-check against the stored KB part vectors). For each candidate of the
+   pair, the most similar verified official close-up of a compatible part is chosen. Products that document the attribute
+   are preferred. Without this step the run is labelled **card mode**.
+6. **Answer call.** The query images and candidates are shown. Only when a feature was observed are the documented
+   differences (with product coverage and manufacturers), the model's own observation and the close-ups added. The open-ended
+   task is identical to E3; no forced choice.
+
+Controls (same pool, task and budget): `mode: global` (global references only, one call) and `mode: generic_observe`
+(equal-call control: on the samples E4 would verify, a general morphology observation, then the same pool with extra
+global images up to the part-image budget and no difference cards). `trigger.policy: always` gives the always-verify mode.
+
+```bash
+python scripts/build_e4_kb.py --kb-root .. --out knowledge/e4_kb_v1          # on the Mac (SurgIR-KB machine)
+rsync -avR knowledge/e4_kb_v1 user@server:/path/to/SurgIR-KB/SurgIR_Bench/  # + knowledge/fineg_kb_v1 and retrieval/fineg_kb_v1__mean if missing
+python scripts/run_experiment.py --config configs/e4_mock.yaml --smoke         # offline pipeline check
+python scripts/e4_candidate_stats.py --config configs/e4_ad_vrag_qwen35_9b_local.server.yaml --sample-list benchmark/splits/dev30_seed42.json
+CUDA_VISIBLE_DEVICES=0 python scripts/run_experiment.py --config configs/e4_ad_vrag_qwen35_9b_local.server.yaml --smoke
+CUDA_VISIBLE_DEVICES=0 python scripts/run_experiment.py --config configs/e4_ad_vrag_qwen35_9b_local.server.yaml --sample-list benchmark/splits/dev30_seed42.json
+```
+
+`e4_candidate_stats.py` prints, without labels, the margin distribution, view disagreement, same-family rate, the share with
+usable evidence and trigger rates per threshold. `--recall` adds the evaluation-side Recall@K of the pool. Settings are fixed
+on dev30 before any full run. Report section 12 gives the evidence funnel with denominators (mappable, KB has a reference,
+in the pool, card available, feature observed, L2 correct), paths, fallbacks, observation outcomes, candidate following,
+calls per sample and p95 latency.
+
+Package built 2026-11-28 from the current SurgIR-KB (`e4_kb_v1`, unreviewed): 485 type-vs-type cards, 97 pairs with a usable
+attribute (107 attributes; 132 size attributes excluded as needing a scale), and 665 verified part images of 74 types.
+Kelly/Crile keeps serration extent and jaw-to-shank ratio; Mayo/Metzenbaum has no usable difference and falls back.
+dev30 (inference side): median cosine margin 0.004, view top-1 disagreement 93%, usable evidence in the top-3 pairs 47%.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -489,6 +540,7 @@ fallback kernels). Offline pipeline check: `python scripts/run_experiment.py --c
 | evaluation, error analysis, reports | implemented, tested; mock end-to-end runs only |
 | E2 text RAG (describe call, text-KB retrieval, answer call, diagnostics) | implemented and tested (mock end to end on the real text KB `text_kb-1.0+17ac6e2f6202`); **VLM runs pending on the server** |
 | E3 FineG-RAG (knowledge DB, retrieval, prompt, method, diagnostics) | implemented and tested; knowledge DB and retrieval run on the real data; **VLM runs pending on the server** |
+| E4 AD-VRAG (evidence package, recall, trigger, observe, part retrieval, answer, controls, diagnostics) | implemented and tested (mock end to end on the real KBs, real DINOv2 self-check on the Mac); **VLM runs pending on the server** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

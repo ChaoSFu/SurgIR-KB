@@ -1,0 +1,81 @@
+# E4 AD-VRAG (adaptive discriminative visual retrieval) - local Qwen3.5-9B (multimodal) on a GPU server.
+# Copy to configs/e4_ad_vrag_qwen35_9b_local.server.yaml (git-ignored) and fill in the paths.
+# Needs on the server (rsync from the Mac): knowledge/fineg_kb_v1, retrieval/fineg_kb_v1__mean/query_vectors.npz,
+# knowledge/e4_kb_v1 (and, for evidence: cards_parts, DINOv2 weights + the SurgIR-KB src/ and configs/vision.yaml).
+experiment:
+  id: E4
+  method: ad_vrag
+  input_mode: dual_view
+  prompt: prompts/e4_answer_v1.yaml
+  prompt_version: ad_vrag_v1
+  seed: 42
+
+dataset:
+  root: /path/to/UFG-SIC           # folder holding eye/major/minor_tray_images_fgvc12
+  benchmark_root: benchmark        # frozen QA benchmark (questions.jsonl, ground_truth.jsonl, manifest)
+  verify_images: true              # sha256 of every selected image vs the benchmark before inference
+
+image:
+  max_side: null                   # null = original resolution (1000x1000); never upscaled
+  max_pixels: null
+
+model:
+  backend: local
+  name: Qwen3.5-9B
+  model_path: /path/to/Qwen3.5-9B  # local snapshot of Qwen/Qwen3.5-9B (weights are never downloaded by this code)
+  device: cuda
+  device_map: auto                 # requires `accelerate`; null -> model.to(device)
+  torch_dtype: bfloat16
+  local_files_only: true
+  enable_thinking: false           # chat-template switch; effective state is recorded in experiment_metadata.json
+  attn_implementation: null        # e.g. sdpa | flash_attention_2 (if installed)
+  processor_min_pixels: null       # null = processor defaults; the actual vision input size is recorded per sample
+  processor_max_pixels: null
+
+generation:
+  do_sample: false                 # deterministic greedy decoding
+  max_new_tokens: 512
+  batch_size: 1                    # >1 uses left-padded batched generation (validated path: 1)
+
+ad_vrag:                           # E4 AD-VRAG - every setting below is fixed on the dev split (dev30) before any full run
+  fineg_knowledge_root: knowledge/fineg_kb_v1                  # candidate images: the same FineG KB as E3 (read-only)
+  query_vectors: retrieval/fineg_kb_v1__mean/query_vectors.npz # validated DINOv2 query vectors (same cache as E3)
+  e4_knowledge_root: knowledge/e4_kb_v1                        # scripts/build_e4_kb.py (pair evidence, vocabularies, part images)
+  observe_prompt: prompts/e4_observe_v1.yaml
+  mode: e4                         # e4 | global (same pool, global references only, 1 call) | generic_observe (equal-call control)
+  evidence: cards                  # cards = difference cards only ("card mode") | cards_parts = + query crops and part retrieval
+  candidates_k: 5                  # distinct candidate types, one representative image each
+  fusion: mean                     # mean (= E3 ranking) | rank (reciprocal-rank fusion of the per-view type rankings)
+  rrf_k: 60
+  trigger:
+    policy: adaptive               # adaptive | always (always attempt local verification) | never
+    view_disagreement: false       # top-1 type of top view != side view; fires on 93% of dev30 (uninformative), so off by default
+    cosine_margin_below: 0.005     # fused cosine top-1 minus top-2 (dev30 median 0.004; heuristic signal; null disables)
+    same_family_top2: true         # top-1 and top-2 candidates in the same KB family
+  verify_top_n: 3                  # pairs among the top 3 candidates are checked for usable attributes
+  max_attributes: 2
+  max_part_images: 4               # cards_parts: official close-ups shown (2 attributes x 2 candidates)
+  bbox_scale: 1000                 # observation bboxes are relative 0-1000 (Qwen3-VL grounding convention)
+  min_bbox_area: 0.0005            # fraction of the image; smaller boxes count as missing evidence
+  crop_padding: 0.1
+  min_crop_side: 16
+  order_by_evidence: false         # true: candidates consistent with the observation are listed first (variant)
+  reference_max_side: 512
+  save_crops: false                # true: query crops are written to <run dir>/e4_crops (results only, git-ignored)
+  part_encoder:                    # only for evidence: cards_parts
+    backend: kb_dinov2
+    model_path: null               # local DINOv2 snapshot (pinned revision); null = Hugging Face cache, local_files_only
+    device: auto                   # auto | cuda | cpu
+
+knowledge_base_root: ..            # SurgIR-KB repository root (encoder preprocessing, evaluation-side diagnostics)
+
+output:
+  root: results
+
+run:
+  abort_after_consecutive_errors: 10
+  progress_every: 1
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true

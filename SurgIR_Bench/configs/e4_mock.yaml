@@ -1,0 +1,95 @@
+# Offline pipeline test of E4 (no GPU, no API). Outputs are configured strings, NOT model predictions;
+# reports of mock runs are marked as such. The observation responses exercise the evidence / not-visible /
+# invalid-box / unparseable branches; the part encoder is the mock thumbnail encoder.
+experiment:
+  id: E4
+  method: ad_vrag
+  input_mode: dual_view
+  prompt: prompts/e4_answer_v1.yaml
+  prompt_version: ad_vrag_v1
+  seed: 42
+
+dataset:
+  root: FGVC12_CVPR2025_Datasets
+  benchmark_root: benchmark
+  verify_images: true
+
+image:
+  max_side: null
+  max_pixels: null
+
+model:
+  backend: mock
+  name: mock-ad-vrag
+  mode: hash_cycle
+  prompt_rules:                    # first matching rule answers (mock only); observation answers per asked feature
+    - contains: "Feature 1: extent of the serrations along the jaws"
+      responses:
+        - '{"observations": [{"feature": 1, "image": 2, "bbox": [520, 380, 760, 560], "visible": true, "issues": [], "value": "half_of_jaw"}, {"feature": 2, "image": 2, "bbox": [300, 300, 800, 600], "visible": true, "issues": [], "value": "1/3"}]}'
+        - '{"observations": [{"feature": 1, "image": 2, "bbox": [520, 380, 760, 560], "visible": true, "issues": [], "value": "full_jaw"}, {"feature": 2, "image": 1, "bbox": [900, 900, 100, 100], "visible": true, "issues": [], "value": "1/2"}]}'
+    - contains: "Feature 1: curvature of the working end"
+      responses:
+        - '{"observations": [{"feature": 1, "image": 1, "bbox": [400, 300, 700, 650], "visible": true, "issues": [], "value": "curved"}]}'
+    - contains: "Feature 1: gripping surface of the jaws"
+      responses:
+        - '{"observations": [{"feature": 1, "image": 2, "bbox": [450, 400, 650, 600], "visible": true, "issues": ["reflection"], "value": "serrated"}]}'
+    - contains: "Inspect the instrument for the features listed below"
+      responses:
+        - '{"observations": [{"feature": 1, "image": 1, "bbox": [200, 200, 500, 500], "visible": false, "issues": [], "value": "cannot_determine"}]}'
+        - '{"observations": [{"feature": 1, "image": 3, "bbox": [300, 300, 600, 600], "visible": true, "issues": [], "value": "straight"}]}'
+        - 'not a json observation'
+    - contains: "Describe the visible features of the instrument"
+      responses:
+        - '{"overall_shape": "ring handles, long shanks", "handle": "two finger rings", "joint_or_lock": "box joint with ratchet", "working_end": "serrated jaws", "tip": "blunt", "curvature": "curved"}'
+  responses:
+    - '{"L1": "Clamps", "L2": "Kelly Clamp", "L3": "Curved"}'
+    - '{"L1": "Scissors", "L2": "Metzenbaum Scissors", "L3": "Curved, 7 inch"}'
+    - 'The instrument is {"L1": "Forceps", "L2": "Adson Tissue Forceps", "L3": "1x2 teeth"} as seen.'
+    - '{"L1": "Unknown", "L2": "Unknown", "L3": "Unknown"}'
+
+generation:
+  max_new_tokens: 64
+  batch_size: 1
+
+ad_vrag:                           # E4 AD-VRAG - every setting below is fixed on the dev split (dev30) before any full run
+  fineg_knowledge_root: knowledge/fineg_kb_v1                  # candidate images: the same FineG KB as E3 (read-only)
+  query_vectors: retrieval/fineg_kb_v1__mean/query_vectors.npz # validated DINOv2 query vectors (same cache as E3)
+  e4_knowledge_root: knowledge/e4_kb_v1                        # scripts/build_e4_kb.py (pair evidence, vocabularies, part images)
+  observe_prompt: prompts/e4_observe_v1.yaml
+  mode: e4                         # e4 | global (same pool, global references only, 1 call) | generic_observe (equal-call control)
+  evidence: cards                  # cards = difference cards only ("card mode") | cards_parts = + query crops and part retrieval
+  candidates_k: 5                  # distinct candidate types, one representative image each
+  fusion: mean                     # mean (= E3 ranking) | rank (reciprocal-rank fusion of the per-view type rankings)
+  rrf_k: 60
+  trigger:
+    policy: adaptive               # adaptive | always (always attempt local verification) | never
+    view_disagreement: false       # top-1 type of top view != side view; fires on 93% of dev30 (uninformative), so off by default
+    cosine_margin_below: 0.005     # fused cosine top-1 minus top-2 (dev30 median 0.004; heuristic signal; null disables)
+    same_family_top2: true         # top-1 and top-2 candidates in the same KB family
+  verify_top_n: 3                  # pairs among the top 3 candidates are checked for usable attributes
+  max_attributes: 2
+  max_part_images: 4               # cards_parts: official close-ups shown (2 attributes x 2 candidates)
+  bbox_scale: 1000                 # observation bboxes are relative 0-1000 (Qwen3-VL grounding convention)
+  min_bbox_area: 0.0005            # fraction of the image; smaller boxes count as missing evidence
+  crop_padding: 0.1
+  min_crop_side: 16
+  order_by_evidence: false         # true: candidates consistent with the observation are listed first (variant)
+  reference_max_side: 512
+  save_crops: false                # true: query crops are written to <run dir>/e4_crops (results only, git-ignored)
+  part_encoder:                    # only for evidence: cards_parts
+    backend: mock                  # offline tests only (real runs: kb_dinov2)
+    model_path: null               # local DINOv2 snapshot (pinned revision); null = Hugging Face cache, local_files_only
+    device: auto                   # auto | cuda | cpu
+
+knowledge_base_root: ..            # SurgIR-KB repository root (encoder preprocessing, evaluation-side diagnostics)
+
+output:
+  root: results
+
+run:
+  abort_after_consecutive_errors: 10
+  progress_every: 1
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true

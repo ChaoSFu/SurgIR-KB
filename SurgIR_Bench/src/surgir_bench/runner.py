@@ -46,7 +46,7 @@ DEFAULTS = {
     "evaluation": {"aliases": "configs/answer_aliases.json", "run_after_inference": True},
     "knowledge_base_root": "..",
 }
-METHODS = {"zero_shot": "vlm_zero_shot", "fineg_rag": "fineg_rag", "text_rag": "text_rag"}
+METHODS = {"zero_shot": "vlm_zero_shot", "fineg_rag": "fineg_rag", "text_rag": "text_rag", "ad_vrag": "ad_vrag"}
 # generation keys that cannot change model outputs (excluded from the resume fingerprint)
 _NON_OUTPUT_KEYS = {"timeout", "max_retries", "concurrency"}
 
@@ -190,6 +190,7 @@ class Runner:
         self.model_dir = (resolve_path(self.cfg["output"]["root"]) / exp["id"] / self.client.backend / safe_name(self.client.name))
         self.run_dir = self._resolve_run_dir()
         self.method.run_id = self.run_dir.name
+        self.method.run_dir = self.run_dir
 
     def _make_method(self):
         exp = self.cfg["experiment"]
@@ -200,6 +201,8 @@ class Runner:
             return ZeroShotMethod(self.client, self.prompt_text, **common)
         if exp["method"] == "text_rag":
             return self._make_text_rag(common)
+        if exp["method"] == "ad_vrag":
+            return self._make_ad_vrag(common)
         from .methods.fineg_rag import FineGRAGMethod
         from .retrieval.visual import load_fineg_kb, load_retrieval
         fc = self.cfg.get("fineg") or {}
@@ -216,6 +219,44 @@ class Runner:
                            "paths": {"knowledge_root": str(resolve_path(fc["knowledge_root"])), "retrieval_root": str(resolve_path(fc["retrieval_root"]))}}
         params = {k: v for k, v in fc.items() if k not in ("knowledge_root", "retrieval_root")}
         return FineGRAGMethod(self.client, self.prompt_path, fineg_cfg=params, kb=kb, retrieval_manifest=rm, retrieval=rr, **common)
+
+    def _make_ad_vrag(self, common: dict):
+        """E4: FineG KB (candidate images) + validated query vectors + E4 evidence package; all read-only."""
+        from .knowledge.e4_kb import load_e4_kb
+        from .methods.ad_vrag import ADVRAGMethod
+        from .retrieval.candidates import load_query_vectors
+        from .retrieval.part_encoder import make_part_encoder
+        from .retrieval.visual import load_fineg_kb
+        ac = dict(self.cfg.get("ad_vrag") or {})
+        for k in ("fineg_knowledge_root", "query_vectors", "e4_knowledge_root"):
+            if not ac.get(k):
+                raise ValueError(f"method ad_vrag needs ad_vrag.{k} in the config")
+        fkb = load_fineg_kb(resolve_path(ac["fineg_knowledge_root"]))
+        qv, qidx, qinfo = load_query_vectors(resolve_path(ac["query_vectors"]), fkb.manifest, self.manifest["files"]["questions.jsonl"]["sha256"])
+        missing = [q["sample_id"] for q in self.samples if q["sample_id"] not in qidx]
+        if missing:
+            raise SystemExit(f"{len(missing)} selected samples have no query vectors (e.g. {missing[:3]})")
+        e4 = load_e4_kb(resolve_path(ac["e4_knowledge_root"]))
+        for k in ("model_id", "revision", "image_size", "preprocess_version", "feature"):
+            if e4.manifest["encoder"].get(k) != fkb.manifest["encoder"].get(k):
+                raise RuntimeError(f"E4 package and FineG knowledge database use different encoders ({k})")
+        opath = resolve_path(ac.get("observe_prompt", "prompts/e4_observe_v1.yaml"))
+        mode, evidence = ac.get("mode", "e4"), ac.get("evidence", "cards")
+        enc, enc_info = None, None
+        if mode == "e4" and evidence == "cards_parts":
+            enc = make_part_encoder(ac.get("part_encoder") or {}, resolve_path(self.cfg.get("knowledge_base_root", "..")),
+                                    e4.manifest["encoder"], self.client.backend)
+            enc_info = enc.identity()
+        self.ad_vrag_info = {
+            "fineg_kb": {k: fkb.manifest.get(k) for k in ("fineg_kb_id", "builder_version", "encoder", "content_hash")},
+            "query_vectors": qinfo, "e4_kb": {k: e4.manifest.get(k) for k in ("e4_kb_id", "builder_version", "counts", "content_hash", "review_status")},
+            "observe_prompt": {"path": rel_to_bench(opath), "sha256": sha256_file(opath)}, "part_encoder": enc_info,
+            "mode_label": "cards_parts (local crops + part retrieval)" if enc else ("card mode (no local crops / part retrieval)" if mode == "e4" else mode),
+            "paths": {"fineg_knowledge_root": str(resolve_path(ac["fineg_knowledge_root"])), "e4_knowledge_root": str(resolve_path(ac["e4_knowledge_root"])),
+                      "query_vectors": str(resolve_path(ac["query_vectors"]))}}
+        params = {k: v for k, v in ac.items() if k not in ("fineg_knowledge_root", "query_vectors", "e4_knowledge_root", "observe_prompt", "part_encoder")}
+        return ADVRAGMethod(self.client, self.prompt_path, ad_cfg=params, fineg_kb=fkb, query_vectors=qv, qv_index=qidx, qv_info=qinfo, e4kb=e4,
+                            observe_path=opath, observe_sha256=sha256_file(opath), part_encoder=enc, encoder_info=enc_info, **common)
 
     def _make_text_rag(self, common: dict):
         """E2: load the released SurgIR-KB Text Knowledge Base (read-only) and its BM25 / dense retriever."""
@@ -338,7 +379,7 @@ class Runner:
             "status": status, "first_started_at": first_started, "sessions": sessions, "run_id": self.run_dir.name, "experiment_id": self.cfg["experiment"]["id"],
             "method": self.method.method_id, "input_mode": self.cfg["experiment"]["input_mode"],
             "method_params": self.method.fingerprint_params() or None, "fineg": getattr(self, "fineg_info", None),
-            "text_kb": getattr(self, "text_kb_info", None),
+            "text_kb": getattr(self, "text_kb_info", None), "ad_vrag": getattr(self, "ad_vrag_info", None),
             "started_at": started, "ended_at": ended, "git": git_info(),
             "benchmark": {"benchmark_id": mf["benchmark_id"], "benchmark_version": mf["benchmark_version"],
                           "content_hash": mf["content_hash"], "questions_sha256": mf["files"]["questions.jsonl"]["sha256"],
@@ -365,7 +406,10 @@ class Runner:
             return
         est = self._estimate_cost(pending)
         n_img = 2 + (int((self.cfg.get("fineg") or {}).get("top_m", 1)) if self.method.method_id == "fineg_rag" else 0)
-        calls = 2 if self.method.method_id == "text_rag" else 1
+        if self.method.method_id == "ad_vrag":                 # upper bound per call: answer call (2 + K + part images)
+            ac = self.cfg.get("ad_vrag") or {}
+            n_img = 2 + int(ac.get("candidates_k", 5)) + int(ac.get("max_part_images", 4))
+        calls = 2 if self.method.method_id in ("text_rag", "ad_vrag") else 1     # ad_vrag: upper bound (observe + answer)
         raise SystemExit(f"API run of {pending} samples ({calls * pending} calls, ~{calls * n_img * pending} images) exceeds run.api_confirm_threshold="
                          f"{self.cfg['run']['api_confirm_threshold']}. Estimated cost: {est}. Re-run with --yes after authorising the spend.")
 

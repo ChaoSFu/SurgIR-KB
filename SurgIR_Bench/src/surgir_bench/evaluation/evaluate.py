@@ -76,6 +76,13 @@ def evaluate_run(run_dir: Path, benchmark_root: Path, aliases_path: Path) -> dic
         cfg = read_json(run_dir / "experiment_config.json")
         metrics["retrieval_diagnostics"] = text_retrieval_diagnostics(rows, preds, gt, Path(cfg["resolved_paths"]["knowledge_base_root"]), al)
         write_json(run_dir / "metrics.json", metrics)
+    if meta.get("method") == "ad_vrag" and meta.get("ad_vrag"):
+        from ..common import read_jsonl as _rj
+        from .retrieval_diagnostics import ad_vrag_diagnostics
+        cfg = read_json(run_dir / "experiment_config.json")
+        descs = {d["type_id"]: d for d in _rj(Path(meta["ad_vrag"]["paths"]["fineg_knowledge_root"]) / "descriptions.jsonl")}
+        metrics["retrieval_diagnostics"] = ad_vrag_diagnostics(rows, preds, gt, Path(cfg["resolved_paths"]["knowledge_base_root"]), descs, al)
+        write_json(run_dir / "metrics.json", metrics)
     if meta.get("method") == "fineg_rag" and meta.get("fineg"):
         from ..common import read_jsonl as _rj
         from .retrieval_diagnostics import retrieval_diagnostics

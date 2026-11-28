@@ -210,8 +210,13 @@ def write_report(run_dir: Path, meta: dict, metrics: dict, by_tray, by_family, b
         L += ["* MOCK run: all of the above describes the pipeline, not a model."]
     rd = metrics.get("retrieval_diagnostics")
     if rd:
-        fi, ti = meta.get("fineg") or {}, meta.get("text_kb") or {}
-        if ti:
+        fi, ti, ai = meta.get("fineg") or {}, meta.get("text_kb") or {}, meta.get("ad_vrag") or {}
+        if ai:
+            head = ["## 12. E4 AD-VRAG diagnostics (evaluation only)", "",
+                    f"Mode `{ai.get('mode_label')}`; FineG KB `{(ai.get('fineg_kb') or {}).get('fineg_kb_id')}`, evidence package "
+                    f"`{(ai.get('e4_kb') or {}).get('e4_kb_id')}` ({(ai.get('e4_kb') or {}).get('review_status')}), observe prompt "
+                    f"{(ai.get('observe_prompt') or {}).get('path')}, method params {json.dumps(meta.get('method_params'))}."]
+        elif ti:
             head = [f"## 12. Text RAG retrieval diagnostics (evaluation only)", "",
                     f"Text knowledge base `{ti.get('knowledge_version')}` ({json.dumps(ti.get('cards'))}; facts {json.dumps(ti.get('facts'))}), "
                     f"describe prompt {(ti.get('describe_prompt') or {}).get('path')}, method params {json.dumps(meta.get('method_params'))}."]
@@ -225,7 +230,11 @@ def write_report(run_dir: Path, meta: dict, metrics: dict, by_tray, by_family, b
                   "type_hit_top5_ranking", "kb_family_hit_group1", "kb_group_hit_group1", "copied_family_would_score_L1",
                   "L2_accuracy_given_group1_hit", "L2_accuracy_given_group1_miss", "prediction_follows_group1_type",
                   "group1_name_would_score_correct", "L3_numbers_found_in_reference", "own_first_candidate_L2_correct",
-                  "retrieval_fixed_answer", "retrieval_broke_answer", "type_hit_group1_by_tray"):
+                  "retrieval_fixed_answer", "retrieval_broke_answer", "type_hit_group1_by_tray",
+                  "evidence_funnel", "trigger_rate", "paths", "fallback_reasons", "observation_outcomes", "observed_value_matches_gt_type",
+                  "L2_accuracy_given_pool_hit", "L2_accuracy_given_pool_miss", "L2_accuracy_given_candidate1_hit",
+                  "L2_accuracy_given_candidate1_miss", "L2_accuracy_by_path", "prediction_follows_a_candidate",
+                  "pool_name_would_score_correct", "L3_with_numbers", "calls_per_sample", "latency_ms"):
             if k in rd:
                 L.append(f"| {k} | {json.dumps(rd[k])} |")
     (run_dir / "report.md").write_text("\n".join(L) + "\n", encoding="utf-8")

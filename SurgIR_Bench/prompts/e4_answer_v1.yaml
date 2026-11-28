@@ -1,0 +1,56 @@
+# E4 AD-VRAG answer prompt (final call), version e4_answer_v1. Text segments and images are interleaved in the order
+# below: query top + side view, the candidate types (one official catalogue image each), and - only when local
+# verification found observable evidence - the documented differences, the model's own earlier observation and
+# (evidence cards_parts) official close-ups of the same part. Then the open-ended task, identical to
+# prompts/fineg_rag_v1.yaml (E1 task with "images" -> "query images"), so E1-E4 share one output format and evaluation.
+version: ad_vrag_v1
+intro: "You are a surgical instrument recognition assistant."
+query_intro: "Query images: the following two images show the same surgical instrument from different viewpoints."
+query_image_labels:
+  - "Query Image 1: Top view."
+  - "Query Image 2: Side view."
+candidates_intro: "Candidate instrument types retrieved from official manufacturer catalogues by visual similarity. They may or may not include the query instrument:"
+candidate_label: "Candidate {i}: {name} (family: {family}). Catalogue image:"
+extra_reference_label: "Candidate {i} ({name}), another catalogue image:"
+evidence_intro: "Documented differences between candidates (official catalogue facts, not reviewed; manufacturer and product coverage in brackets):"
+evidence_line: "- {feature}: {values}."
+evidence_value: "Candidate {i} ({name}): {value} [{n_doc} of {n_products} catalogue products; {manufacturers}]"
+observation_intro: "Your inspection of the query images, made before the candidates were shown:"
+observation_line: "- {feature}: {value} (seen in Query Image {image})."
+generic_observation_intro: "Your description of the query images, made before the candidates were shown:"
+parts_intro: "Official close-ups of the {part} for the feature \"{feature}\":"
+part_label: "Candidate {i} ({name}):"
+instruction: |-
+  Compare the query instrument with the candidates. Use a candidate only if its images and documented features are consistent with the query images.
+  If no candidate matches, give your own answer or "Unknown".
+  For L3, state only features that are visible in the query images; state sizes only if a scale is visible.
+  Answer directly: do not describe the images, compare the candidates or explain your reasoning.
+task: |-
+  What surgical instrument is shown in the query images?
+
+  Identify the instrument at three hierarchical levels:
+
+  L1 (Instrument Family):
+  The general family of the surgical instrument.
+
+  L2 (Instrument Type):
+  The specific instrument name or type.
+
+  L3 (Instrument Variant):
+  The specific shape, structural characteristics, size, or other distinguishing specifications.
+
+  Use standard English surgical instrument terminology.
+
+  Identify the instrument as precisely as the available visual evidence permits.
+
+  Do not invent instrument specifications.
+
+  If a level cannot be determined reliably, return "Unknown" for that level.
+
+  Return only a valid JSON object:
+
+  {
+    "L1": "...",
+    "L2": "...",
+    "L3": "..."
+  }

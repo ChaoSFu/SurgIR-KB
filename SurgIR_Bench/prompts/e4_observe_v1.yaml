@@ -1,0 +1,70 @@
+# E4 AD-VRAG observation prompt (first call, only for samples that trigger local verification), version e4_observe_v1.
+# The model sees ONLY the two query images (Image 1 top view, Image 2 side view) followed by this text: no candidate
+# names, no reference images and no candidate-specific values. Possible values are the attribute's vocabulary over the
+# whole SurgIR-KB (configs-independent, knowledge/e4_kb_v1/attribute_vocab.json), not the values of the candidates.
+# Coordinates: relative 0-1000 per image (Qwen3-VL grounding convention; ad_vrag.bbox_scale).
+version: e4_observe_v1
+intro: |-
+  You are a surgical instrument recognition assistant.
+
+  The two images show the same surgical instrument from different viewpoints.
+
+  Image 1: Top view.
+  Image 2: Side view.
+targeted: |-
+  Inspect the instrument for the features listed below. Report only what you see in the two images, not what you expect.
+
+  For each feature give:
+  - "image": 1 or 2, the image in which the feature is seen best;
+  - "bbox": [x_min, y_min, x_max, y_max] of the instrument part that carries the feature in that image, as integers in relative coordinates from 0 to 1000;
+  - "visible": true if the part is visible well enough to judge the feature, otherwise false;
+  - "issues": a list with any of "occluded", "reflection", "out_of_frame", "too_small", "blurred" that prevent a reliable judgement, otherwise [];
+  - "value": one of the listed values, or "cannot_determine".
+feature_line: "Feature {i}: {label} ({part}). Possible values: {values}. It can be judged only if: {conditions}."
+generic_condition: "the {part} is clearly visible"
+targeted_output: |-
+  Return only a valid JSON object:
+
+  {
+    "observations": [
+      {"feature": 1, "image": 1, "bbox": [0, 0, 0, 0], "visible": true, "issues": [], "value": "..."}
+    ]
+  }
+# equal-call control (mode generic_observe): a general morphology observation with the same two images
+generic: |-
+  Describe the visible features of the instrument: overall shape, handle, joint or lock, working end, tip and curvature.
+
+  Describe only what is visible in the images. Do not name the instrument. Use "Unknown" for a feature that is not visible.
+
+  Return only a valid JSON object:
+
+  {
+    "overall_shape": "...",
+    "handle": "...",
+    "joint_or_lock": "...",
+    "working_end": "...",
+    "tip": "...",
+    "curvature": "..."
+  }
+# attribute -> label and optional value glosses (values themselves come from the E4 package vocabulary)
+attributes:
+  curvature: {label: "curvature of the working end"}
+  jaw_surface:
+    label: "gripping surface of the jaws"
+    values: {atraumatic: "atraumatic (DeBakey-type) jaw profile", fine_teeth: "fine teeth", serrated: "serrated", smooth: "smooth"}
+  jaw_to_shank_length_ratio: {label: "length of the jaws relative to the shanks"}
+  locking_mechanism:
+    label: "locking mechanism between the handles"
+    values: {ratchet: "ratchet with several steps", locking_catch: "single locking catch"}
+  prong_pattern: {label: "prong pattern (prongs on the two arms, e.g. 2x3)"}
+  serration_extent:
+    label: "extent of the serrations along the jaws"
+    values: {full_jaw: "serrated along the full jaw length", half_of_jaw: "serrated along only about half of the jaw length"}
+  serration_pattern: {label: "direction of the jaw serrations"}
+  teeth_pattern: {label: "teeth at the tips (teeth on the two jaws, e.g. 1x2)"}
+  tip_profile:
+    label: "profile of the two blade tips"
+    values: {"sharp/sharp": "both tips sharp", "sharp/blunt": "one tip sharp, one blunt", "blunt/blunt": "both tips blunt"}
+  working_end_type:
+    label: "type of working end"
+    values: {blade: "a solid blade", prong: "prongs / rake teeth", "blade / prong": "blade and prongs"}
