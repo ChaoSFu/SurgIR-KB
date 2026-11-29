@@ -136,3 +136,29 @@ def test_compare_runs_bootstrap_and_strict(built, tmp_path):
     p = _compare("--runs", d1, d2, "--bootstrap", 100)
     assert p.returncode == 0 and "| ordered sample list | unknown |" in p.stdout
     assert json.loads(json.dumps(meta))                                  # metadata still valid JSON
+
+
+def test_compare_runs_restricted_to_a_split(built, tmp_path):
+    from surgir_bench.evaluation.evaluate import evaluate_run
+    from surgir_bench.runner import Runner
+    full_a = _evaluated_run(built, tmp_path / "res")
+    full_b = _evaluated_run(built, tmp_path / "res", responses=['{"L1": "Clamps", "L2": "Kelly Clamp", "L3": "Unknown"}'])
+    ids = sorted(json.loads(line)["sample_id"] for line in open(full_a / "evaluated_results.jsonl"))
+    split = tmp_path / "split.json"
+    write_json(split, {"name": "test_x", "sample_ids": ids[1::2]})
+    cfg = mock_cfg(built, tmp_path / "res", responses=['{"L1": "Scissors", "L2": "Mayo Scissors", "L3": "Unknown"}'])
+    r = Runner(cfg, make_args(no_eval=True, sample_list=str(split)))
+    r.prepare()
+    on_split = r.run()
+    evaluate_run(on_split, built.benchmark, Path(cfg["evaluation"]["aliases"]))
+    md = tmp_path / "cmp.md"
+    p = _compare("--runs", full_a, full_b, on_split, "--sample-list", split, "--strict", "--bootstrap", 200, "--out", md)
+    assert p.returncode == 0, p.stderr
+    t = md.read_text()
+    assert f"# Run comparison ({len(ids[1::2])} common samples)" in t and "split: `" in t and "lacks" not in t
+    # a run that does not cover the whole split is refused in strict mode
+    write_json(split, {"name": "test_y", "sample_ids": ids})
+    p = _compare("--runs", full_a, on_split, "--sample-list", split, "--strict", "--out", tmp_path / "no.md")
+    assert p.returncode == 2 and "ordered sample list (on the split) (differs)" in p.stderr
+    p = _compare("--runs", full_a, on_split, "--sample-list", split, "--bootstrap", 0)
+    assert p.returncode == 0 and "lacks" in p.stdout

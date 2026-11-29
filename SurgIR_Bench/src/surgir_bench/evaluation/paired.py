@@ -113,8 +113,10 @@ def show(v) -> str:
     return str(v)
 
 
-def comparability(runs: list[dict], labels: list[str]) -> list[dict]:
-    """-> one entry per check: {check, status: same | differs | unknown | not_recorded, required, values: {label: shown}}."""
+def comparability(runs: list[dict], labels: list[str], restrict: list[str] | None = None) -> list[dict]:
+    """-> one entry per check: {check, status: same | differs | unknown | not_recorded, required, values: {label: shown}}.
+    With `restrict` (a split's sample ids), the ordered sample list is compared on that split only, and every run must
+    contain the whole split (e.g. full-benchmark runs and runs made on the split itself are comparable)."""
     out = []
     for name, source, path, required in CHECKS:
         vals = [_value(r, source, path) for r in runs]
@@ -127,16 +129,21 @@ def comparability(runs: list[dict], labels: list[str]) -> list[dict]:
             status = "same" if all(stable_hash(v) == stable_hash(known[0]) for v in known) else "differs"
         out.append({"check": name, "status": status, "required": required, "values": {lab: show(v) for lab, v in zip(labels, vals)}})
     ids = [r["meta"].get("sample_ids") for r in runs]
+    if restrict is not None:
+        want = set(restrict)
+        ids = [None if x is None else [s for s in x if s in want] for x in ids]
     if any(x is None for x in ids):
         status = "unknown"
-    elif all(x == ids[0] for x in ids):
+    elif all(x == ids[0] for x in ids) and (restrict is None or len(ids[0]) == len(set(restrict))):
         status = "same"
     else:
         status = "differs"
-    vals = {lab: ("unknown" if x is None else f"{len(x)} samples, sha {stable_hash(x)[:12]}"
+    of = "" if restrict is None else f" of {len(set(restrict))} split samples"
+    vals = {lab: ("unknown" if x is None else f"{len(x)}{of or ' samples'}, sha {stable_hash(x)[:12]}"
                   + ("" if x is None or ids[0] is None or x == ids[0] or sorted(x) != sorted(ids[0]) else " (same set, other order)"))
             for lab, x in zip(labels, ids)}
-    out.append({"check": "ordered sample list", "status": status, "required": True, "values": vals})
+    out.append({"check": "ordered sample list" + ("" if restrict is None else " (on the split)"), "status": status, "required": True,
+                "values": vals})
     return out
 
 

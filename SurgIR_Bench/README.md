@@ -78,6 +78,33 @@ The smoke sample is `ufg_minor_f7591737_09` (minor, SCISSORS METZ CURVED 7, pair
   analysis on 968 unique samples. Apart from these copies, there are no near-duplicates across folders (4,096-bit dHash).
 * A recorded development subset of 30 samples is stored as `benchmark/splits/dev30_seed42.json`. It has 10 samples per tray, 10 families and no duplicates.
 
+**Retrieval splits v2** (`scripts/make_splits.py`, benchmark side; reads the ground truth, inference only gets the sample list).
+The retrieval experiments are evaluated only on samples that retrieval can answer at all:
+
+* the tray is major or minor (the eye tray is outside the catalogue scope of the KB: Aesculap, KLS Martin, Sklar general surgery);
+* the GT class maps to a SurgIR-KB type (audit label rules), that type has FineG reference images, and its KB name or an alias
+  is scored L2-correct for the GT with the frozen aliases.
+
+This keeps 640 samples in 47 classes (major 320, minor 320). They are split inside every class by image pair, so the two copies
+of a duplicate pair always stay on the same side: 2 image pairs per class go to dev, the rest to test. The 17 eligible dev30
+samples (already inspected) and their duplicate copies are forced into dev.
+
+| file | samples | image pairs | classes |
+|---|---|---|---|
+| `benchmark/splits/dev_v2_seed42.json` | 124 | 94 | 47 |
+| `benchmark/splits/test_v2_seed42.json` | 516 | 394 | 47 |
+
+The manifest (`splits_v2_seed42_manifest.json`) records the criteria, input hashes and every class with its KB type and its
+dev/test counts; `splits_v2_seed42.md` lists the kept classes (GT -> KB mapping to review) and the dropped ones with the
+reason. Written splits are frozen (`--overwrite` or another `--name` to change them). Full-benchmark runs need no re-run:
+`compare_runs.py --sample-list` restricts them to a split.
+
+```bash
+python scripts/make_splits.py --dry-run          # counts only
+python scripts/make_splits.py                    # writes benchmark/splits/{dev,test}_v2_seed42.json + manifest + report
+rsync -avR benchmark/splits user@server:/path/to/SurgIR-KB/SurgIR_Bench/
+```
+
 If `benchmark/benchmark_manifest.json` already exists, the same command **only verifies**: it rescans the images,
 recomputes and compares the hashes, and writes the result to `reports/benchmark_verification.json`. Exit code 2 means a mismatch; do not run formal
 experiments in that case. It overwrites only with `--overwrite --version X`.
@@ -480,10 +507,14 @@ first run given:
     [+0.022, +0.061] by duplicate group and [−0.011, +0.101] by class. (Those two runs also differ in their library versions, so
     `--strict` refuses them.)
   * `sample`: single samples.
+* **`--sample-list`** restricts every run to a split (e.g. `benchmark/splits/test_v2_seed42.json`). Every run must contain
+  the whole split (in strict mode the ordered sample list is compared on the split), so full-benchmark runs and runs made on the
+  split itself can be compared. Run-level retrieval diagnostics are left out, because they were computed on each run's own samples.
 
 ```bash
 python scripts/compare_runs.py --runs <E1 run> <E3 run> <E4 run> --labels E1 E3 E4 --strict --out reports/compare_dev30.md
 python scripts/compare_runs.py --runs <E1 run> <E4 run> --strict --cluster class        # conservative CI
+python scripts/compare_runs.py --runs <E1 full> <E3 full> <E4 test run> --labels E1 E3 E4 --sample-list benchmark/splits/test_v2_seed42.json --strict
 ```
 
 Candidate synonyms observed on the dev split are kept, unapplied, in `configs/alias_review_candidates.yaml`

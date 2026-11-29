@@ -5,6 +5,10 @@
   python scripts/compare_runs.py --runs <run_a> <run_b> <run_c> --labels E1 E3 E3-top3 --samples --out reports/compare_dev30.md
 
   python scripts/compare_runs.py --runs <E1 run> <E4 run> --strict          # refuse unless the runs share every condition
+  python scripts/compare_runs.py --runs <E1 full> <E3 full> <E4 test run> --sample-list benchmark/splits/test_v2_seed42.json --strict
+
+--sample-list restricts every run to a split (e.g. full-benchmark runs scored on test_v2 only); every run must contain the
+whole split, and run-level retrieval diagnostics (computed on each run's own samples) are left out.
 
 Reads only evaluated outputs (evaluated_results.jsonl, predictions.jsonl, metrics.json) of finished runs.
 Prints / writes: comparability checks, overall metrics (strict and Clamps+Forceps-merged L1), paired differences of each run
@@ -69,6 +73,7 @@ def main() -> int:
     ap.add_argument("--strict", action="store_true", help="refuse unless the runs share every recorded condition (see above)")
     ap.add_argument("--bootstrap", type=int, default=10000, help="bootstrap resamples for the paired CIs (0 = off; default 10000)")
     ap.add_argument("--seed", type=int, default=0, help="bootstrap seed (default 0)")
+    ap.add_argument("--sample-list", help="restrict the comparison to a split (JSON with sample_ids, e.g. benchmark/splits/test_v2_seed42.json)")
     ap.add_argument("--cluster", choices=CLUSTER_UNITS, default="duplicate_group",
                     help="resampling unit: duplicate_group (default; identical image pairs together), class (conservative), sample")
     a = ap.parse_args()
@@ -85,7 +90,12 @@ def main() -> int:
         if seen[lab] > 1:
             labels[i] = f"{lab}-{seen[lab]}"
     labels = labels[:len(runs)]
-    checks = comparability(runs, labels)
+    split, split_file = None, None
+    if a.sample_list:
+        split_file = resolve_path(a.sample_list)
+        sl = read_json(split_file)
+        split = list(sl["sample_ids"] if isinstance(sl, dict) else sl)
+    checks = comparability(runs, labels, restrict=split)
     fails = strict_failures(checks)
     if a.strict and fails:
         print("STRICT: the runs are not comparable - " + ", ".join(labels), file=sys.stderr)
@@ -93,8 +103,14 @@ def main() -> int:
             print(f"  - {c['check']} ({c['status']}): " + "; ".join(f"{k}: {v}" for k, v in c["values"].items()), file=sys.stderr)
         print("Re-run in one environment with the same settings, or compare without --strict (diagnostic only).", file=sys.stderr)
         return 2
-    common = sorted(set.intersection(*(set(r["rows"]) for r in runs)))
+    common = set.intersection(*(set(r["rows"]) for r in runs))
+    if split is not None:
+        common &= set(split)
+    common = sorted(common)
     L = [f"# Run comparison ({len(common)} common samples)", ""]
+    if split is not None:
+        L.append(f"* split: `{rel_to_bench(split_file)}` ({len(set(split))} samples); every run is restricted to it, run-level retrieval "
+                 "diagnostics are left out")
     envs = {}
     for lab, r in zip(labels, runs):
         rt = r["meta"].get("runtime") or {}
@@ -105,7 +121,12 @@ def main() -> int:
     if len(set(envs.values())) > 1:
         L.append("* **WARNING: the runs were produced with different library versions** - greedy outputs can differ between versions; "
                  "re-run in one environment before reporting differences")
-    if any(len(r["rows"]) != len(common) for r in runs):
+    if split is not None:
+        for lab, r in zip(labels, runs):
+            miss = len(set(split) - set(r["rows"]))
+            if miss:
+                L.append(f"* **WARNING: {lab} lacks {miss} split samples** - only the common samples are compared below")
+    elif any(len(r["rows"]) != len(common) for r in runs):
         L.append("* note: runs differ in their samples - only the common samples are compared below")
     if a.strict:
         L.append(f"* strict mode: all {len(checks)} comparability checks passed")
@@ -130,7 +151,7 @@ def main() -> int:
     for lab, r in zip(labels, runs):
         rows = [r["rows"][s] for s in common]
         l3 = [x for x in rows if x["l3_evaluable"]]
-        rd = r["metrics"].get("retrieval_diagnostics") or {}
+        rd = (r["metrics"].get("retrieval_diagnostics") or {}) if split is None else {}
         fol = rd.get("prediction_follows_group1_type")
         hit = rd.get("type_hit_group1")
         fh = rd.get("kb_family_hit_group1")
