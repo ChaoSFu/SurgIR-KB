@@ -235,3 +235,9 @@ def test_check_e2_queries_script(built, text_kb, tmp_path):
     p = subprocess.run([sys.executable, str(BENCH / "scripts/check_e2_queries.py"), "--run-dir", str(d), "--mode", "description"],
                        capture_output=True, text=True)
     assert p.returncode == 0 and "changed" in p.stdout and "Candidate names" in p.stdout
+
+
+def test_parse_description_strips_unbalanced_thinking():
+    parsed, clean = parse_description('I see {"a": 1} in my head.</think>\n{"tip": "blunt", "candidate_names": ["Kelly clamp"]}')
+    assert parsed == {"tip": "blunt", "candidate_names": ["Kelly clamp"]}
+    assert parse_description('<think>maybe {"x": 2}</think>{"tip": "sharp"}')[0] == {"tip": "sharp"}

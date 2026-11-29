@@ -1,0 +1,19 @@
+# Robustness check (NOT the main setting): the local Qwen3.5 model in its recommended thinking state.
+# The main E1-E4 comparison uses one fixed deterministic setting (thinking off, greedy decoding) so that paired
+# differences come from the method only. This overlay answers "does the gain hold when the model runs at its best?".
+# Apply the same overlay to every experiment being compared (E1 and the final method at least), with the same seeds:
+#   python scripts/run_experiment.py --config configs/e1_qwen35_9b_local.server.yaml --overlay configs/decoding/thinking_local_qwen.yaml
+#   ... --overlay configs/decoding/thinking_local_qwen.yaml --set generation.seed=2      (and seed 3)
+# Sampling values left null come from the checkpoint's generation_config.json (the vendor's recommended defaults); the
+# values actually used are recorded in experiment_metadata.json -> model.effective_generation_config, and the checkpoint
+# defaults in model.checkpoint.generation_defaults. Check them against the model card before the first run.
+model:
+  enable_thinking: true
+generation:
+  do_sample: true                  # the vendor advises against greedy decoding in thinking mode
+  temperature: null                # null = checkpoint default
+  top_p: null
+  top_k: null
+  max_new_tokens: 8192             # room for the thought; a thought cut off by the limit gives no answer (finish_reason length)
+  batch_size: 1                    # each sample is seeded from its own input, so outputs do not depend on order or resume
+  seed: 1                          # repeat with --set generation.seed=2 and =3 to report the spread over seeds

@@ -24,6 +24,7 @@ import re
 
 from ..common import load_yaml
 from ..evaluation.normalization import is_unknown
+from .parsing import strip_thinking
 from .zero_shot import ZeroShotMethod
 
 QUERY_MODES = ("description+candidates", "description", "candidates")
@@ -37,7 +38,7 @@ def parse_description(text: str | None) -> tuple[dict | None, str]:
     """-> (parsed JSON object or None, cleaned text). No repair, no second request."""
     if text is None:
         return None, ""
-    t = re.sub(r"<think>.*?</think>", "", text, flags=re.S | re.I).strip()
+    t, _ = strip_thinking(text)                     # also an unbalanced "...</think>" (opening tag in the chat template)
     t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t.strip())
     try:
         obj = json.loads(t)

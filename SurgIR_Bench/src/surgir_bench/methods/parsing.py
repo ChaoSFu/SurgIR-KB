@@ -28,6 +28,9 @@ def _strip_thinking(text: str) -> tuple[str, bool]:
     return t.strip(), stripped
 
 
+strip_thinking = _strip_thinking               # public name (E2 / E4 JSON parsers)
+
+
 def _balanced_objects(s: str):
     depth, start, in_str, esc = 0, None, False, False
     for i, ch in enumerate(s):

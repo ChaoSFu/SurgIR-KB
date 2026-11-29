@@ -161,6 +161,7 @@ class APIVLMClient(BaseVLMClient):
             text = "".join(p.get("text", "") for p in text if isinstance(p, dict))
         usage = data.get("usage") or {}
         details = usage.get("completion_tokens_details") or {}
+        rc = msg.get("reasoning_content") or msg.get("reasoning")        # separate reasoning channel (not part of the answer)
         return VLMResult(
             raw_response=text, status="success" if text is not None else "inference_error",
             error=None if text is not None else "response without message content", error_type=None if text is not None else "EmptyContent",
@@ -169,7 +170,7 @@ class APIVLMClient(BaseVLMClient):
             attempts=attempts, model_input_resolution=[list(im.sent_size) for im in images],
             extra={"finish_reason": choices[0].get("finish_reason") if choices else None,
                    "system_fingerprint": data.get("system_fingerprint"), "response_id": data.get("id"),
-                   "reasoning_content_present": bool(msg.get("reasoning_content") or msg.get("reasoning"))})
+                   "reasoning_content_present": bool(rc), "reasoning_chars": len(rc) if isinstance(rc, str) else None})
 
     # ------------------------------------------------------------------ provenance
     def describe(self) -> dict:

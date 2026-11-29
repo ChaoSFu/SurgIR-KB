@@ -4,7 +4,7 @@ from __future__ import annotations
 import io
 
 import pytest
-from conftest import make_args, mock_cfg
+from conftest import BENCH, make_args, mock_cfg
 
 from surgir_bench.common import read_json, read_jsonl
 from surgir_bench.dataset.questions import select
@@ -192,3 +192,28 @@ def test_local_client_rejects_placeholder_and_text_only_checkpoints(tmp_path):
     (d / "config.json").write_text(json.dumps({"model_type": "qwen3_5_text", "architectures": ["Qwen3_5ForCausalLM"]}))
     with pytest.raises(LocalModelError, match="not a multimodal"):
         inspect_checkpoint(d)
+
+
+def test_decoding_overlays_merge_and_are_recorded(built, tmp_path):
+    from surgir_bench.common import read_json
+    from surgir_bench.runner import Runner, load_config
+    base = BENCH / "configs/e1_mock.yaml"
+    cfg = load_config(base, {"dataset_root": str(built.root), "benchmark_root": str(built.benchmark), "output_dir": str(tmp_path / "res")},
+                      ["generation.seed=2"], ["configs/decoding/thinking_local_qwen.yaml"])
+    assert cfg["model"]["enable_thinking"] is True and cfg["generation"]["do_sample"] is True
+    assert cfg["generation"]["max_new_tokens"] == 8192 and cfg["generation"]["seed"] == 2               # --set after the overlay
+    assert cfg["model"]["backend"] == "mock" and cfg["_overlays"][0]["path"] == "configs/decoding/thinking_local_qwen.yaml"
+    api = load_config(BENCH / "configs/e1_closed_vlm_api.example.yaml", {}, None, ["configs/decoding/api_provider_default.yaml"])
+    assert api["generation"]["temperature"] is None and api["generation"]["max_output_tokens"] == 8192 and api["generation"]["timeout"] == 600
+    with pytest.raises(SystemExit, match="overlay not found"):
+        load_config(base, {}, None, ["configs/decoding/nope.yaml"])
+    r = Runner(cfg, make_args(smoke=True))
+    r.prepare()
+    d = r.run()
+    meta = read_json(d / "experiment_metadata.json")
+    assert meta["config_overlays"][0]["sha256"] == cfg["_overlays"][0]["sha256"]
+    assert read_json(d / "experiment_config.json")["overlays"] == cfg["_overlays"]
+    plain = load_config(base, {"dataset_root": str(built.root), "benchmark_root": str(built.benchmark), "output_dir": str(tmp_path / "res")})
+    r2 = Runner(plain, make_args(smoke=True))
+    r2.prepare()
+    assert r2.run_dir != d                                                 # different decoding -> its own run directory

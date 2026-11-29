@@ -75,8 +75,20 @@ def apply_sets(cfg: dict, sets: list[str] | None) -> dict:
     return cfg
 
 
-def load_config(path: Path, overrides: dict, sets: list[str] | None = None) -> dict:
-    cfg = apply_sets(deep_merge(DEFAULTS, load_yaml(path)), sets)
+def load_config(path: Path, overrides: dict, sets: list[str] | None = None, overlays: list[str] | None = None) -> dict:
+    """DEFAULTS < experiment YAML < overlays (in order, e.g. configs/decoding/*.yaml) < --set < CLI overrides."""
+    cfg = deep_merge(DEFAULTS, load_yaml(path))
+    applied = []
+    for ov in overlays or []:
+        op = resolve_path(ov)
+        if not op.is_file():
+            raise SystemExit(f"overlay not found: {ov}")
+        data = load_yaml(op)
+        if not isinstance(data, dict):
+            raise SystemExit(f"overlay {ov} must be a YAML mapping")
+        cfg = deep_merge(cfg, data)
+        applied.append({"path": rel_to_bench(op), "sha256": sha256_file(op)})
+    cfg = apply_sets(cfg, sets)
     ds = cfg["dataset"]
     if ds.get("questions"):                                # spec-style `dataset.questions: benchmark/questions.jsonl`
         ds["benchmark_root"] = str(Path(ds["questions"]).parent)
@@ -102,6 +114,7 @@ def load_config(path: Path, overrides: dict, sets: list[str] | None = None) -> d
         mp = resolve_path(cfg["model"]["model_path"])
         cfg["model"]["model_path"] = str(mp)
     cfg["_config_file"] = rel_to_bench(path)
+    cfg["_overlays"] = applied
     return cfg
 
 
@@ -359,7 +372,7 @@ class Runner:
             "resolved_paths": {"dataset_root": str(self.dataset_root), "benchmark_root": str(self.benchmark_root),
                                "prompt": str(self.prompt_path), "output_dir": str(self.run_dir),
                                "knowledge_base_root": str(resolve_path(self.cfg.get("knowledge_base_root", "..")))},
-            "cli": {k: v for k, v in vars(self.args).items()}})
+            "overlays": self.cfg.get("_overlays") or [], "cli": {k: v for k, v in vars(self.args).items()}})
         mf = self.manifest
         prev = self.run_dir / "experiment_metadata.json"
         sessions = []
@@ -391,6 +404,7 @@ class Runner:
             "generation": self.cfg["generation"], "image_preprocessing": self.cfg["image"],
             "seed": self.cfg["experiment"]["seed"], "runtime": runtime_info(), "gpu": gpu_info(),
             "image_verification": getattr(self, "image_check", None) and {k: v for k, v in self.image_check.items() if k != "missing"},
+            "config_overlays": self.cfg.get("_overlays") or [],
             "n_samples": len(self.sample_ids), "sample_ids": self.sample_ids, "counts": counts,
         }
         write_json(self.run_dir / "experiment_metadata.json", meta)

@@ -32,7 +32,8 @@ model:
     input_per_1m_tokens: null
     output_per_1m_tokens: null
 
-generation:
+generation:                        # main setting (as local E1). For a provider-default reference run, add
+                                   # --overlay configs/decoding/api_provider_default.yaml (README "Decoding settings")
   temperature: 0                   # set null to omit for models that only accept their default
   max_output_tokens: 512
   timeout: 120

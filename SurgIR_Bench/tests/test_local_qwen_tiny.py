@@ -138,3 +138,54 @@ def test_fingerprint_records_library_versions(tiny_qwen, monkeypatch):
     monkeypatch.setattr(local_qwen, "runtime_versions", lambda: {"transformers": "5.2.0", "torch": "2.10.0", "accelerate": None})
     assert "older than the tested" in local_qwen.version_warning()
     assert _client(tiny_qwen).fingerprint()["runtime_versions"]["transformers"] == "5.2.0"
+
+
+def test_split_thinking_seed_and_warnings():
+    from surgir_bench.models.base import PreparedImage
+    from surgir_bench.models.local_qwen import decoding_warnings, input_seed, split_thinking
+    E = 99
+    assert split_thinking([1, 2, E, 3, 4], E, True) == ([3, 4], [1, 2, E], True)
+    assert split_thinking([1, E, 2, E, 3], E, True) == ([3], [1, E, 2, E], True)           # last </think> wins
+    assert split_thinking([1, 2, 3], E, True) == ([], [1, 2, 3], False)                    # cut off: no answer
+    assert split_thinking([1, E, 3], E, False) == ([1, E, 3], None, None)                  # thinking off: untouched
+    assert split_thinking([1, E, 3], E, None) == ([3], [1, E], True) and split_thinking([1, 3], None, None) == ([1, 3], None, None)
+    from PIL import Image
+    im = PreparedImage(image=Image.new("RGB", (4, 4), (1, 2, 3)), original_size=(4, 4), sent_size=(4, 4))
+    im2 = PreparedImage(image=Image.new("RGB", (4, 4), (9, 2, 3)), original_size=(4, 4), sent_size=(4, 4))
+    assert input_seed(1, [im, "q"]) == input_seed(1, [im, "q"])
+    assert len({input_seed(1, [im, "q"]), input_seed(2, [im, "q"]), input_seed(1, [im2, "q"]), input_seed(1, [im, "r"])}) == 4
+    assert decoding_warnings({"enable_thinking": False}, {"do_sample": False, "max_new_tokens": 512}) == []
+    w = decoding_warnings({"enable_thinking": True}, {"do_sample": False, "max_new_tokens": 512, "batch_size": 1})
+    assert any("greedy" in x for x in w) and any("max_new_tokens=512" in x for x in w)
+    assert any("batch_size" in x for x in decoding_warnings({}, {"do_sample": True, "batch_size": 4}))
+
+
+def test_tiny_qwen_thinking_sampling_is_seeded_per_input(tiny_qwen, built):
+    from surgir_bench.common import read_jsonl
+    from surgir_bench.models.base import prepare_image
+    from surgir_bench.models.local_qwen import LocalQwenClient
+    mc = {"backend": "local", "name": "tiny-random-qwen3.5", "model_path": str(tiny_qwen), "device": "cpu", "device_map": None,
+          "torch_dtype": "float32", "local_files_only": True, "enable_thinking": True}
+    gen = {"max_new_tokens": 8, "do_sample": True, "temperature": 1.0, "batch_size": 1, "seed": 7}
+    c = LocalQwenClient(mc, gen)
+    c.load()
+    q = read_jsonl(built.benchmark / "questions.jsonl")
+    a = [prepare_image(built.root / im["path"]) for im in q[0]["images"]]
+    b = [prepare_image(built.root / im["path"]) for im in q[1]["images"]]
+    r1 = c.predict(a, "Identify.")
+    c.predict(b, "Identify.")                                              # another sample in between (order / resume)
+    r2 = c.predict(a, "Identify.")
+    assert r1.raw_response == r2.raw_response and r1.extra["sampling_seed"] == r2.extra["sampling_seed"]
+    assert r1.extra["thought_closed"] in (True, False) and r1.reasoning_tokens is not None
+    if r1.extra["thought_closed"] is False:                                 # an unfinished thought is never an answer
+        assert r1.raw_response == "" and r1.reasoning_tokens == r1.output_tokens
+    d = c.describe()
+    assert d["effective_generation_config"]["seed_policy"] == "per_input_v1" and d["effective_generation_config"]["temperature"] == 1.0
+    assert "generation_defaults" in d["checkpoint"] and d["checkpoint"]["generation_config_sha256"]
+    fp = c.fingerprint()
+    assert fp["seed_policy"] == "per_input_v1" and "generation_config_sha256" in fp
+    greedy = _client(tiny_qwen).fingerprint()
+    assert "seed_policy" not in greedy and "generation_config_sha256" not in greedy              # greedy fingerprints unchanged
+    c2 = LocalQwenClient(mc, {**gen, "seed": 8})
+    c2.load()
+    assert c2.predict(a, "Identify.").extra["sampling_seed"] != r1.extra["sampling_seed"]

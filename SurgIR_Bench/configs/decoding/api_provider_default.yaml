@@ -1,0 +1,12 @@
+# Reference run of a closed API model in its provider-default state: thinking / reasoning as the provider ships the
+# model, default temperature. It is a reference point ("what does a strong closed model reach zero-shot?"), not part of
+# the paired method comparison, which uses one fixed local setting. API outputs are not guaranteed to be reproducible
+# even at temperature 0, so report it as a single run (or the mean of repeated runs).
+#   python scripts/run_experiment.py --config configs/e1_closed_vlm_api.server.yaml --overlay configs/decoding/api_provider_default.yaml --smoke
+# Do not set model.extra_body / model.reasoning to switch thinking off for this run; set them only for an explicit
+# no-thinking variant, and name it as such.
+generation:
+  temperature: null                # not sent: provider default
+  top_p: null
+  max_output_tokens: 8192          # room for reasoning; reasoning tokens are billed as output tokens
+  timeout: 600                     # seconds per request: long reasoning exceeds the default 120 s (a timed-out request is retried and may still be billed)

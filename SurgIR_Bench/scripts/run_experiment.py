@@ -6,6 +6,7 @@
   python scripts/run_experiment.py --config configs/e1_closed_vlm_api.server.yaml --limit 1
   python scripts/run_experiment.py --config configs/e1_qwen35_9b_local.server.yaml            # full benchmark
   python scripts/run_experiment.py --config configs/e1_qwen35_9b_local.server.yaml --resume
+  python scripts/run_experiment.py --config configs/e1_qwen35_9b_local.server.yaml --overlay configs/decoding/thinking_local_qwen.yaml
 
 By default an existing run with an identical configuration and sample list is continued (finished
 samples are never re-sent); --new-run forces a fresh run directory.
@@ -40,6 +41,8 @@ def main() -> int:
     ov.add_argument("--model-path")
     ov.add_argument("--model-name")
     ov.add_argument("--output-dir", help="results root (default: output.root, i.e. results/)")
+    ov.add_argument("--overlay", dest="overlays", action="append", metavar="YAML",
+                    help="merge a partial config on top of --config (repeatable), e.g. configs/decoding/thinking_local_qwen.yaml")
     ov.add_argument("--set", dest="sets", action="append", metavar="KEY=VALUE",
                     help="override any config value, e.g. --set fineg.top_m=3 --set fineg.augmentation=description_only")
     rn = ap.add_argument_group("run control")
@@ -57,7 +60,7 @@ def main() -> int:
         print(f"config not found: {cfg_path}", file=sys.stderr)
         return 1
     cfg = load_config(cfg_path, {"dataset_root": a.dataset_root, "benchmark_root": a.benchmark_root, "model_path": a.model_path,
-                                 "model_name": a.model_name, "output_dir": a.output_dir, "seed": a.seed}, a.sets)
+                                 "model_name": a.model_name, "output_dir": a.output_dir, "seed": a.seed}, a.sets, a.overlays)
     runner = Runner(cfg, a)
     runner.prepare()
     run_dir = runner.run()

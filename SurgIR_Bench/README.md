@@ -185,7 +185,50 @@ python scripts/evaluate.py --run-dir results/E1/local/Qwen3.5-9B/<run_id>
 * `--sample-id ID[,ID]` (repeatable), `--tray eye|major|minor`, `--class-name "CLAMP KELLY 6"`
 * `--limit N`, `--seed S`, `--sample-list FILE`, `--smoke`
 * `--dataset-root`, `--benchmark-root`, `--model-path`, `--model-name`, `--output-dir`
+* `--overlay FILE` (repeatable): merges a partial config on top of `--config`, before `--set`. Each overlay's path and hash are
+  recorded in `experiment_config.json` and in `experiment_metadata.json` -> `config_overlays`.
 * `--resume`, `--run-id`, `--new-run`, `--yes`, `--no-eval`
+
+**Decoding settings.** There are three settings, and each answers a different question:
+
+| setting | used for | decoding |
+|---|---|---|
+| **main** (the experiment configs) | the paired E1-E4 method comparison and every paper claim about the methods | thinking off, greedy (`do_sample: false`; API `temperature: 0`) |
+| **thinking check** (`--overlay configs/decoding/thinking_local_qwen.yaml`) | robustness: does the gain hold when the model runs in its recommended state? | thinking on, sampling with the checkpoint's own defaults, `max_new_tokens: 8192`, seeds 1-3 |
+| **API reference** (`--overlay configs/decoding/api_provider_default.yaml`) | a closed model as a reference point, outside the paired comparison | provider default: thinking as shipped, temperature not sent, `max_output_tokens: 8192`, `timeout: 600` |
+
+* **Why the main setting is deterministic.** The claims are about the methods, so E1-E4 must share one model state. With greedy
+  decoding the same input always gives the same output, so a sample that E3 gets right and E1 gets wrong differs only because of
+  retrieval, and the paired McNemar test and bootstrap apply. A sampled run is one random draw, and a reliable difference would
+  need several seeds per experiment.
+* **Why there is a thinking check.** The vendor recommends sampling in thinking mode and advises against greedy decoding there,
+  so the main setting is not the model's recommended state. Reviewers can fairly ask whether a zero-shot baseline with thinking
+  closes the gap. Run E1 and the final method with the same overlay and the same seeds, and report the mean and spread over
+  seeds next to the main result. If the gain disappears, report that too.
+  * Sampling values left `null` come from the checkpoint's `generation_config.json`. The checkpoint defaults are recorded in
+    `model.checkpoint.generation_defaults` and the values actually used in `model.effective_generation_config`. Compare them with
+    the model card before the first run.
+  * Each call is seeded from `generation.seed` and its own input (text and pixels), so a sampled output does not depend on sample
+    order, resume or other samples. Batching would break this, hence `batch_size: 1`.
+  * The thought is split from the answer at the `</think>` token, by token id, so this works whether or not the tokenizer treats
+    the tag as special. `raw_response` is the answer only; the thought is kept in `extra.reasoning` and counted in
+    `reasoning_tokens`. A thought that hits the token limit gives an empty answer (`thought_closed: false`, `finish_reason: length`).
+    It is counted as truncated and never scored from the thought's text.
+  * The client warns about thinking with greedy decoding, thinking with fewer than 2048 new tokens, and sampling with `batch_size` > 1.
+* **The API reference.** A closed model is not part of the paired comparison, so it runs in its provider-default state. Its
+  outputs are not guaranteed to be reproducible even at temperature 0. The client records `reasoning_tokens` (when the provider
+  reports them) and `extra.reasoning_chars`. A no-thinking API variant is a separate run with `model.extra_body`, and must be
+  named as such.
+* `compare_runs.py --strict` refuses to compare runs whose decoding differs. Compare main runs with main runs, thinking runs with
+  thinking runs of the same seed, and use the API reference without `--strict`.
+
+```bash
+# thinking check (local; repeat for seeds 2 and 3, and for the final method's config)
+python scripts/run_experiment.py --config configs/e1_qwen35_9b_local.server.yaml --overlay configs/decoding/thinking_local_qwen.yaml --sample-list benchmark/splits/dev30_seed42.json
+python scripts/run_experiment.py --config configs/e1_qwen35_9b_local.server.yaml --overlay configs/decoding/thinking_local_qwen.yaml --set generation.seed=2 --sample-list benchmark/splits/dev30_seed42.json
+# API reference
+python scripts/run_experiment.py --config configs/e1_closed_vlm_api.server.yaml --overlay configs/decoding/api_provider_default.yaml --smoke
+```
 
 Environment variables `SURGIR_DATASET_ROOT`, `SURGIR_BENCHMARK_ROOT`, `SURGIR_MODEL_PATH` and `SURGIR_OUTPUT_DIR` override
 the config. CLI flags override both.
@@ -300,8 +343,8 @@ Use only `benchmark/splits/dev30_seed42.json` for debugging.
 
 * **Local** (`local_qwen.py`): Qwen3.5-9B from `model_path`.
   * It is loaded once with `AutoModelForImageTextToText` and the class is checked to be `Qwen3_5ForConditionalGeneration`; the text-only `Qwen3_5ForCausalLM` is rejected. The processor is `AutoProcessor` (`Qwen3VLProcessor`).
-  * Inference runs in eval mode under `torch.inference_mode()` with greedy decoding. Sampling knobs from the checkpoint are unset when `do_sample: false`.
-  * `enable_thinking` is a chat-template variable. It is passed only if the template uses it, and the effective state is read back from the rendered prompt.
+  * Inference runs in eval mode under `torch.inference_mode()`, with greedy decoding by default. Sampling knobs from the checkpoint are unset when `do_sample: false`; with `do_sample: true` the checkpoint's values are used unless the config sets them (see "Decoding settings" in section 6).
+  * `enable_thinking` is a chat-template variable. It is passed only if the template uses it, and the effective state is read back from the rendered prompt. With thinking on, the answer is separated from the thought at the `</think>` token.
   * There are clear errors for a missing path, a text-only checkpoint, a missing processor, no CUDA, OOM and an old transformers.
   * Verified offline against a tiny randomly initialised Qwen3.5 model; see `tests/test_local_qwen_tiny.py`.
 * **API** (`api_client.py`): OpenAI-compatible `POST {base_url}/chat/completions`.
