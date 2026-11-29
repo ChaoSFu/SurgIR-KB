@@ -647,6 +647,69 @@ attribute (107 attributes; 132 size attributes excluded as needing a scale), and
 Kelly/Crile keeps serration extent and jaw-to-shank ratio; Mayo/Metzenbaum has no usable difference and falls back.
 dev30 (inference side): median cosine margin 0.004, view top-1 disagreement 93%, usable evidence in the top-3 pairs 47%.
 
+## 10d. Retrieval diagnostics, stage 1 (dev_v2 only)
+
+Basic retrieval mechanisms tested on their own, before any further E4 work. Rules: the 124 dev_v2 samples only (test
+splits are refused), frozen DINOv2-base, read-only KBs, E3 and the existing E4 untouched, no VLM call; the rankings are
+written without ground truth (`scripts/retrieval_diag.py`) and scored by a separate evaluation script.
+
+| variant | what changes against R0 |
+|---|---|
+| R0 | nothing: per reference image the mean of the two views' cosines, then the max per type (the E3 / E4 ranking; reproduced on 124/124 samples) |
+| R1 | training-free foreground crop on both query views and on the references (`retrieval/foreground.py`, fg_v1: blue-excess / brightness ratio, components, white background) |
+| R1-top | foreground crop on the top view (and the references) only |
+| R2 | view-decoupled: max per type in each view first, then the mean of the two type scores (R2-rrf: rank fusion) |
+| R3 | top view vs whole-instrument references + side view vs the 665 official part close-ups (74 types; side-view global score where a type has none), per-query z-scores averaged |
+| R4 | R2's mechanism alone: the only one with a gain at the wide cutoffs and no loss at K=5 |
+
+```bash
+python scripts/retrieval_diag.py --sample-list benchmark/splits/dev_v2_seed42.json --dataset-root <UFG-SIC root> --r4 fg=none,fusion=type_mean,side=global
+python scripts/eval_retrieval_diag.py --diag-dir retrieval/diag_dev_v2 --out reports/retrieval_stage1_dev_v2.md
+```
+
+Results on dev_v2 (code commit 9968515; 124 samples, 24 GT types; p = exact McNemar on the samples gained / lost):
+
+| variant | R@1 | R@5 | R@10 | R@20 | macro R@20 | MRR | wrong Kelly/Crile top-1 | vs R0 @10 | vs R0 @20 |
+|---|---|---|---|---|---|---|---|---|---|
+| R0 | 8.9% | 34.7% | 51.6% | 76.6% | 74.3% | 0.222 | 79 | - | - |
+| R1 | 5.7% | 17.7% | 26.6% | 59.7% | 58.4% | 0.146 | 0 | +15 / -46, p=0.0001 | +11 / -32, p=0.002 |
+| R1-top | 12.9% | 27.4% | 44.4% | 66.1% | 64.1% | 0.230 | 28 | +16 / -25, p=0.21 | +8 / -21, p=0.02 |
+| R2 | 8.9% | 34.7% | 58.9% | 81.5% | 78.1% | 0.222 | 72 | +16 / -7, p=0.09 | +9 / -3, p=0.15 |
+| R2-rrf | 8.9% | 34.7% | 58.9% | 76.6% | 71.7% | 0.231 | 69 | +16 / -7, p=0.09 | +5 / -5, p=1 |
+| R3 | 6.5% | 27.4% | 37.9% | 44.4% | 42.7% | 0.168 | 0 | +27 / -44, p=0.06 | +13 / -53, p<0.001 |
+| R4 (= R2) | 8.9% | 34.7% | 58.9% | 81.5% | 78.1% | 0.222 | 72 | +16 / -7, p=0.09 | +9 / -3, p=0.15 |
+
+1. **Foreground: not as a whole-image crop.** On both views it is clearly worse; the side-view masks are unreliable (tray
+   grooves and shadows survive, checked by eye). On the top view alone it raises R@1 (8.9 -> 12.9%), removes most wrong
+   Kelly/Crile top-1 (79 -> 28) and fixes scissors (R@5 8 -> 15 of 18), but loses clamps and needle holders and R@20
+   (-10.5 points). The background drives the Kelly/Crile hub, but cropping alone moves the hub to other types (with both
+   views cropped: Tonsil and Rochester-Pean) instead of removing it.
+2. **View-decoupling: a modest gain at the wide cutoffs.** R2 adds 7.3 points at R@10 and 4.9 at R@20 and changes
+   nothing at R@5; not significant on 124 samples. The top-view channel alone reaches R@20 79.8%: the side view's global
+   similarity is the noisy part.
+3. **Side view against part close-ups: no.** The part channel alone gives R@5 16.9% / R@20 32.3% (side view against
+   global references: 18.6% / 58.1%); fused, R@20 drops to 44.4%. Coverage is not the cause: 108 of 124 samples have a GT
+   type with part close-ups (22 of 24 types); 83% of those close-ups are catalogue illustrations of jaws, blades and
+   working ends. The union of the top-5 global and top-5 part candidates (9.6 on average) recalls 40.3%, less than R0's
+   top 10 (51.6%).
+4. **Wide candidate pool: slightly better (R@20 76.6 -> 81.5%), the E4 pool (K=5) unchanged (34.7%).**
+5. **Remaining errors are mostly recall failures.** At K=5, 81 of 124 samples have no GT type in the pool; E4-global
+   (dev_v2 run) answered 23 correctly, so at least 20 of the 43 in-pool samples were not disambiguated. With R4, 51 samples
+   are still outside the top 10 and 23 outside the top 20. Disambiguation inside a wider pool is untested (no VLM call in
+   this stage).
+
+Typical failures (GT type below rank 20 under R4): Ferris Smith forceps (3 references, rank ~50), Backhaus towel clamps,
+Webster needle holders and Metzenbaum scissors 5-3/4 (Kelly / Crile on top), toothed general forceps (1 reference).
+Forceps reach the top 5 for at most 2 of 22 samples (R3; 0 in every other variant). Conditions met for the next stage: gallery-based hubness calibration (the hub
+persists and only moves), 373 vs 901 references (types with 1-3 references fail), and semantic candidates from E1 for
+families retrieval never reaches. None of them is implemented yet.
+
+Outputs (git-ignored; copy with rsync): `retrieval/diag_dev_v2/<variant>/{rankings.jsonl,config.json}` (spec, input
+hashes, encoder, fg version, commit, self-checks, timings), `retrieval/diag_dev_v2/part_audit.json`,
+`retrieval/diag_dev_v2/_cache/crops/` (query crops), `reports/retrieval_stage1_dev_v2.{md,json}` (all metrics, per-family
+recall, channels and unions, gained / lost samples, failure cases). Encoding on a Mac (MPS): 248 query crops in 34 s,
+373 references in 30 s; ranking < 0.3 ms per sample.
+
 ## 11. Status and known issues
 
 | item | status |
