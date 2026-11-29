@@ -5,9 +5,10 @@
   python scripts/list_runs.py --exp E4 --min-samples 30
   python scripts/list_runs.py --exp E1 E3 --backend local
 
-One line per run: path, status, samples, evaluated or not, transformers version, thinking, decoding overlays and the
-method settings (E2 query mode / builder, E3 top_m / augmentation, E4 mode / evidence / trigger policy). Reads only
-experiment_metadata.json; no ground truth.
+One line per run: path, status, samples, failed samples (inference errors / missing: resume the run to retry them),
+evaluated or not, transformers version and Python env, prompt version, thinking / decoding, overlays and the method
+settings (E2 query mode / builder, E3 top_m / augmentation, E4 mode / evidence / trigger policy).
+Reads only experiment_metadata.json; no ground truth.
 """
 from __future__ import annotations
 
@@ -44,8 +45,14 @@ def describe(d: Path) -> str | None:
     dec = "sample" if gen.get("do_sample") else ("greedy" if model.get("backend") == "local" else f"T={gen.get('temperature')}")
     ov = ",".join(Path(o["path"]).stem for o in m.get("config_overlays") or []) or "-"
     ev = "evaluated" if (d / "metrics.json").is_file() else "NOT evaluated"
-    return (f"{rel_to_bench(d)}  {m.get('status')}  {m.get('n_samples')} samples  {ev}  transformers {pk.get('transformers')}  "
-            f"thinking={think} {dec} seed={gen.get('seed')}  overlay={ov}  {method_tag(m)}").rstrip()
+    c = m.get("counts") or {}
+    failed = int(c.get("inference_error") or 0) + int(c.get("missing") or 0)
+    pe = (m.get("runtime") or {}).get("python_env") or {}
+    env = f"{pe.get('kind')}:{pe.get('name')}" if pe else "env?"
+    return (f"{rel_to_bench(d)}  {m.get('status')}  {m.get('n_samples')} samples  "
+            f"{'FAILED ' + str(failed) if failed else 'failed 0'}  {ev}  transformers {pk.get('transformers')} {env}  "
+            f"prompt={(m.get('prompt') or {}).get('version')}  thinking={think} {dec} seed={gen.get('seed')}  overlay={ov}  "
+            f"{method_tag(m)}").rstrip()
 
 
 def main() -> int:

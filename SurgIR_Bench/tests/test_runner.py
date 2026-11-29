@@ -230,5 +230,6 @@ def test_list_runs_script(built, tmp_path):
     p = subprocess.run([sys.executable, str(BENCH / "scripts/list_runs.py"), "--root", str(out)], capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
     assert d.name in p.stdout and "1 samples" in p.stdout and "NOT evaluated" in p.stdout and "(no metadata" in p.stdout
+    assert "failed 0" in p.stdout and "prompt=v1" in p.stdout
     p = subprocess.run([sys.executable, str(BENCH / "scripts/list_runs.py"), "--root", str(out), "--exp", "E4"], capture_output=True, text=True)
     assert "no runs" in p.stdout
