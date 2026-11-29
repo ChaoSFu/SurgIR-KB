@@ -6,8 +6,8 @@
 
 Reads <diag-dir>/<variant>/rankings.jsonl + config.json (written by scripts/retrieval_diag.py without ground truth),
 maps each GT class to its KB type with the SurgIR-KB audit label rules, and writes Markdown + JSON: the core table
-(Recall@1/3/5/10/20, macro Recall@5/20, MRR, wrong Kelly/Crile top-1, samples gained / lost against the baseline,
-ranking time), recall per GT family, the R3 channels and their union, part-reference coverage of the GT types,
+(Recall@1/3/5/10/20, macro Recall@5/20, MRR, wrong Kelly/Crile top-1, samples gained / lost against the baseline at
+5 / 10 / 20 with an exact McNemar p, ranking time), recall per GT family, the R3 channels and their union, part-reference coverage of the GT types,
 the gained / lost samples and typical failure cases.
 """
 from __future__ import annotations
@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from surgir_bench.common import ENV_OVERRIDES, git_info, read_json, read_jsonl, rel_to_bench, resolve_path, write_json  # noqa: E402
 from surgir_bench.evaluation.ground_truth import load_ground_truth  # noqa: E402
+from surgir_bench.evaluation.paired import mcnemar_exact  # noqa: E402
 from surgir_bench.evaluation.retrieval_diag_eval import KS, gained_lost, gt_rank, summarize, union_recall  # noqa: E402
 
 ORDER = ["R0", "R1", "R1-top", "R2", "R2-rrf", "R3", "R4"]
@@ -73,7 +74,10 @@ def main() -> int:
         res[v]["timing"] = r["cfg"].get("timing", {})
         res[v]["git"] = (r["cfg"].get("git") or {}).get("commit_sha")
         if v != a.baseline:
-            res[v]["vs_baseline"] = {str(k): dict(zip(("gained", "lost"), gained_lost(ranks[a.baseline], ranks[v], k))) for k in (5, 20)}
+            res[v]["vs_baseline"] = {}
+            for k in (5, 10, 20):
+                g, lo = gained_lost(ranks[a.baseline], ranks[v], k)
+                res[v]["vs_baseline"][str(k)] = {"gained": g, "lost": lo, "mcnemar_p": round(mcnemar_exact(len(lo), len(g)), 4)}
 
     part_types = {x["type_id"] for x in read_jsonl(resolve_path(a.e4_kb) / "part_refs.jsonl")}
     covered = [s for s in ids if gtt[s] in part_types]
@@ -125,16 +129,15 @@ def markdown(rep: dict, runs: dict, nm, gt: dict) -> str:
          + f"{(rep['evaluator_git'].get('commit_sha') or '?')[:12]}" + (" (dirty)" if rep["evaluator_git"].get("dirty") else ""),
          "", "## Core results", "",
          "| variant | setting | R@1 | R@3 | R@5 | R@10 | R@20 | macro R@5 | macro R@20 | MRR | median rank | wrong Kelly/Crile top-1 | "
-         f"vs {b} @5 (+/-) | vs {b} @20 (+/-) | ranking ms/sample |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         f"vs {b} @5 (+/-, p) | vs {b} @10 (+/-, p) | vs {b} @20 (+/-, p) | ranking ms/sample |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for v in rep["variants"]:
         r, s = res[v], res[v]["spec"]
         vb = r.get("vs_baseline")
-        d5 = f"+{len(vb['5']['gained'])} / -{len(vb['5']['lost'])}" if vb else "-"
-        d20 = f"+{len(vb['20']['gained'])} / -{len(vb['20']['lost'])}" if vb else "-"
+        dd = {k: (f"+{len(vb[k]['gained'])} / -{len(vb[k]['lost'])}, p={vb[k]['mcnemar_p']:.3g}" if vb else "-") for k in ("5", "10", "20")}
         L.append(f"| {v} | fg={s['fg']}, {s['fusion']}, side={s['side']} | " + " | ".join(pct(r["recall"][str(k)]) for k in KS)
                  + f" | {pct(r['macro_recall']['5'])} | {pct(r['macro_recall']['20'])} | {r['mrr']:.3f} | {r['median_rank']} | "
-                 f"{r['kelly_crile_wrong_top1']} | {d5} | {d20} | {r['timing'].get('ranking_ms_per_sample')} |")
+                 f"{r['kelly_crile_wrong_top1']} | {dd['5']} | {dd['10']} | {dd['20']} | {r['timing'].get('ranking_ms_per_sample')} |")
     fams = list(res[b]["per_family"])
     L += ["", "## Recall per GT family (samples with the GT type in the top 5 / top 20)", "",
           "| family | n | " + " | ".join(rep["variants"]) + " |", "|---|---|" + "---|" * len(rep["variants"])]
@@ -163,7 +166,7 @@ def markdown(rep: dict, runs: dict, nm, gt: dict) -> str:
         vb = res[v].get("vs_baseline")
         if not vb:
             continue
-        for k in ("5", "20"):
+        for k in ("5", "10", "20"):
             g, lo = vb[k]["gained"], vb[k]["lost"]
             if g or lo:
                 L.append(f"* {v} @{k}: gained {len(g)} " + (f"({', '.join(f'{s} {gt[s]['L2']}' for s in g)})" if g else "")
