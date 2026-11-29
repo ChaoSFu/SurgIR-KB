@@ -217,3 +217,18 @@ def test_decoding_overlays_merge_and_are_recorded(built, tmp_path):
     r2 = Runner(plain, make_args(smoke=True))
     r2.prepare()
     assert r2.run_dir != d                                                 # different decoding -> its own run directory
+
+
+def test_list_runs_script(built, tmp_path):
+    import subprocess
+    import sys
+    out = tmp_path / "res"
+    r = Runner(mock_cfg(built, out), make_args(smoke=True, no_eval=True))
+    r.prepare()
+    d = r.run()
+    (out / "E1" / "mock" / "mock-test" / "20990101-000000_empty").mkdir()
+    p = subprocess.run([sys.executable, str(BENCH / "scripts/list_runs.py"), "--root", str(out)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    assert d.name in p.stdout and "1 samples" in p.stdout and "NOT evaluated" in p.stdout and "(no metadata" in p.stdout
+    p = subprocess.run([sys.executable, str(BENCH / "scripts/list_runs.py"), "--root", str(out), "--exp", "E4"], capture_output=True, text=True)
+    assert "no runs" in p.stdout
