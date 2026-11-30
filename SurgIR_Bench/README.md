@@ -827,6 +827,15 @@ call:
 * text-only evidence for fine-detail attributes.
 
 adr_v1 stays reproducible. To run v2, give `adr_run.py` the option `--adr-config configs/adr_v2.yaml`.
+
+The full dev_v2 run with adr_v2 (Qwen3.5-9B, 232 calls) lowers R@1:
+
+* A2 from 34.7% to 25.0% (+6 / -18, p=0.02); A3 to 25.8% (p=0.05);
+* A3's R@5 is about unchanged (68.5%).
+
+Almost every loss comes from confident but wrong fine-detail observations (tip profile, jaw surface, teeth). For
+example, every Mayo scissors sample gets "sharp/sharp" tips, so Mayo is refuted and other scissors win. Re-scoring the
+same observations without fine-detail evidence gives A3 37.1% (+7 / -4); that is post hoc, not a result.
 Details, the open decisions and the server commands are in `docs/adr_phase4_dev_v2.md`; statistics of the knowledge
 audit are in `docs/adr_knowledge_audit_dev_v2.md`.
 
@@ -856,7 +865,7 @@ python scripts/eval_adr.py --run-dir results/ADR/dev_v2/local_Qwen3.5-9B/<run_id
 | E3 FineG-RAG (knowledge DB, retrieval, prompt, method, diagnostics) | implemented and tested; knowledge DB and retrieval run on the real data; **VLM runs pending on the server** |
 | E4 AD-VRAG (evidence package, recall, trigger, observe, part retrieval, answer, controls, diagnostics) | implemented and tested (mock end to end on the real KBs, real DINOv2 self-check on the Mac); **VLM runs pending on the server** |
 | retrieval diagnostics, stages 1-3 (§10d-10f) | implemented, tested and run on dev_v2 only; **not run on test_v2** |
-| ADR, Phase 4 (§10g) | implemented and tested offline; Steps 1-2 run on dev_v2 (no VLM); **VLM pilot and full dev_v2 run pending on the server** |
+| ADR, Phase 4 (§10g) | run on dev_v2: adr_v1 and adr_v2 pilots, full dev_v2 with adr_v2. ADR lowers R@1 (A2 34.7% -> 25.0%, p=0.02) through wrong fine-detail observations; see `docs/adr_phase4_dev_v2.md` §13-14; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
