@@ -171,7 +171,13 @@ def main() -> int:
         up = sorted((s for s in ids if r[s] < base[s]), key=lambda s: (-(base[s] - r[s]), s))
         down = sorted((s for s in ids if r[s] > base[s]), key=lambda s: (-(r[s] - base[s]), s))
         fail = sorted((s for s in ids if r[s] > 20 and base[s] > 20), key=lambda s: (-r[s], s))
-        return [(k, x[0]) for k, x in (("up", up), ("down", down), ("fail", fail)) if x]
+        out, seen = [], set()                       # one sample per duplicate group (identical image pairs in two trays)
+        for k, x in (("up", up), ("down", down), ("fail", fail)):
+            s_ = next((s for s in x if (gt[s].get("duplicate_group") or s) not in seen), None)
+            if s_:
+                seen.add(gt[s_].get("duplicate_group") or s_)
+                out.append((k, s_))
+        return out
 
     body = ["<h1>第三阶段检索：中间结果（dev_v2）</h1>",
             "<p class='lead'>每个实验展示相对 R2 改善最大、退化最大和两者都仍失败（排在 20 名以外）的样本。图片都是该编码器实际看到的样子："
