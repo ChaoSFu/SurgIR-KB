@@ -31,6 +31,42 @@ from surgir_bench.evaluation.ground_truth import load_ground_truth  # noqa: E402
 from surgir_bench.evaluation.paired import cluster_key, mcnemar_exact, paired_bootstrap  # noqa: E402
 
 KS = (1, 3, 5, 10, 20)
+CURVATURE_WORDS = (("RIGHT ANGLE", {"angled"}), ("CURVED", {"curved", "curved_sideways"}), ("STRAIGHT", {"straight"}))
+
+
+def stated_curvature(label: str) -> set | None:
+    """Curvature written in the class name (the only attribute whose class-name wording is unambiguous here)."""
+    up = label.upper()
+    return next((v for w, v in CURVATURE_WORDS if w in up), None)
+
+
+def observation_checks(rows: dict, ids: list[str], gt: dict) -> dict:
+    """Over the distinct calls: does the same (sample, attribute) get the same value in different calls, and does an
+    observed curvature agree with the curvature in the class name? (No independent attribute labels exist.)"""
+    uniq = {}
+    for v, rr in rows.items():
+        if v == "A0":
+            continue
+        for s in ids:
+            r = rr[s]
+            for o in r.get("observations", []):
+                uniq.setdefault((s, r.get("call_key"), o["attribute"]), o)
+    by = defaultdict(list)
+    for (s, _, a), o in uniq.items():
+        if o["status"] == "observed":
+            by[(s, a)].append(o["observed_value"])
+    multi = [v for v in by.values() if len(v) >= 2]
+    cur = Counter()
+    for (s, _, a), o in uniq.items():
+        want = stated_curvature(gt[s]["original_label"]) if a == "curvature" else None
+        if want is None:
+            continue
+        if o["status"] != "observed":
+            cur["not_observed"] += 1
+        else:
+            cur[("agree" if o["observed_value"] in want else "disagree") + f"_{o.get('source_view')}_view"] += 1
+    return {"distinct_observations": len(uniq), "seen_in_several_calls": len(multi), "same_value_every_call": sum(len(set(v)) == 1 for v in multi),
+            "curvature_vs_class_name": dict(cur)}
 
 
 def pct(x):
@@ -210,8 +246,9 @@ def main() -> int:
                 x["per_family_r1"] = {k_: f"{f[0]} -> {f[1]} / {f[2]}" for k_, f in sorted(fam.items())}
             res[v] = x
         calls = read_jsonl(run / "calls.jsonl") if (run / "calls.jsonl").exists() else []
+        checks = observation_checks(rows, ids, gt)
         rep = {"mode": "run", "run": rel_to_bench(run), "backend": man["model"], "n_samples": len(ids), "n_unique_pairs": len(uniq),
-               "n_gt_in_top20": len(in20), "results": res, "stats": man.get("stats"),
+               "n_gt_in_top20": len(in20), "results": res, "stats": man.get("stats"), "observation_checks": checks,
                "calls": {"made": len(calls), "success": sum(c["status"] == "success" for c in calls),
                          "input_tokens": sum(c.get("input_tokens") or 0 for c in calls), "output_tokens": sum(c.get("output_tokens") or 0 for c in calls),
                          "latency_s": round(sum(c.get("latency_ms") or 0 for c in calls) / 1000, 1)},
@@ -245,6 +282,12 @@ def main() -> int:
                   f"* regressed @1: {', '.join(f'{s} ({nm(gtt[s])})' for s in x['at1']['regression']) or '-'}",
                   f"* recovered @5: {', '.join(x['at5']['recovery']) or '-'}; regressed @5: {', '.join(x['at5']['regression']) or '-'}",
                   f"* GT in top 20 but not first, by cause: {x['failures_not_top1']}", f"* R@1 per family (A0 -> {v}): {x['per_family_r1']}"]
+        L += ["", "## Observation checks (all variants, distinct calls)", "",
+              f"* same (sample, attribute) observed in several calls: {checks['seen_in_several_calls']}; same value every time: "
+              f"{checks['same_value_every_call']}",
+              f"* curvature against the class name (CURVED / STRAIGHT / RIGHT ANGLE), by the view the model reported: "
+              f"{checks['curvature_vs_class_name']}",
+              "* Neither is attribute accuracy: there are no independent attribute labels; class names state only some attributes."]
         out = resolve_path(a.out or f"reports/adr_eval_{run.name}.md")
     out.parent.mkdir(parents=True, exist_ok=True)
     write_json(out.with_suffix(".json"), rep)

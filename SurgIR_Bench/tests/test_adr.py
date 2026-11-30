@@ -187,3 +187,18 @@ def test_isolation_and_test_split_refusal():
     rows = [{"sample_id": f"s{i}", "image_pair": f"p{i // 2}"} for i in range(10)]
     pil = _script("adr_plan").pilot_ids(rows, 3, "salt")
     assert len(pil) == 3 and len({int(s[1:]) // 2 for s in pil}) == 3 and pil == _script("adr_plan").pilot_ids(rows, 3, "salt")
+
+
+def test_observation_checks_use_class_name_curvature_only():
+    ev = _script("eval_adr")
+    assert ev.stated_curvature("SCISSORS METZ CURVED 7") == {"curved", "curved_sideways"}
+    assert ev.stated_curvature("RIGHT ANGLE REGULAR TIP 75") == {"angled"} and ev.stated_curvature("FORCEP SMOOTH 6") is None
+    o = lambda a, v, st="observed", view="side": {"attribute": a, "observed_value": v, "status": st, "source_view": view}  # noqa: E731
+    rows = {"A0": {}, "A1": {"s1": {"call_key": "k1", "observations": [o("curvature", "straight", view="top"), o("jaw_surface", "smooth")]},
+                             "s2": {"call_key": "k3", "observations": [o("curvature", None, "unknown")]}},
+            "A2": {"s1": {"call_key": "k2", "observations": [o("curvature", "curved"), o("jaw_surface", "smooth")]},
+                   "s2": {"call_key": "k3", "observations": [o("curvature", None, "unknown")]}}}
+    gt = {"s1": {"original_label": "CLAMP MOSQUITO CURVED 5"}, "s2": {"original_label": "SCISSORS MAYO STRAIGHT 7"}}
+    c = ev.observation_checks(rows, ["s1", "s2"], gt)
+    assert c["seen_in_several_calls"] == 2 and c["same_value_every_call"] == 1        # curvature flips, jaw surface stable
+    assert c["curvature_vs_class_name"] == {"disagree_top_view": 1, "agree_side_view": 1, "not_observed": 1}   # call k3 counted once
