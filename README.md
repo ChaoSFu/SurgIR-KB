@@ -181,6 +181,26 @@ python scripts/build_text_kb.py --stage audit         # then: prepare, extract (
 python scripts/search_text_kb.py --query "Ring handles, long slender shanks and short curved blades" --top-k 5
 ```
 
+## 7b. KB v2: educational and discriminative layer (append-only)
+
+KB v2 is KB v1, unchanged and referenced by its content hash, plus knowledge from six fixed educational sources
+(`configs/educational_sources_v2.yaml`): ACS, CyberPatient, two Geeky Medics pages, WPI and AORN. The fetcher's
+allow-list holds only these hosts. Each source's licence is recorded from its own terms:
+
+* AORN's terms forbid data extraction and AI prompting, so it is not processed.
+* No source allows sending its text to a third-party LLM, so extraction is deterministic and local
+  (`configs/kb_v2/lexicon.yaml`). Every fact keeps its sentence and locator and is pending review.
+
+The output has type-attribute records with scope and visual granularity, direct and derived contrasts, observation
+guidance (source-stated vs derived), an image manifest (nothing activated), conflicts, a review queue and an
+ADR-compatible export (not activated). Everything lives in `data/kb_v2/` and `reports/kb_v2/`, both git-ignored.
+Results: [docs/KB_V2.md](docs/KB_V2.md).
+
+```bash
+python scripts/build_kb_v2.py --stage all      # acquire -> parse -> extract -> build -> compare -> review (each stage alone too)
+pytest -q tests/test_kb_v2.py
+```
+
 ## 8. Layout
 
 ```

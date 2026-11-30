@@ -49,3 +49,6 @@ indexes/
 reports/text_kb/*
 !reports/text_kb/report.md
 !reports/text_kb/source_audit.json
+
+# ---- KB v2 local reports: quote educational source sentences and embed source images (local research only)
+reports/kb_v2/

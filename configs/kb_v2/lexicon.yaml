@@ -1,0 +1,99 @@
+# KB v2 deterministic extraction lexicon (version kb_v2_lexicon_v1). Local, rule-based: no LLM sees the source text.
+# A rule fires on a sentence of an entity's section; the sentence is stored verbatim as the supporting evidence.
+# Attribute names are the text-KB vocabulary (configs/text_kb/attributes.yaml); attributes or values marked
+# kb_v2_extension are backward-compatible additions (v1 readers ignore them).
+# granularity: macro (overall structure, large parts) | meso (part geometry, proportions) | fine (tips, teeth, local detail)
+#              | micro (serrations, surface texture) | non_visual (function, material, absolute size)
+version: kb_v2_lexicon_v1
+
+attributes:
+  retention_mode:        {granularity: macro, part: instrument, origin: kb_v2_extension, visual: true}
+  handle_type:           {granularity: macro, part: handle, origin: text_kb, visual: true}
+  locking_mechanism:     {granularity: macro, part: handle, origin: text_kb, visual: true}
+  joint_structure:       {granularity: meso, part: joint, origin: text_kb, visual: true}
+  working_end_type:      {granularity: macro, part: working_end, origin: text_kb, visual: true}
+  ends:                  {granularity: macro, part: instrument, origin: text_kb, visual: true}
+  working_end_curvature: {granularity: meso, part: working_end, origin: text_kb, visual: true}
+  pattern_weight:        {granularity: meso, part: instrument, origin: text_kb, visual: true}
+  structural_proportion: {granularity: meso, part: instrument, origin: text_kb, visual: true}
+  blade_geometry:        {granularity: meso, part: blade, origin: text_kb, visual: true}
+  jaw_geometry:          {granularity: meso, part: jaw, origin: text_kb, visual: true}
+  fenestrated:           {granularity: meso, part: jaw, origin: text_kb, visual: true}
+  prong_count:           {granularity: meso, part: working_end, origin: text_kb, visual: true}
+  tooth_presence:        {granularity: fine, part: jaw, origin: text_kb, visual: true}
+  tooth_pattern:         {granularity: fine, part: tip, origin: text_kb, visual: true}
+  tip_shape:             {granularity: fine, part: tip, origin: text_kb, visual: true}
+  prong_tip_shape:       {granularity: fine, part: working_end, origin: text_kb, visual: true}
+  jaw_surface:           {granularity: micro, part: jaw, origin: text_kb, visual: true}
+  serration_pattern:     {granularity: micro, part: jaw, origin: text_kb, visual: true}
+  serration_coverage:    {granularity: fine, part: jaw, origin: text_kb, visual: true}
+  blade_edge:            {granularity: micro, part: blade, origin: text_kb, visual: true}
+  overall_length:        {granularity: non_visual, part: instrument, origin: text_kb, visual: false}
+  material:              {granularity: non_visual, part: instrument, origin: text_kb, visual: false}
+  clinical_function:     {granularity: non_visual, part: instrument, origin: text_kb, visual: false}
+
+# value -> regex (case-insensitive). Later rules never override earlier ones; a sentence can yield several facts.
+rules:
+  - {id: retain_self, attribute: retention_mode, value: self_retaining, pattern: "\\bself[- ]retaining\\b"}
+  - {id: retain_hand, attribute: retention_mode, value: handheld, pattern: "\\bhand[- ]?held\\b"}
+  - {id: retain_table, attribute: retention_mode, value: table_mounted, pattern: "\\btable[- ]mounted\\b"}
+  - {id: handle_ring, attribute: handle_type, value: ring_handle, pattern: "\\b(finger[- ]?rings?|ring[- ]handles?|finger loops?|rings? for (the )?(thumb|fingers?))\\b"}
+  - {id: handle_spring, attribute: handle_type, value: spring_handle, pattern: "\\bspring[- ](handle|action|loaded)\\b"}
+  - {id: handle_thumb, attribute: handle_type, value: thumb_grip, extension: true, pattern: "\\b(tweezers?[- ]like|like (a pair of )?tweezers|held like a pen(cil)?)\\b"}
+  - {id: lock_non, attribute: locking_mechanism, value: non_locking, polarity: absent, pattern: "\\b(non[- ]?locking|without (a )?(ratchet|lock(ing)? mechanism)|no (ratchet|locking mechanism))\\b"}
+  - {id: lock_ratchet, attribute: locking_mechanism, value: ratchet, pattern: "\\bratchet(s|ed|ing)?\\b"}
+  - {id: lock_locking, attribute: locking_mechanism, value: locking, pattern: "(?<!non-)(?<!non )\\b(locking (mechanism|forceps|instrument)|lock(s)? (in place|closed|shut))\\b"}
+  - {id: joint_box, attribute: joint_structure, value: box_joint, extension: true, pattern: "\\bbox[- ]?(joint|lock)\\b"}
+  - {id: joint_hinge, attribute: joint_structure, value: hinged, extension: true, pattern: "\\bhinged?\\b"}
+  - {id: end_double, attribute: ends, value: double_ended, pattern: "\\bdouble[- ]ended\\b"}
+  - {id: we_rake, attribute: working_end_type, value: prong, pattern: "\\b(rake|prongs?|pronged|claws?|cat[’']s paw)\\b"}
+  - {id: we_hook, attribute: working_end_type, value: hook, pattern: "\\bhook(s|ed)?\\b"}
+  - {id: we_blade_ret, attribute: working_end_type, value: blade, pattern: "\\b(retractor blades?|(flat|broad|curved|right[- ]angled?) blades?)\\b"}
+  - {id: we_ring, attribute: working_end_type, value: ring, pattern: "\\b(ring[- ]shaped|oval|circular) (jaws?|tips?|ends?)\\b"}
+  - {id: fen, attribute: fenestrated, value: fenestrated, pattern: "\\bfenestrat(ed|ion|ions)\\b"}
+  - {id: curv_angled, attribute: working_end_curvature, value: angled, pattern: "\\b(angled|angulated|right[- ]angled?|90[- ]?°|90[- ]degree)\\b"}
+  - {id: curv_curved, attribute: working_end_curvature, value: curved, pattern: "\\bcurved\\b"}
+  - {id: curv_straight, attribute: working_end_curvature, value: straight, pattern: "\\bstraight\\b"}
+  - {id: weight_heavy, attribute: pattern_weight, value: heavy, pattern: "\\b(heavy|heavier|robust|sturdy|stout|fat)\\b(?!,? (and )?(hard|thick|tough|dense|tissues?|fascia|work|structures?))"}
+  - {id: weight_delicate, attribute: pattern_weight, value: delicate, pattern: "\\b(delicate|lighter|light[- ]weight|finer|slender)\\b(?! (work|tissues?|structures?|surgery|dissection|incisions?|procedures?|handling|operations?|vessels?|suturing|cutting|grasping|manipulation))"}
+  - {id: prop_long_handle, attribute: structural_proportion, value: long_handles_short_blades, extension: true,
+     pattern: "\\b(long (handles?|shanks?)[^.]{0,40}short (blades?|jaws?)|short (blades?|jaws?)[^.]{0,40}long (handles?|shanks?)|handle[- ]to[- ]blade ratio)\\b"}
+  - {id: blade_short_broad, attribute: blade_geometry, value: short_broad_blades, extension: true, pattern: "\\b(short|stubby)[^.]{0,20}(broad|wide|fat|thick) blades?\\b|\\bfat\\b[^.]{0,30}scissors"}
+  - {id: blade_long_thin, attribute: blade_geometry, value: long_thin_blades, extension: true, pattern: "\\blong[^.]{0,15}(thin|slender|narrow|fine) blades?\\b"}
+  - {id: jaw_long, attribute: jaw_geometry, value: long_jaws, extension: true, pattern: "\\blong[^.]{0,20}jaws?\\b"}
+  - {id: jaw_short, attribute: jaw_geometry, value: short_jaws, extension: true, pattern: "\\bshort[^.]{0,20}jaws?\\b"}
+  - {id: prong_n, attribute: prong_count, value: from_number, pattern: "\\b(one|two|three|four|five|six|\\d)[- ]?(pronged|prongs?|toothed rake|claws?)\\b"}
+  - {id: tooth_non, attribute: tooth_presence, value: non_toothed, polarity: absent, pattern: "\\b(non[- ]?toothed|untoothed|without teeth|no teeth|atraumatic tips?)\\b"}
+  - {id: tooth_yes, attribute: tooth_presence, value: toothed, pattern: "(?<!non-)(?<!non )(?<!un)\\b(toothed|rat[- ]tooth(ed)?|with teeth|teeth at the (tip|end)s?|interlocking teeth)\\b"}
+  - {id: tooth_n, attribute: tooth_pattern, value: from_ratio, pattern: "\\b(\\d)\\s*(?:x|×|:|-to-| by )\\s*(\\d)\\b(?=[^.]{0,20}teeth|[^.]{0,5}\\))"}
+  - {id: tip_blunt, attribute: tip_shape, value: blunt, pattern: "\\b(blunt|rounded|dull)[- ](tips?|tipped|ends?|points?)\\b|\\btips? (are|is) (blunt|rounded)\\b"}
+  - {id: tip_sharp, attribute: tip_shape, value: sharp, pattern: "\\b(sharp|pointed|fine)[- ](tips?|tipped|points?)\\b|\\btips? (are|is) (sharp|pointed|fine)\\b"}
+  - {id: prongtip_blunt, attribute: prong_tip_shape, value: blunt, pattern: "\\b(blunt|dull)[^.]{0,15}(prongs?|rake|claws?|hooks?)\\b"}
+  - {id: prongtip_sharp, attribute: prong_tip_shape, value: sharp, pattern: "\\bsharp[^.]{0,15}(prongs?|rake|claws?|hooks?)\\b"}
+  - {id: surf_atrau, attribute: jaw_surface, value: atraumatic, pattern: "\\batraumatic\\b(?! (tissue |vessel |)(grasping|handling|manipulation|dissection|technique|surgery|retraction))"}
+  - {id: surf_serrated, attribute: jaw_surface, value: serrated, pattern: "\\b(serrat(ed|ions?)|ridges lining|interlocking ridges|ridged jaws?)\\b"}
+  - {id: surf_smooth, attribute: jaw_surface, value: smooth, pattern: "\\bsmooth (jaws?|tips?|surfaces?|blades?)\\b"}
+  - {id: serr_long, attribute: serration_pattern, value: longitudinal, pattern: "\\b(longitudinal(ly)?|vertical) (serrations?|ridges|grooves)\\b"}
+  - {id: serr_trans, attribute: serration_pattern, value: transverse, pattern: "\\b(transverse|horizontal) (serrations?|ridges|grooves)\\b"}
+  - {id: serr_cross, attribute: serration_pattern, value: cross, pattern: "\\bcross[- ]hatch(ed|ing)?\\b"}
+  - {id: cov_full, attribute: serration_coverage, value: full_jaw, pattern: "\\b(full(y)?|entire|whole)[^.]{0,20}(serrated|serrations?)\\b|\\bserrat(ed|ions?)[^.]{0,25}((full|entire|whole) (length|jaws?)|along the (whole |entire |full )?length of the (jaws?|blades?))\\b"}
+  - {id: cov_partial, attribute: serration_coverage, value: partial, pattern: "\\b(partial(ly)?|distal (half|third|portion))[^.]{0,20}(serrated|serrations?)\\b|\\bserrat(ed|ions?)[^.]{0,25}(only|partly) (at|on|along) the (tip|distal)\\b"}
+  - {id: edge_serrated, attribute: blade_edge, value: serrated, pattern: "\\bserrated (blades?|edges?|cutting edges?)\\b"}
+  - {id: len_cm, attribute: overall_length, value: from_length, pattern: "\\b(\\d+(?:\\.\\d+)?)\\s?(cm|mm)\\b"}
+  - {id: mat_tc, attribute: material, value: tungsten_carbide, pattern: "\\btungsten[- ]carbide\\b"}
+  - {id: mat_ti, attribute: material, value: titanium, pattern: "\\btitanium\\b"}
+  - {id: func, attribute: clinical_function, value: from_verb,
+     pattern: "\\b(?:used|designed|ideal|useful) (?:for|to|in)\\s+(?:[a-z]+\\s+){0,3}?(cut(?:ting)?|dissect(?:ing|ion)?|grasp(?:ing)?|hold(?:ing)?|retract(?:ing|ion)?|clamp(?:ing)?|occlud(?:e|ing)|compress(?:ing)?|sutur(?:e|ing)|debrid(?:e|ing|ement)|incis(?:e|ion|ing)|manipulat(?:e|ing|ion)|ligat(?:e|ing|ion)|block(?:ing)?|suction(?:ing)?|cauteri[sz](?:e|ing|ation))\\b"}
+
+# words that turn a sentence into a statement about several possible values (-> variant_specific)
+variant_cues: "\\b(either|or|both|available in|vari(es|ety|ants?)|range of|may (be|have|come)|can (be|have|come)|comes? in|types? of)\\b"
+# hedges kept as the fact's qualifier
+qualifier_cues: "\\b(usually|typically|often|generally|commonly|relatively|mostly|sometimes|normally)\\b"
+# comparison cues that make a sentence a DIRECT contrast candidate when it names another instrument (or 'others')
+contrast_cues: "\\b(unlike|whereas|compared (to|with)|in contrast|rather than|similar to|resembl\\w*|than|versus|vs\\.?|differ\\w*|(smaller|larger|bigger|heavier|lighter|finer|longer|shorter|wider|narrower|thinner|thicker|stronger|weaker|more|less) (form |)(version|than|form)|version of|alternative to|same as|instead of)\\b"
+# source statements on HOW to tell instruments apart / what to look at (source-supported observation guidance)
+observation_cues: "\\b(note (the|that|how)|look (for|at)|identif\\w* by|identif\\w* (them|it) by|distinguish\\w*|tell (them|it|the two) apart|recogni[sz]\\w* by|characteri[sz]ed by|key feature|distinguishing feature|differentiat\\w*|can be told|can be recogni[sz]ed)\\b"
+# parts named in observation guidance
+parts: "\\b(jaws?|tips?|handles?|finger rings?|rings?|ratchet|blades?|prongs?|shafts?|shanks?|hinge|box joint|teeth|serrations?|working end|hooks?)\\b"
+# product-specific markers (manufacturer education: WPI catalogue numbers, own brand)
+product_cues: "\\b(WPI|our|\\d{5,6}(-[A-Z0-9]+)?|\\d{3,4}-[A-Z])\\b"

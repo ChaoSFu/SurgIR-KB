@@ -1,0 +1,115 @@
+# SurgIR-KB v2 - educational and discriminative knowledge layer: the FIXED source registry.
+# Only these six documents (and the images their own body text embeds) may be used. No other page is a knowledge
+# source. Pages fetched only to establish access and licence terms (robots.txt, terms / copyright pages linked from the
+# source itself) are recorded as licence evidence, never as knowledge.
+#
+# Licence fields are filled from the source's own terms (see licence_evidence) and decide what the pipeline may do:
+#   local_research       store a snapshot locally and extract facts from it (non-commercial research)
+#   third_party_llm      send source text / images to an external LLM API
+#   public_redistribution commit or publish text / images (never done for content; facts and counts only)
+# Values: allowed | not_allowed | unclear. For third_party_llm and public_redistribution "unclear" counts as not allowed
+# (task rule: unclear content is never sent to an external API or committed). For local_research "unclear" content may
+# be stored and processed locally (no external transmission); "not_allowed" blocks any processing.
+version: educational_sources_v2
+
+storage:                       # all v2 data stays out of the KB v1 tree (git-ignored like every data/ path)
+  root: data/kb_v2
+  raw: data/kb_v2/raw
+  manifests: data/kb_v2/manifests
+  derived: data/kb_v2/derived
+  release: data/kb_v2/release
+
+fetch:
+  user_agent_from_default: true   # configs/default.yaml http.user_agent (honest research bot, robots respected)
+  follow_links: false             # never: only the six documents and their embedded images
+  max_requests_per_run: 300
+
+sources:
+  S01:
+    source_name: American College of Surgeons (ACS)
+    source_type: professional_association_education
+    canonical_url: https://www.facs.org/media/wgcmalet/common_surgical_instruments_module.pdf
+    document_title: Common Surgical Instruments Module
+    publisher: American College of Surgeons
+    kind: pdf
+    allowed_hosts: [www.facs.org]
+    licence:
+      local_research: unclear            # no notice in the PDF, no terms linked; publicly posted educational module
+      third_party_llm: unclear
+      public_redistribution: not_allowed
+      basis: "No copyright or licence statement on any of the 5 pages; default copyright of the publisher/author applies."
+      evidence: []
+  S02:
+    source_name: CyberPatient
+    source_type: clinical_education
+    canonical_url: https://resources.cyberpatient.ca/docs/introduction-to-basic-surgical-instruments/
+    document_title: Introduction to Basic Surgical Instruments
+    publisher: CyberPatient (Interactive Health International)
+    kind: html
+    allowed_hosts: [resources.cyberpatient.ca]
+    licence:
+      local_research: unclear
+      third_party_llm: unclear
+      public_redistribution: not_allowed
+      basis: "Page footer: copyright notice of CyberPatient (2024); no terms of use linked from the page."
+      evidence: []
+  S03:
+    source_name: "Geeky Medics: Eponymous Surgical Instruments"
+    source_type: medical_education
+    canonical_url: https://geekymedics.com/eponymous-surgical-instruments/
+    document_title: Eponymous Surgical Instruments
+    publisher: Geeky Medics
+    kind: html
+    allowed_hosts: [geekymedics.com]
+    licence:
+      local_research: unclear
+      third_party_llm: unclear
+      public_redistribution: not_allowed
+      basis: "Page footer: copyright notice of Geeky Medics; no terms of use linked from the page."
+      evidence: []
+  S04:
+    source_name: "Geeky Medics: General Surgical Instruments"
+    source_type: medical_education
+    canonical_url: https://geekymedics.com/general-surgical-instruments/
+    document_title: General Surgical Instruments
+    publisher: Geeky Medics
+    kind: html
+    allowed_hosts: [geekymedics.com]
+    licence:
+      local_research: unclear
+      third_party_llm: unclear
+      public_redistribution: not_allowed
+      basis: "Text: copyright notice of Geeky Medics, no terms linked. Several images carry their own credit and a CC BY-SA
+        link (third-party photographs): those images are reusable under CC BY-SA with attribution, per image (image manifest)."
+      evidence: []
+  S05:
+    source_name: World Precision Instruments (WPI)
+    source_type: manufacturer_education
+    canonical_url: https://wpiinc.com/blogs/all/how-do-i-select-appropriate-surgical-instruments-for-my-application
+    document_title: How do I select appropriate surgical instruments for my application?
+    publisher: World Precision Instruments
+    kind: html
+    allowed_hosts: [wpiinc.com]
+    image_hosts: [cdn.shopify.com]      # the page body embeds its figures and tip-table images from this CDN only
+    licence:
+      local_research: allowed            # 'access, copy, download and print ... for your personal and non-commercial use'
+      third_party_llm: not_allowed       # '... distribution, transmission, ... uploading ... is expressly prohibited'
+      public_redistribution: not_allowed
+      basis: "WPI Terms & Conditions (linked from the page footer): personal, non-commercial copying allowed; modification,
+        distribution, transmission, uploading and derivative works prohibited."
+      evidence: [https://wpiinc.com/pages/terms-conditions]
+  S06:
+    source_name: Association of periOperative Registered Nurses (AORN)
+    source_type: professional_association_education
+    canonical_url: https://info.aorn.org/New-Member-Instrument-Resource.html
+    document_title: General Instrument Identification and Categories
+    publisher: AORN
+    kind: html
+    allowed_hosts: [info.aorn.org]
+    licence:
+      local_research: not_allowed        # 'any form of data extraction or data mining, artificial intelligence training or prompting ... strictly prohibited'
+      third_party_llm: not_allowed
+      public_redistribution: not_allowed
+      basis: "AORN Terms of Use (linked from the page footer): licence limited to personal viewing; data extraction, data mining
+        and AI prompting prohibited without written permission. Page snapshot deleted; only metadata kept; no knowledge extracted."
+      evidence: [https://aorn.org/terms-of-use]
