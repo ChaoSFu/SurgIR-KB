@@ -710,6 +710,33 @@ hashes, encoder, fg version, commit, self-checks, timings), `retrieval/diag_dev_
 recall, channels and unions, gained / lost samples, failure cases). Encoding on a Mac (MPS): 248 query crops in 34 s,
 373 references in 30 s; ranking < 0.3 ms per sample.
 
+## 10e. Retrieval diagnostics, stage 2 (dev_v2 only)
+
+Candidate-recall mechanisms on top of R2, over the full 94-type space, with the same rules as stage 1 (dev_v2 only, frozen
+DINOv2-base and Qwen3.5-9B, no new VLM call, read-only KBs, rankings written without ground truth). Fixed settings in
+`configs/retrieval_stage2.yaml`; derived images and features only under `retrieval/diag_dev_v2/_cache/`.
+
+| Method | R@1 | R@5 | R@10 | R@20 | MRR | vs R2 @5 | vs R2 @20 |
+|---|---:|---:|---:|---:|---:|---|---|
+| R2 view-decoupled | 8.9% | 34.7% | 58.9% | 81.5% | 0.222 | - | - |
+| R5 rotation-aware references (top view) | 11.3% | 43.5% | 59.7% | 75.0% | 0.264 | +13 / -2, p=0.007 | +3 / -11, p=0.06 |
+| R6 safe ROI of the top view | 8.1% | 37.1% | 58.9% | 85.5% | 0.238 | +9 / -6, p=0.61 | +9 / -4, p=0.27 |
+| R7 full 901-image gallery | 7.3% | 37.1% | 58.1% | 74.2% | 0.222 | +8 / -5, p=0.58 | +1 / -10, p=0.012 |
+| R8 gallery hubness calibration | 2.4% | 21.0% | 40.3% | 58.1% | 0.133 | +6 / -23, p=0.002 | +0 / -29, p<0.001 |
+| R9a / R9b E1 semantic rescue (pool of 5) | N/A | 33.1% / 33.9% | N/A | N/A | N/A | +0 / -2, +3 / -4 | N/A |
+| R10 safe ROI + rotation | 10.5% | 41.1% | 64.5% | 81.5% | 0.256 | +13 / -5, p=0.10 | +6 / -6, p=1 |
+
+Rotation is the only significant gain at the E4 pool size (but it also lifts wrong types and loses at R@20); safe ROI gains
+a little at both ends; the full gallery, hubness calibration and E1 rescue do not help. Score gaps between candidates are a
+few thousandths. The full write-up, including the audit and the answers to the stage-2 questions, is
+`docs/retrieval_stage2_dev_v2.md`; per-sample intermediate results stay local (`reports/retrieval_stage2_pipeline_dev_v2.html`).
+
+```bash
+python scripts/retrieval_stage2.py --sample-list benchmark/splits/dev_v2_seed42.json --dataset-root <UFG-SIC root> --e1-run results/E1/local/Qwen3.5-9B/<run_id> --r10 top_input=roi,rotation=1,gallery=fineg,hub=0
+python scripts/eval_retrieval_stage2.py --e1-run results/E1/local/Qwen3.5-9B/<run_id> --e4-compare reports/compare_e4_dev_v2.md
+python scripts/retrieval_stage2_html.py --dataset-root <UFG-SIC root>
+```
+
 ## 11. Status and known issues
 
 | item | status |
