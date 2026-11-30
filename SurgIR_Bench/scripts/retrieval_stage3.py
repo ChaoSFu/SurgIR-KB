@@ -158,8 +158,8 @@ def main() -> int:
         return ims
 
     def enc_key(name):                                # what determines the features: encoder settings, not run state
-        encoder(name)
-        return {"encoder": name, "cfg": settings["encoders"][name]}
+        w = getattr(encoder(name), "weights_sha256", None)  # a local snapshot: its weights, not only its path
+        return {"encoder": name, "cfg": settings["encoders"][name], **({"weights_sha256": w} if w else {})}
 
     def query_vecs(name):
         e = encoder(name)

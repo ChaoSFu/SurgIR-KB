@@ -10,6 +10,9 @@ Every encoder reports identity(): model id, revision, input size, preprocessing,
 """
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
+
 import numpy as np
 from PIL import Image
 
@@ -40,6 +43,19 @@ def _device(torch, dev: str) -> str:
     return "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
 
 
+def weights_sha256(model_dir) -> str | None:
+    """SHA-256 of the safetensors weight file(s) of a local snapshot (sorted by name), or None if there are none."""
+    files = sorted(Path(model_dir).glob("*.safetensors"))
+    if not files:
+        return None
+    h = hashlib.sha256()
+    for f in files:
+        with open(f, "rb") as fh:
+            for block in iter(lambda: fh.read(1 << 20), b""):
+                h.update(block)
+    return h.hexdigest()
+
+
 class DINOv3Encoder:
     kind = "dinov3"
 
@@ -52,6 +68,7 @@ class DINOv3Encoder:
         if self.cfg["feature_type"] not in ("cls", "cls+meanpatch"):
             raise ValueError("feature_type must be cls or cls+meanpatch")
         self.model = None
+        self.weights_sha256 = None
 
     @classmethod
     def from_model(cls, model, cfg: dict | None = None):       # offline tests: an already built (e.g. random tiny) model
@@ -74,6 +91,8 @@ class DINOv3Encoder:
             self.model = AutoModel.from_pretrained(src, **kw).eval()
         except OSError as e:
             raise FileNotFoundError(f"DINOv3 weights not available locally ({src}); no automatic download: {e}") from e
+        if c["model_path"]:                                       # a local snapshot has no Hub revision: record the weights instead
+            self.weights_sha256 = weights_sha256(c["model_path"])
         self.torch, self.dev = torch, _device(torch, c["device"])
         self.model.to(self.dev)
         return self
@@ -109,7 +128,7 @@ class DINOv3Encoder:
                 "image_size": c["image_size"], "preprocess": "pad_square_bgmedian + bicubic resize + ImageNet mean/std",
                 "feature_type": c["feature_type"], "dtype": c["dtype"],
                 "num_register_tokens": int(getattr(m, "num_register_tokens", 0) or 0) if m else None,
-                "hidden_size": getattr(m, "hidden_size", None) if m else None}
+                "hidden_size": getattr(m, "hidden_size", None) if m else None, "weights_sha256": self.weights_sha256}
 
 
 class SigLIP2Encoder:

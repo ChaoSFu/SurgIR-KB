@@ -122,3 +122,16 @@ def test_siglip2_texts_are_lowercased_before_tokenising():
     f = enc.encode_texts(["A photo of a Kelly Clamp.", "a photo of a kelly clamp."])
     assert all(t == t.lower() for batch in seen for t in batch)
     assert np.allclose(f[0], f[1]) and enc.TEXT_PREPROCESS == "lowercase"
+
+
+def test_dinov3_local_snapshot_records_its_weights(tmp_path):
+    pytest.importorskip("torch")
+    import hashlib
+    from transformers import DINOv3ViTConfig, DINOv3ViTModel
+    cfg = DINOv3ViTConfig(hidden_size=32, num_hidden_layers=1, num_attention_heads=2, intermediate_size=64, patch_size=16, image_size=32,
+                          num_register_tokens=2)
+    DINOv3ViTModel(cfg).save_pretrained(tmp_path)
+    enc = DINOv3Encoder({"model_path": str(tmp_path), "image_size": 32, "device": "cpu"}).load()
+    want = hashlib.sha256((tmp_path / "model.safetensors").read_bytes()).hexdigest()
+    assert enc.identity()["weights_sha256"] == want and enc.identity()["num_register_tokens"] == 2
+    assert enc.encode_images([Image.new("RGB", (40, 20), (90, 120, 30))]).shape == (1, 64)

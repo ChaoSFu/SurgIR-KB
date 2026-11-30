@@ -30,6 +30,7 @@ experiments/**/results/
 *.pth
 *.bin
 **/model_weights/
+/DINOv3/
 **/.cache/
 
 # ---- secrets and machine-specific configs
