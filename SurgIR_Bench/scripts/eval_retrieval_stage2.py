@@ -81,6 +81,7 @@ def main() -> int:
         if sorted(rr) != ids:
             raise SystemExit(f"{v} covers other samples")
         ranks[v] = {s: gt_rank(rr[s]["ranking"], gtt[s]) for s in ids}
+    for v, rr in rows.items():
         top1 = {s: rr[s]["ranking"][0] for s in ids}
         r = summarize(ranks[v], gtt, fam, top1)
         r["wrong_top1_types"] = Counter(top1[s] for s in ids if top1[s] != gtt[s]).most_common(6)
