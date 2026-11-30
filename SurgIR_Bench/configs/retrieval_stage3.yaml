@@ -1,0 +1,30 @@
+# Stage-3 retrieval diagnostics (scripts/retrieval_stage3.py): other frozen encoders and image-to-text retrieval.
+# Fixed before running, not tuned. dev_v2 only; test splits are refused. Weights are read from local files only.
+encoders:
+  dinov3:                                   # gated on Hugging Face (Meta DINOv3 licence): not downloaded by this code
+    model_id: facebook/dinov3-vitb16-pretrain-lvd1689m
+    model_revision: null                    # pin when the weights are available
+    model_path: null                        # or a local snapshot directory
+    image_size: 448                         # same input size as the KB DINOv2 encoder (multiple of 16)
+    feature_type: cls+meanpatch             # register tokens excluded from the patch mean
+    dtype: float32
+    device: auto
+    cache_dir: null
+    local_files_only: true
+  siglip2:
+    model_id: google/siglip2-base-patch16-384
+    model_revision: f775b65a79762255128c981547af89addcfe0f88
+    model_path: null
+    dtype: float32
+    device: auto
+    cache_dir: null
+    local_files_only: true
+    text_max_length: 64                     # the model's fixed text length (padding = max_length)
+rotation:
+  angles: [0, 90, 180, 270]                 # as stage 2: references only, top-view channel only
+fusion: type_mean                           # R2: per view max per type, then the mean of the two type scores
+text:
+  aggregation: mean_of_normalised_text_embeddings   # one embedding per KB type from all of its texts
+r14:
+  fusion: rrf                               # equal-weight reciprocal-rank fusion of one visual and the text ranking
+  k: 60
