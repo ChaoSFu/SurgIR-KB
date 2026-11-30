@@ -785,6 +785,55 @@ python scripts/kb_alignment_audit.py --out docs/kb_alignment_audit.md
 python scripts/retrieval_stage3_html.py --dataset-root <UFG-SIC root>
 ```
 
+## 10g. Phase 4: Adaptive Discriminative Retrieval (ADR), dev_v2 only
+
+ADR reorders the frozen R14 Top-20 using KB attributes that differ between the candidates. For each sample it:
+
+1. picks at most 3 attributes;
+2. shows anonymous official references for two value states of each;
+3. asks Qwen3.5-9B, in one call, to observe those attributes on the query images (never to name the instrument);
+4. reranks: +1 if a candidate's usable KB values support the observation, -1 if they refute it, 0 if the knowledge is
+   missing (never penalised).
+
+The variants differ only in how the attributes are picked: A1 uses a fixed priority, A2 discriminability over the
+candidate set (all 190 pairs as denominator), A3 discriminability x a per-view observability prior. A0 is R14. Every
+setting is fixed in `configs/adr_v1.yaml` before any VLM call, and the prompt is `prompts/adr_observe_v1.yaml`. The
+inference side (`src/surgir_bench/adr/`, `adr_freeze_candidates`, `adr_build_index`, `adr_plan`, `adr_run`) never reads
+ground truth and refuses test splits.
+
+| step | script | output (git-ignored) |
+|---|---|---|
+| freeze R14 Top-20 (re-fused from R12b + R13 and checked) | `adr_freeze_candidates.py` | `retrieval/adr_dev_v2/` |
+| Discriminative Evidence Index (read-only from SurgIR-KB) | `adr_build_index.py` | `knowledge/adr_v1/` |
+| attribute plans A1-A3 and pilot list, no VLM | `adr_plan.py` | `results/ADR/dev_v2/plans/` |
+| VLM observation and reranking (GPU server) | `adr_run.py` | `results/ADR/dev_v2/<backend_model>/<run_id>/` |
+| evaluation of plans or runs; knowledge audit; local HTML | `eval_adr.py`, `adr_knowledge_audit.py`, `adr_html.py` | `reports/` |
+
+Steps 1-2 ran on the Mac. The VLM steps did not: the Mac has no Qwen3.5-9B weights.
+
+* Among the 24 KB types of the 47 dev/test classes, only 5 of the 30 same-family pairs have any usable attribute
+  difference (hemostatic forceps 3/15, thumb forceps 0/10).
+* Of the 119 samples with the GT in the Top-20, the A2/A3 plans can separate the GT from a rival in 34 (A1: 15).
+* Fine-detail reference images mostly do not show their attribute in an assistant spot check (2 of 11).
+* All KB knowledge is unreviewed.
+
+Details, the open decisions and the server commands are in `docs/adr_phase4_dev_v2.md`; statistics of the knowledge
+audit are in `docs/adr_knowledge_audit_dev_v2.md`.
+
+```bash
+python scripts/adr_freeze_candidates.py --sample-list benchmark/splits/dev_v2_seed42.json
+python scripts/adr_build_index.py
+python scripts/adr_plan.py
+python scripts/eval_adr.py --plans-only
+```
+
+On the server: rsync the three outputs above, then run the 20-pair pilot first.
+
+```bash
+python scripts/adr_run.py --config configs/adr_qwen35_9b_local.server.yaml --sample-list retrieval/adr_dev_v2/pilot_20pairs.json
+python scripts/eval_adr.py --run-dir results/ADR/dev_v2/local_Qwen3.5-9B/<run_id>
+```
+
 ## 11. Status and known issues
 
 | item | status |
@@ -797,6 +846,7 @@ python scripts/retrieval_stage3_html.py --dataset-root <UFG-SIC root>
 | E3 FineG-RAG (knowledge DB, retrieval, prompt, method, diagnostics) | implemented and tested; knowledge DB and retrieval run on the real data; **VLM runs pending on the server** |
 | E4 AD-VRAG (evidence package, recall, trigger, observe, part retrieval, answer, controls, diagnostics) | implemented and tested (mock end to end on the real KBs, real DINOv2 self-check on the Mac); **VLM runs pending on the server** |
 | retrieval diagnostics, stages 1-3 (§10d-10f) | implemented, tested and run on dev_v2 only; **not run on test_v2** |
+| ADR, Phase 4 (§10g) | implemented and tested offline; Steps 1-2 run on dev_v2 (no VLM); **VLM pilot and full dev_v2 run pending on the server** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
