@@ -1,0 +1,29 @@
+# Offline pipeline test of ADR (no GPU). Outputs are configured strings, NOT model observations.
+experiment:
+  id: ADR
+  adr_config: configs/adr_v1.yaml
+  knowledge_root: knowledge
+
+dataset:
+  root: FGVC12_CVPR2025_Datasets
+  benchmark_root: benchmark
+  verify_images: true
+
+model:
+  backend: mock
+  name: mock-adr
+  mode: hash_cycle
+  responses:
+    - '{"observations": [{"attribute": "jaw_surface", "observed_value": "serrated", "visibility": "visible", "source_view": "top", "reason": "mock"}, {"attribute": "curvature", "observed_value": "curved", "visibility": "visible", "source_view": "side", "reason": "mock"}, {"attribute": "tip_profile", "observed_value": "unknown", "visibility": "insufficient", "source_view": "side", "reason": "mock"}]}'
+    - '{"observations": [{"attribute": "curvature", "observed_value": "straight", "visibility": "visible", "source_view": "top", "reason": "mock"}, {"attribute": "jaw_surface", "observed_value": "smooth", "visibility": "visible", "source_view": "image 1", "reason": "mock"}]}'
+    - 'not json'
+
+generation:
+  max_new_tokens: 64
+  batch_size: 1
+
+output:
+  root: results/ADR_mock
+
+run:
+  abort_after_consecutive_errors: 10

@@ -1,0 +1,37 @@
+# ADR (Phase 4) attribute observation with local Qwen3.5-9B on the GPU server.
+# Copy to configs/adr_qwen35_9b_local.server.yaml (git-ignored) and fill in the two paths.
+# Needs on the server (rsync from the Mac, see README section 10g): knowledge/adr_v1, knowledge/e4_kb_v1/images,
+# knowledge/fineg_kb_v1/images, retrieval/adr_dev_v2, results/ADR/dev_v2/plans and the benchmark.
+experiment:
+  id: ADR
+  adr_config: configs/adr_v1.yaml        # every ADR setting (index, selection, evidence, rerank) lives there
+  knowledge_root: knowledge              # reference image files are relative to it
+
+dataset:
+  root: /path/to/UFG-SIC                 # folder holding major/minor_tray_images_fgvc12
+  benchmark_root: benchmark
+  verify_images: true
+
+model:
+  backend: local
+  name: Qwen3.5-9B
+  model_path: /path/to/Qwen3.5-9B        # local snapshot; weights are never downloaded by this code
+  device: cuda
+  device_map: auto
+  torch_dtype: bfloat16
+  local_files_only: true
+  enable_thinking: false
+  attn_implementation: null
+  processor_min_pixels: null
+  processor_max_pixels: null
+
+generation:
+  do_sample: false                       # greedy: identical inputs give identical outputs, so calls are reused
+  max_new_tokens: 512
+  batch_size: 1
+
+output:
+  root: results/ADR
+
+run:
+  abort_after_consecutive_errors: 10

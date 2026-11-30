@@ -1,0 +1,100 @@
+# Phase 4: Adaptive Discriminative Retrieval (ADR), version adr_v1. dev_v2 only.
+# Every value below is fixed before any VLM call and is the same for A1, A2 and A3; only `selection.strategy` differs
+# between the variants. Changing anything here makes a new version (adr_v2, ...), never an in-place edit.
+version: adr_v1
+
+candidates:                                   # frozen R14 generator (scripts/adr_freeze_candidates.py)
+  source_dir: retrieval/diag_dev_v2           # R14 = RRF(k=60) of R12b (SigLIP2 image, rotation) and R13 (lowercased text)
+  variant: R14
+  inputs: [R12b, R13]
+  top_k: 20
+  out_dir: retrieval/adr_dev_v2
+
+index:                                        # scripts/adr_build_index.py (read-only derivation from SurgIR-KB)
+  out_dir: knowledge/adr_v1
+  # discrete attributes that can be checked by eye; absolute dimensions and presence-only flags
+  # (toothed, fenestrated, tying_platform: the KB documents only "present", never "absent") are left out
+  attributes:
+    working_end_type: {label: "type of working end", whole_view: true,
+                       values: {blade: "a solid blade", prong: "prongs / rake teeth", "blade / prong": "blade and prongs"}}
+    curvature: {label: "curvature of the working end", whole_view: true,
+                values: {straight: "straight", curved: "curved", angled: "angled (a distinct bend)", curved_sideways: "curved sideways"}}
+    handle_design: {label: "handle design", whole_view: true, values: {ring_handle: "two finger rings"}}
+    locking_mechanism: {label: "locking mechanism between the handles", whole_view: true,
+                        values: {ratchet: "ratchet with several steps", locking_catch: "single locking catch", none: "no lock"}}
+    jaw_surface: {label: "gripping surface of the jaws", whole_view: false,
+                  values: {serrated: "serrated", smooth: "smooth", atraumatic: "atraumatic (DeBakey-type) jaw profile", fine_teeth: "fine teeth"}}
+    jaw_design: {label: "design of the jaws", whole_view: true,
+                 values: {blade: "solid jaws", fenestrated: "fenestrated (open window) jaws", "blade/prong": "jaws with a prong"}}
+    tip_profile: {label: "profile of the two blade tips", whole_view: false,
+                  values: {"sharp/sharp": "both tips sharp", "sharp/blunt": "one tip sharp, one blunt", "blunt/blunt": "both tips blunt"}}
+    teeth_pattern: {label: "teeth at the tips (teeth on the two jaws, e.g. 1x2)", whole_view: false}
+    prong_count: {label: "number of prongs", whole_view: true}
+    prong_pattern: {label: "prong pattern (prongs on the two arms, e.g. 2x3)", whole_view: true}
+    prong_tip: {label: "tips of the prongs", whole_view: false, values: {sharp: "sharp", blunt: "blunt"}}
+    serration_pattern: {label: "direction of the jaw serrations", whole_view: false}
+    serration_extent: {label: "extent of the serrations along the jaws", whole_view: false,
+                       values: {full_jaw: "serrated along the full jaw length", half_of_jaw: "serrated along only about half of the jaw length"}}
+    jaw_to_shank_length_ratio: {label: "length of the jaws relative to the shanks", whole_view: true}
+    jaw_width_qualitative: {label: "width of the jaws (relative)", whole_view: false}
+    blade_edge: {label: "edge of the blade", whole_view: false}
+  # research-derived compatibility of values (not manufacturer facts): compatible values never count as a difference
+  compatible_values:
+    curvature: [[curved, curved_sideways]]
+    jaw_surface: [[atraumatic, serrated], [fine_teeth, serrated]]
+    working_end_type: [["blade / prong", blade], ["blade / prong", prong]]
+    jaw_design: [["blade/prong", blade]]
+  scope:                                      # per (type, attribute), from the SKU facts of the type's products
+    common_min_products: 2                    # one value, >= 2 products and >= 2 manufacturers -> type_common
+    common_min_manufacturers: 2               # one value, >= 2 products, 1 manufacturer -> type_typical; 1 product -> sku_specific
+    refute_min_products: 2                    # a type is refuted only by attributes documented this broadly
+    refute_min_manufacturers: 2               # (type_common, or a variant attribute documented by >= 2 manufacturers)
+  usable_scopes: [type_common, type_typical, variant]   # sku_specific, conflict and unknown never support or refute
+  images:                                     # reference images available in the packages (knowledge/e4_kb_v1, knowledge/fineg_kb_v1)
+    tiers: [part_spot_checked, part_unchecked, global_whole_view]   # preference order
+    fine_detail_attributes: [jaw_surface, tip_profile, teeth_pattern, prong_tip, serration_pattern, serration_extent, blade_edge]
+    # low-resolution close-ups are not used for fine-detail attributes; global images only for whole_view attributes
+
+selection:
+  max_attributes: 3
+  min_known_candidates: 2                     # "valid reference knowledge": usable knowledge for >= 2 of the 20 candidates
+  # A1: candidate-independent priority (working end, handle, lock first)
+  fixed_priority: [working_end_type, curvature, handle_design, locking_mechanism, jaw_surface, jaw_design, tip_profile,
+                   teeth_pattern, prong_count, prong_pattern, serration_pattern, serration_extent, jaw_to_shank_length_ratio,
+                   prong_tip, jaw_width_qualitative, blade_edge]
+  # A3: observability prior per view (a prior, not proof that the attribute is visible); score = discriminability x max
+  observability_prior:
+    handle_design: {topCam: 1.0, sideView: 0.5}
+    locking_mechanism: {topCam: 1.0, sideView: 0.5}
+    jaw_to_shank_length_ratio: {topCam: 0.8, sideView: 0.5}
+    working_end_type: {topCam: 0.7, sideView: 1.0}
+    curvature: {topCam: 0.7, sideView: 1.0}
+    jaw_design: {topCam: 0.7, sideView: 1.0}
+    tip_profile: {topCam: 0.5, sideView: 1.0}
+    prong_count: {topCam: 0.6, sideView: 0.6}
+    prong_pattern: {topCam: 0.6, sideView: 0.6}
+    prong_tip: {topCam: 0.5, sideView: 0.5}
+    jaw_surface: {topCam: 0.5, sideView: 0.5}
+    serration_pattern: {topCam: 0.5, sideView: 0.5}
+    serration_extent: {topCam: 0.5, sideView: 0.5}
+    teeth_pattern: {topCam: 0.4, sideView: 0.4}
+    jaw_width_qualitative: {topCam: 0.4, sideView: 0.4}
+    blade_edge: {topCam: 0.3, sideView: 0.3}
+
+evidence:
+  max_images_per_attribute: 2                 # two different value states per attribute
+  reference_max_side: 512
+
+observation:
+  prompt: prompts/adr_observe_v1.yaml
+  query_max_side: null                        # query images at original resolution (1000 x 1000), as in E1-E4
+
+rerank:
+  rank_score: linear                          # R14 rank r of K -> (K - r) / (K - 1), in [0, 1]
+  evidence_weight: 0.5                        # final = rank_score + weight * (sum of +1 / -1 / 0) / (number of selected attributes)
+  support: 1
+  refute: -1
+
+pilot:
+  n_unique_pairs: 20                          # fixed random draw over unique image pairs (sha256 of the two images), no GT
+  salt: adr_pilot_v1
