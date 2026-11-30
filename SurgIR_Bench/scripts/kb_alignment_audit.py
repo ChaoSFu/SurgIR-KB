@@ -186,13 +186,24 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = review + part_flags
     with open(out.with_name("kb_alignment_review.csv"), "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=["item", "id", "label", "kb_type", "issue", "in_retrieval_split"])
+        w = csv.DictWriter(fh, fieldnames=["item", "id", "label", "kb_type", "issue", "in_retrieval_split"], lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
     out.write_text(markdown(classes, type_rows, review, part_flags, part_refs, volk, rake_classes, cards), encoding="utf-8")
     print(out.read_text(encoding="utf-8")[:4000])
     print(f"written: {rel_to_bench(out)} and {rel_to_bench(out.with_name('kb_alignment_review.csv'))} ({len(rows)} review rows)")
     return 0
+
+
+NAME_TERMS = ("volkmann", "israel", "miller", "ollier", "rake", "fistula hook", "bone hook", "sharp", "blunt")
+
+
+def name_profile(names: list[str]) -> str:
+    """Counts of a few fixed terms and of the prong numbers over product names, so that no manufacturer text is quoted."""
+    low = [n.lower() for n in names]
+    terms = ", ".join(f"'{t}' {sum(t in n for n in low)}" for t in NAME_TERMS)
+    prongs = Counter(m for n in low for m in re.findall(r"(\d+)[ -]prong", n))
+    return f"{len(names)} names; {terms}; prong counts named: " + (", ".join(f"{k}: {v}" for k, v in sorted(prongs.items(), key=lambda x: int(x[0]))) or "none")
 
 
 def markdown(classes, type_rows, review, part_flags, part_refs, volk, rake_classes, cards) -> str:
@@ -220,8 +231,9 @@ def markdown(classes, type_rows, review, part_flags, part_refs, volk, rake_class
          "## Rake Retractor -> Volkmann Rake Retractor", "",
          "* Basis: the SurgIR-KB taxonomy lists \"Rake Retractor\" as an alias of `volkmann_rake_retractor` and its match pattern accepts a bare "
          "\"rake\"; the benchmark classes are " + ", ".join(f"{c['label']} ({c['n']})" for c in rake_classes) + ".",
-         f"* The KB type pools {len(volk.get('product_ids') or [])} products from {', '.join(volk.get('manufacturers') or [])}; its observed names include: "
-         + "; ".join((volk.get("observed_names") or [])[:15]) + ".",
+         f"* The KB type pools {len(volk.get('product_ids') or [])} products from {', '.join(volk.get('manufacturers') or [])}. "
+         "Counts over its observed product names (the names themselves are manufacturer text and are not quoted here): "
+         + name_profile(volk.get("observed_names") or []) + ".",
          "* So the mapping is name-based and the KB type is broader than the benchmark classes (it also holds single-prong fistula and bone hooks). "
          "It is listed for review; it is not changed.", "",
          "## Retrieval-split classes", "",

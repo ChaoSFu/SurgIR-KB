@@ -1,0 +1,90 @@
+item,id,label,kb_type,issue,in_retrieval_split
+benchmark_class,ufg_019,Forcep Harms Tying Curved,type:harms_tying_forceps,only 3 reference image(s) in the full gallery,False
+benchmark_class,ufg_025,Hook Gass Retinal Detachment,type:gass_retinal_hook,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_025,Hook Gass Retinal Detachment,type:gass_retinal_hook,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_025,Hook Gass Retinal Detachment,type:gass_retinal_hook,no visually checkable attribute on the type card,False
+benchmark_class,ufg_037,Scissors Wescott Tenotomy Curved Blunt,type:westcott_scissors,only 3 reference image(s) in the full gallery,False
+benchmark_class,ufg_024,Handle Beaver Blade #3 w Collet Screw,type:beaver_blade_handle,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_024,Handle Beaver Blade #3 w Collet Screw,type:beaver_blade_handle,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_024,Handle Beaver Blade #3 w Collet Screw,type:beaver_blade_handle,no visually checkable attribute on the type card,False
+benchmark_class,ufg_008,Clamp Edna 3 12,type:towel_clamp_general,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_012,Forcep Bipolar McPherson Straight,type:mcpherson_bipolar_forceps,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_012,Forcep Bipolar McPherson Straight,type:mcpherson_bipolar_forceps,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_012,Forcep Bipolar McPherson Straight,type:mcpherson_bipolar_forceps,no visually checkable attribute on the type card,False
+benchmark_class,ufg_002,Adapter Male Flusing White Plastic,,no KB type (unmapped),False
+benchmark_class,ufg_026,Hook Manipulating Sinskey II Lens 0.2mm Angled,type:sinskey_hook,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_026,Hook Manipulating Sinskey II Lens 0.2mm Angled,type:sinskey_hook,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_026,Hook Manipulating Sinskey II Lens 0.2mm Angled,type:sinskey_hook,no visually checkable attribute on the type card,False
+benchmark_class,ufg_001,Adapter Female Flusing White Plastic,,no KB type (unmapped),False
+benchmark_class,ufg_021,Forcep McPherson Tying Angled,type:mcpherson_tying_forceps,only 3 reference image(s) in the full gallery,False
+benchmark_class,ufg_020,Forcep Landers Vitrectomy Lens,,no KB type (unmapped),False
+benchmark_class,ufg_036,Scissors Wescott Stitch Curved Sharp Tips,type:westcott_scissors,only 3 reference image(s) in the full gallery,False
+benchmark_class,ufg_018,Forcep Cross-Action Scleral Plug,,no KB type (unmapped),False
+benchmark_class,ufg_038,Speculum Barraquer Eye Adult 15mm Blade,type:barraquer_eye_speculum,only 1 reference image(s) in the full gallery,False
+benchmark_class,ufg_038,Speculum Barraquer Eye Adult 15mm Blade,type:barraquer_eye_speculum,no visually checkable attribute on the type card,False
+benchmark_class,ufg_023,Forcep Nugent Utility Angled 45 Deg Serrated Jaw,type:nugent_forceps,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_023,Forcep Nugent Utility Angled 45 Deg Serrated Jaw,type:nugent_forceps,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_023,Forcep Nugent Utility Angled 45 Deg Serrated Jaw,type:nugent_forceps,no visually checkable attribute on the type card,False
+benchmark_class,ufg_033,Retractor Schepens Orbital,type:schepens_retractor,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_033,Retractor Schepens Orbital,type:schepens_retractor,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_033,Retractor Schepens Orbital,type:schepens_retractor,no visually checkable attribute on the type card,False
+benchmark_class,ufg_011,Depressor Schocket Scleral Double Ended,type:scleral_depressor,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_011,Depressor Schocket Scleral Double Ended,type:scleral_depressor,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_011,Depressor Schocket Scleral Double Ended,type:scleral_depressor,no visually checkable attribute on the type card,False
+benchmark_class,ufg_032,Needle Holder McPherson Non-Locking X-Delicate Straight,type:mcpherson_needle_holder,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_032,Needle Holder McPherson Non-Locking X-Delicate Straight,type:mcpherson_needle_holder,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_032,Needle Holder McPherson Non-Locking X-Delicate Straight,type:mcpherson_needle_holder,no visually checkable attribute on the type card,False
+benchmark_class,ufg_022,Forcep McPherson Tying Straight,type:mcpherson_tying_forceps,only 3 reference image(s) in the full gallery,False
+benchmark_class,ufg_005,Cannula Angled Viscoelastic Aspirating 19g,type:ophthalmic_cannula,generic name 'Viscoelastic Aspirating Cannula' mapped to the specific type 'Ophthalmic Irrigating / Aspirating Cannula' (rule cannula),False
+benchmark_class,ufg_005,Cannula Angled Viscoelastic Aspirating 19g,type:ophthalmic_cannula,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_006,Cannula Gills Aspirating 25g 5mm Tip,type:ophthalmic_cannula,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_031,Needle Holder McPherson Locking X-Delicate Curved,type:mcpherson_needle_holder,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_031,Needle Holder McPherson Locking X-Delicate Curved,type:mcpherson_needle_holder,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_031,Needle Holder McPherson Locking X-Delicate Curved,type:mcpherson_needle_holder,no visually checkable attribute on the type card,False
+benchmark_class,ufg_010,Depressor OConnor Scleral Marker,type:scleral_depressor,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_010,Depressor OConnor Scleral Marker,type:scleral_depressor,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_010,Depressor OConnor Scleral Marker,type:scleral_depressor,no visually checkable attribute on the type card,False
+benchmark_class,ufg_007,Cannula Perfluoron Chang IA,,no KB type (family_only),False
+benchmark_class,ufg_028,Hook Muscle Jameson SM,type:jameson_muscle_hook,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_028,Hook Muscle Jameson SM,type:jameson_muscle_hook,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_028,Hook Muscle Jameson SM,type:jameson_muscle_hook,no visually checkable attribute on the type card,False
+benchmark_class,ufg_041,Speculum Lieberman Eye w Adjustable V-Wire Blade,type:lieberman_eye_speculum,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_041,Speculum Lieberman Eye w Adjustable V-Wire Blade,type:lieberman_eye_speculum,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_041,Speculum Lieberman Eye w Adjustable V-Wire Blade,type:lieberman_eye_speculum,no visually checkable attribute on the type card,False
+benchmark_class,ufg_040,Speculum Barraquer Heavy Wire Lid 19mm Blade,type:barraquer_eye_speculum,only 1 reference image(s) in the full gallery,False
+benchmark_class,ufg_040,Speculum Barraquer Heavy Wire Lid 19mm Blade,type:barraquer_eye_speculum,no visually checkable attribute on the type card,False
+benchmark_class,ufg_003,Bull Dog Serrefine Small Straight,,no KB type (unmapped),False
+benchmark_class,ufg_013,Forcep Bishop Harmon w Teeth,type:bishop_harmon_forceps,no visually checkable attribute on the type card,False
+benchmark_class,ufg_039,Speculum Barraquer Eye Pediatric 9mm Blade,type:barraquer_eye_speculum,only 1 reference image(s) in the full gallery,False
+benchmark_class,ufg_039,Speculum Barraquer Eye Pediatric 9mm Blade,type:barraquer_eye_speculum,no visually checkable attribute on the type card,False
+benchmark_class,ufg_014,Forcep Bonaccolto Conjuctivia,type:bonaccolto_forceps,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_014,Forcep Bonaccolto Conjuctivia,type:bonaccolto_forceps,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_014,Forcep Bonaccolto Conjuctivia,type:bonaccolto_forceps,no visually checkable attribute on the type card,False
+benchmark_class,ufg_065,FORCEP FERRIS SMITH,type:ferris_smith_forceps,only 3 reference image(s) in the full gallery,True
+benchmark_class,ufg_050,CLAMP DEBAKEY ANEURYSM 10,type:debakey_vascular_clamp,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_050,CLAMP DEBAKEY ANEURYSM 10,type:debakey_vascular_clamp,only 1 reference image(s) in the full gallery,False
+benchmark_class,ufg_050,CLAMP DEBAKEY ANEURYSM 10,type:debakey_vascular_clamp,no visually checkable attribute on the type card,False
+benchmark_class,ufg_048,CLAMP BACKHAUS 5 14,type:backhaus_towel_clamp,no visually checkable attribute on the type card,True
+benchmark_class,ufg_051,CLAMP EDNA 5 12,type:towel_clamp_general,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_076,CLAMP BACKHAUS 4,type:backhaus_towel_clamp,no visually checkable attribute on the type card,True
+benchmark_class,ufg_080,FORCEP SMOOTH 6,type:standard_dressing_forceps,generic name 'General Forceps' mapped to the specific type 'Standard Dressing (Anatomical) Forceps' (rule dressing forceps|anatomical forceps|anatomic forceps|standard anatomic),True
+benchmark_class,ufg_084,RETRACTOR ARMY NAVY,type:army_navy_retractor,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_084,RETRACTOR ARMY NAVY,type:army_navy_retractor,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_084,RETRACTOR ARMY NAVY,type:army_navy_retractor,no visually checkable attribute on the type card,False
+benchmark_class,ufg_092,RETRACTOR VEIN,,no KB type (family_only),False
+benchmark_class,ufg_086,RETRACTOR GOULET,type:goulet_retractor,KB type names are not scored as the GT answer,False
+benchmark_class,ufg_086,RETRACTOR GOULET,type:goulet_retractor,only 0 reference image(s) in the full gallery,False
+benchmark_class,ufg_086,RETRACTOR GOULET,type:goulet_retractor,no visually checkable attribute on the type card,False
+benchmark_class,ufg_077,CLAMP HEMOSTAT STRAIGHT 5 12,,no KB type (family_only),False
+benchmark_class,ufg_087,RETRACTOR LOBE,,no KB type (family_only),False
+benchmark_class,ufg_081,FORCEP W TEETH 6,type:standard_tissue_forceps_toothed,"generic name 'General Forceps' mapped to the specific type 'Standard Surgical (Tissue) Forceps, toothed' (rule surgical forceps|standard surgical|tissue forceps)",True
+benchmark_class,ufg_081,FORCEP W TEETH 6,type:standard_tissue_forceps_toothed,only 1 reference image(s) in the full gallery,True
+benchmark_class,ufg_081,FORCEP W TEETH 6,type:standard_tissue_forceps_toothed,no visually checkable attribute on the type card,True
+kb_type,type:barraquer_eye_speculum,Barraquer Eye (Lid) Speculum,type:barraquer_eye_speculum,benchmark classes map to it but it has 1 reference image(s),
+kb_type,type:debakey_vascular_clamp,DeBakey Vascular / Aneurysm Clamp,type:debakey_vascular_clamp,benchmark classes map to it but it has 1 reference image(s),
+kb_type,type:ferris_smith_forceps,Ferris Smith Tissue Forceps,type:ferris_smith_forceps,benchmark classes map to it but it has 3 reference image(s),
+kb_type,type:harms_tying_forceps,Harms Tying Forceps,type:harms_tying_forceps,benchmark classes map to it but it has 3 reference image(s),
+kb_type,type:mcpherson_tying_forceps,McPherson Tying Forceps,type:mcpherson_tying_forceps,benchmark classes map to it but it has 3 reference image(s),
+kb_type,type:standard_tissue_forceps_toothed,"Standard Surgical (Tissue) Forceps, toothed",type:standard_tissue_forceps_toothed,benchmark classes map to it but it has 1 reference image(s),
+kb_type,type:westcott_scissors,Westcott Scissors,type:westcott_scissors,benchmark classes map to it but it has 3 reference image(s),
+mapping,type:volkmann_rake_retractor,Rake Retractor -> Volkmann Rake Retractor,type:volkmann_rake_retractor,"KB type pools Volkmann (1-6 prongs), Israel, Miller, Ollier rakes and single-prong fistula / bone hooks; the benchmark classes are blunt 3/4/6-prong rakes: check that the reference images show multi-prong rakes",True

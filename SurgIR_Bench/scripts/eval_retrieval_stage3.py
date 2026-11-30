@@ -6,8 +6,9 @@
 Unified table over R0, R2, R5, R6, R10 (stages 1-2) and R11a/b, R12a/b, R13, R14 (stage 3; blocked variants are listed
 with the reason), the R13 channels, recall per family, wrong top-1 types (Kelly / Crile and across KB families),
 rotation gains per encoder, what image-to-text recovers that the best visual ranking misses (and whether that meets
-the pre-specified R14 condition), fixed top-20 candidate budgets of the stage-2 rankings, and per-encoder score gaps
-(diagnostic only: cosine gaps are not comparable between encoders).
+the pre-specified R14 condition), fixed top-20 candidate budgets of the stage-2 rankings, cluster-bootstrap intervals of
+the difference to R2 (duplicate groups and, conservatively, GT classes resampled whole) with recall on the unique image
+pairs, and per-encoder score gaps (diagnostic only: cosine gaps are not comparable between encoders).
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from surgir_bench.common import ENV_OVERRIDES, git_info, read_json, read_jsonl, rel_to_bench, resolve_path, write_json  # noqa: E402
 from surgir_bench.evaluation.ground_truth import load_ground_truth  # noqa: E402
-from surgir_bench.evaluation.paired import mcnemar_exact  # noqa: E402
+from surgir_bench.evaluation.paired import cluster_key, mcnemar_exact, paired_bootstrap  # noqa: E402
 from surgir_bench.evaluation.retrieval_diag_eval import KS, gained_lost, gt_rank, summarize  # noqa: E402
 from surgir_bench.evaluation.retrieval_stage2_eval import merged_pool  # noqa: E402
 
@@ -145,6 +146,19 @@ def main() -> int:
                        "in_top20_not_top5": sum(1 for s in ids if ranks[best20][s] and 5 < ranks[best20][s] <= 20),
                        "outside_top20": sum(1 for s in ids if not ranks[best20][s] or ranks[best20][s] > 20)}
 
+    # uncertainty: byte-identical image pairs appear in both trays, so samples are not independent
+    def hits(v, k, keep):
+        return [bool(ranks[v][s] and ranks[v][s] <= k) for s in keep]
+    uniq = [s for s in ids if not gt[s].get("duplicate_group") or gt[s]["duplicate_group"] == s]
+    unc = {}
+    for v in [x for x, _ in ROWS if x in ranks and not x.endswith("-v0")]:
+        unc[v] = {"unique_pairs": {str(k): round(float(np.mean(hits(v, k, uniq))), 4) for k in (5, 20)}}
+        if v != a.baseline:
+            for k in (5, 20):
+                unc[v][str(k)] = {u: paired_bootstrap(hits(a.baseline, k, ids), hits(v, k, ids), [cluster_key(gt[s], u) for s in ids])
+                                  for u in ("duplicate_group", "class")}
+    rep["uncertainty"] = {"n_unique_pairs": len(uniq), "n_resamples": 10000, "seed": 0, "rows": unc}
+
     out = resolve_path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     write_json(out.with_suffix(".json"), rep)
@@ -201,6 +215,17 @@ def markdown(rep: dict, nm) -> str:
         L += ["", "## Fixed top-20 candidate budgets (stage-2 rankings)", "", "| budget | recall | candidates | vs R6 top 20 | per family |", "|---|---|---|---|---|"]
         for k, x in rep["wide_pool"].items():
             L.append(f"| {k} | {pct(x['recall'])} | {x['size']} | {x.get('vs_R6_top20', '-')} | {x.get('per_family', '-')} |")
+    if rep.get("uncertainty"):
+        u = rep["uncertainty"]
+        ci = lambda d: f"{100 * d['diff']:+.1f} [{100 * d['ci_low']:+.1f}, {100 * d['ci_high']:+.1f}]"  # noqa: E731
+        L += ["", f"## Uncertainty against {rep['baseline']} (cluster bootstrap, {u['n_resamples']} resamples, seed {u['seed']})", "",
+              f"Byte-identical image pairs sit in both trays: {rep['n_samples']} samples, {u['n_unique_pairs']} unique image pairs. "
+              "Differences in recall points with 95% intervals; duplicate groups resampled whole, and (conservative) whole GT classes.", "",
+              "| method | R@5 unique pairs | R@20 unique pairs | ΔR@5 (dup groups) | ΔR@5 (classes) | ΔR@20 (dup groups) | ΔR@20 (classes) |",
+              "|---|---|---|---|---|---|---|"]
+        for v, x in u["rows"].items():
+            d = [ci(x[k][c]) if k in x else "-" for k in ("5", "20") for c in ("duplicate_group", "class")]
+            L.append(f"| {v} | {pct(x['unique_pairs']['5'])} | {pct(x['unique_pairs']['20'])} | " + " | ".join(d) + " |")
     b = rep["best_r20"]
     L += ["", "## Best wide pool", "", f"* {b['variant']}: R@20 {pct(b['recall20'])}; GT in the top 20 but not the top 5: {b['in_top20_not_top5']}; outside the top 20: {b['outside_top20']}"]
     L += ["", "## Score gaps (diagnostic; not comparable across encoders)", ""] + [f"* {v}: {res[v]['score_gaps']}" for v in vs if res[v].get("score_gaps")]
