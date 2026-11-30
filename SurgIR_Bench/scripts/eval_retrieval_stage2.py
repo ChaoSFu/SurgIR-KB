@@ -37,7 +37,7 @@ from surgir_bench.evaluation.retrieval_stage2_eval import (crosstab, merged_pool
 MAIN = [("R0", "R0 Original"), ("R2", "R2 Decoupled"), ("R5", "R5 Rotation"), ("R6", "R6 Safe ROI"), ("R7", "R7 Full Gallery"),
         ("R8", "R8 Hubness Calibration"), ("R9a", "R9a Type Rescue"), ("R9b", "R9b Family + Type Rescue"), ("R10", "R10 Best Combination")]
 EXTRA = [("R2-top", "R2 top view only"), ("R5-top", "R5 top view only, rotation"), ("R6-top", "R6 top view only, safe ROI"),
-         ("R1-top", "R1-top (stage 1, fg_v1 top view)")]
+         ("R1-top", "R1-top (stage 1, fg_v1 top view)"), ("R10-R5-R9b", "R5 pool + R9b semantic rescue")]
 FOCUS = ["type:ferris_smith_forceps", "type:standard_tissue_forceps_toothed", "type:backhaus_towel_clamp", "type:webster_needle_holder",
          "type:metzenbaum_scissors"]
 
