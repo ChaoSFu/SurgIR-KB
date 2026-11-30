@@ -737,6 +737,48 @@ python scripts/eval_retrieval_stage2.py --e1-run results/E1/local/Qwen3.5-9B/<ru
 python scripts/retrieval_stage2_html.py --dataset-root <UFG-SIC root>
 ```
 
+## 10f. Retrieval diagnostics, stage 3 (dev_v2 only)
+
+Other frozen encoders and image-to-text retrieval, with the stage-1/2 rules (dev_v2 only, no new VLM call, read-only KBs,
+full 94-type space, rankings written without ground truth). Encoders live in `src/surgir_bench/retrieval/encoders.py`
+(local weights only, never downloaded); KB type texts in `src/surgir_bench/retrieval/type_text.py`; fixed settings in
+`configs/retrieval_stage3.yaml`.
+
+| Method | R@1 | R@5 | R@10 | R@20 | MRR | vs R2 @5 | vs R2 @20 |
+|---|---:|---:|---:|---:|---:|---|---|
+| R2 view-decoupled (DINOv2) | 8.9% | 34.7% | 58.9% | 81.5% | 0.222 | - | - |
+| R11a/b DINOv3 (± rotation) | blocked: gated weights not available locally | | | | | | |
+| R12a SigLIP2 image-to-image | 23.4% | 58.1% | 71.8% | 86.3% | 0.389 | +38 / -9, p<0.001 | +15 / -9, p=0.31 |
+| R12b SigLIP2 + rotation | 21.8% | 54.8% | 73.4% | 88.7% | 0.375 | +34 / -9, p<0.001 | +15 / -6, p=0.08 |
+| R13 SigLIP2 image-to-text (KB type texts) | 27.4% | 66.9% | 73.4% | 82.3% | 0.445 | +58 / -18, p<0.001 | +22 / -21, p=1 |
+| R14 RRF of R12b and R13 | 34.7% | 69.4% | 83.1% | 96.0% | 0.509 | +54 / -11, p<0.001 | +23 / -5, p<0.001 |
+
+* SigLIP2 (`google/siglip2-base-patch16-384`, revision f775b65, Apache-2.0) sits in the local Hugging Face cache only.
+* SigLIP / SigLIP2 were trained on lowercased text, and type texts are lowercased before tokenising. A first R13 run
+  without lowercasing was at chance on the KB's own reference images (R@5 8% vs 63% lowercased); it stays on record as
+  `R13-v0`.
+* R14 ran because its pre-set condition held: R13's top 20 recovers 14 samples that R12b's top 20 misses (at least 3
+  were required).
+* dev_v2 holds 30 byte-identical duplicates (94 unique image pairs). The evaluator reports recall on the unique pairs and
+  cluster-bootstrap intervals: R14 vs R2 is ΔR@5 +34.7 points [+21.0, +47.9] and ΔR@20 +14.5 [+4.7, +24.6], with
+  duplicate groups resampled whole.
+* All 5 samples outside R14's top 20 are hemostatic forceps, which DINOv2 ranked 1–4.
+
+The R13 fix and the R14 visual branch were chosen after seeing dev results, so these numbers need confirming on test_v2.
+
+* Write-up, including the answers to the eight stage-3 questions: `docs/retrieval_stage3_dev_v2.md`.
+* KB/benchmark alignment audit (read-only), with its review checklist: `docs/kb_alignment_audit.md`,
+  `docs/kb_alignment_review.csv`.
+* Per-sample intermediate results stay local: `reports/retrieval_stage3_pipeline_dev_v2.html`.
+
+```bash
+python scripts/retrieval_stage3.py --sample-list benchmark/splits/dev_v2_seed42.json --dataset-root <UFG-SIC root>
+python scripts/retrieval_stage3.py --sample-list benchmark/splits/dev_v2_seed42.json --dataset-root <UFG-SIC root> --variants --r14-visual R12b
+python scripts/eval_retrieval_stage3.py --out reports/retrieval_stage3_dev_v2.md
+python scripts/kb_alignment_audit.py --out docs/kb_alignment_audit.md
+python scripts/retrieval_stage3_html.py --dataset-root <UFG-SIC root>
+```
+
 ## 11. Status and known issues
 
 | item | status |
@@ -748,6 +790,7 @@ python scripts/retrieval_stage2_html.py --dataset-root <UFG-SIC root>
 | E2 text RAG (describe call, text-KB retrieval, answer call, diagnostics) | implemented and tested (mock end to end on the real text KB `text_kb-1.0+17ac6e2f6202`); **VLM runs pending on the server** |
 | E3 FineG-RAG (knowledge DB, retrieval, prompt, method, diagnostics) | implemented and tested; knowledge DB and retrieval run on the real data; **VLM runs pending on the server** |
 | E4 AD-VRAG (evidence package, recall, trigger, observe, part retrieval, answer, controls, diagnostics) | implemented and tested (mock end to end on the real KBs, real DINOv2 self-check on the Mac); **VLM runs pending on the server** |
+| retrieval diagnostics, stages 1-3 (§10d-10f) | implemented, tested and run on dev_v2 only; DINOv3 (R11) blocked on gated weights; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
