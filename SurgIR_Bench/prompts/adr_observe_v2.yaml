@@ -1,0 +1,34 @@
+# ADR attribute observation prompt, version adr_observe_v2 (adr_v2; one call per sample and plan; same template for A1-A3).
+# Changes from adr_observe_v1: a "not_applicable" answer, a view hint per attribute, and the rules that go with them.
+# The model sees the two anonymised query images, then, per selected attribute, its possible values over the whole KB, the
+# observation conditions and up to two anonymous official reference images that illustrate value states. It never sees a
+# candidate name, a candidate rank or an instrument name, and it is not asked to name the instrument.
+version: adr_observe_v2
+intro: |-
+  You are an expert in surgical instruments. Images 1 and 2 show the same target instrument from two viewpoints.
+  Inspect the structural attributes listed below on the target instrument. Do not name the instrument.
+query_labels: ["Image 1 (target, top view):", "Image 2 (target, side view):"]
+attribute: |-
+  Attribute "{key}": {label}.
+  Possible values: {values}.
+  It can be judged only if: {conditions}.
+view_hint: "Usually judged best in {view}."
+view_names: {topCam: "Image 1 (top view)", sideView: "Image 2 (side view)", either: "either image"}
+reference_header: 'Reference images for "{key}": official catalogue images of OTHER instruments. Each one only illustrates one value state.'
+reference_label: 'Reference {slot}{letter}: "{key}" = {value}{gloss}.'
+text_only: 'Value {value}{gloss}: documented in the catalogues (described in text only).'
+rules: |-
+  Rules:
+  - Judge each attribute on the target instrument in Images 1 and 2 only. Never copy a value from a reference image to the target.
+  - Look at the image named for each attribute first, and use the other image if it shows the part better.
+  - If the relevant part is clearly visible and has no such feature (for example jaws without teeth), or the target has no such part, or none of the listed values fits, answer "not_applicable".
+  - If the relevant part of the target is not visible well enough, give "unknown" with "visibility": "insufficient". Not seeing a feature is not evidence that it is absent.
+  - Use only the listed values, "not_applicable" or "unknown".
+output: |-
+  Return only a valid JSON object, with exactly one entry per attribute in the order listed:
+
+  {
+    "observations": [
+      {"attribute": "<attribute key>", "observed_value": "<one listed value, not_applicable or unknown>", "visibility": "visible or insufficient", "source_view": "top, side or both", "reason": "<one short sentence>"}
+    ]
+  }

@@ -12,7 +12,8 @@ Input per sample: the frozen R14 Top-K candidate types (rank order) and the Disc
 * Contrastive evidence per selected attribute: up to `max_images_per_attribute` value states, the first from the
   best-ranked candidate group, the next from the best-ranked group whose value is incompatible with the ones already
   chosen; for each, a usable reference image of a candidate of that group (index tier order), else text only.
-  References are anonymous (no type names, no ranks) and listed in value order, not rank order.
+  References are anonymous (no type names, no ranks) and listed in value order, not rank order. Attributes listed in
+  `evidence.text_only_attributes` (adr_v2: the fine-detail ones) get no image, only the value text.
 """
 from __future__ import annotations
 
@@ -99,9 +100,10 @@ def evidence(attr: str, cands: list[str], index: dict[str, dict], cfg: dict, use
         if all(not compatible(attr, v, c, cp) for c in chosen):
             chosen.append(v)
     out = []
+    text_only = attr in set((cfg.get("evidence") or {}).get("text_only_attributes") or [])
     for v in chosen:
         ref = None
-        for t in groups[v]:
+        for t in ([] if text_only else groups[v]):
             imgs = [x for x in index[f"{t}|{attr}"]["reference_images"] if x["status"] == "usable_pending_review"
                     and all(compatible(attr, v, y, cp) for y in x["values"])]
             fresh = [x for x in imgs if x["image_id"] not in used] or imgs

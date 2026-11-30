@@ -817,6 +817,16 @@ Steps 1-2 ran on the Mac. The VLM steps did not: the Mac has no Qwen3.5-9B weigh
 * Fine-detail reference images mostly do not show their attribute in an assistant spot check (2 of 11).
 * All KB knowledge is unreviewed.
 
+The adr_v1 20-pair pilot on the server showed invented tooth counts, wrong curvature from the top view, and documentation
+bias. `configs/adr_v2.yaml` and `prompts/adr_observe_v2.yaml` fix this with four generic changes, made before any adr_v2
+call:
+
+* a `not_applicable` answer;
+* an observation scores only if it splits the candidates that have usable knowledge;
+* a view hint per attribute;
+* text-only evidence for fine-detail attributes.
+
+adr_v1 stays reproducible. To run v2, give `adr_run.py` the option `--adr-config configs/adr_v2.yaml`.
 Details, the open decisions and the server commands are in `docs/adr_phase4_dev_v2.md`; statistics of the knowledge
 audit are in `docs/adr_knowledge_audit_dev_v2.md`.
 

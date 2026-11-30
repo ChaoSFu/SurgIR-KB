@@ -58,6 +58,7 @@ def main() -> int:
     run = {}
     if a.run_dir:
         rd = resolve_path(a.run_dir)
+        cfg = read_json(rd / "run_manifest.json")["adr_config"]["settings"]       # plans rebuilt with the run's settings
         for v in ("A1", "A2", "A3"):
             if (rd / f"rankings_{v}.jsonl").exists():
                 run[v] = {r["sample_id"]: r for r in read_jsonl(rd / f"rankings_{v}.jsonl")}

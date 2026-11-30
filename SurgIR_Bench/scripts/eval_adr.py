@@ -111,7 +111,7 @@ def plan_diag(plan: dict, gt: str, index: dict, cp) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="configs/adr_v1.yaml")
-    ap.add_argument("--plans-dir", default="results/ADR/dev_v2/plans")
+    ap.add_argument("--plans-dir", help="default: plans_dir of --config")
     ap.add_argument("--plans-only", action="store_true")
     ap.add_argument("--run-dir")
     ap.add_argument("--benchmark-root", default=os.environ.get(ENV_OVERRIDES["benchmark_root"], "benchmark"))
@@ -130,7 +130,7 @@ def main() -> int:
     nm = lambda t: (descs.get(t) or {}).get("canonical_name", t)  # noqa: E731
 
     if a.plans_only:
-        pdir = resolve_path(a.plans_dir)
+        pdir = resolve_path(a.plans_dir or cfg.get("plans_dir", "results/ADR/dev_v2/plans"))
         plans = {v: {p["sample_id"]: p for p in read_jsonl(pdir / f"plans_{v}.jsonl")} for v in ("A1", "A2", "A3")}
         ids = sorted(plans["A1"])
         gt = {s: gt_all[s] for s in ids}
@@ -169,10 +169,13 @@ def main() -> int:
             L.append(f"| {v} | {x['gt_in_pool']} | {x['gt_type_has_any_usable_attribute']} | {x['plan_covers_gt']} | {x['plan_effective_for_gt']} | "
                      f"{x['plan_effective_unique_pairs']} | {x['with_reference_image']} / {x['selected_attributes']} | {x['with_two_states']} | {x['with_two_images']} |")
         L += [""] + [f"* {v} effective per GT family: {x['per_family_effective']}" for v, x in rep["variants"].items()]
-        out = resolve_path(a.out or "reports/adr_plans_eval_dev_v2.md")
+        out = resolve_path(a.out or ("reports/adr_plans_eval_dev_v2.md" if cfg["version"] == "adr_v1" else f"reports/adr_plans_eval_{cfg['version']}_dev_v2.md"))
     else:
         run = resolve_path(a.run_dir)
         man = read_json(run / "run_manifest.json")
+        cfg = man["adr_config"]["settings"]                    # the settings the run used (adr_v1, adr_v2, ...)
+        cp = compat_pairs(cfg)
+        index = {r["index_id"]: r for r in read_jsonl(resolve_path(cfg["index"]["out_dir"]) / "evidence_index.jsonl")}
         variants = [v for v in man["variants"] if (run / f"rankings_{v}.jsonl").exists()]
         rows = {v: {r["sample_id"]: r for r in read_jsonl(run / f"rankings_{v}.jsonl")} for v in variants}
         ids = sorted(rows["A0"])
@@ -247,14 +250,14 @@ def main() -> int:
             res[v] = x
         calls = read_jsonl(run / "calls.jsonl") if (run / "calls.jsonl").exists() else []
         checks = observation_checks(rows, ids, gt)
-        rep = {"mode": "run", "run": rel_to_bench(run), "backend": man["model"], "n_samples": len(ids), "n_unique_pairs": len(uniq),
+        rep = {"mode": "run", "adr_version": cfg["version"], "run": rel_to_bench(run), "backend": man["model"], "n_samples": len(ids), "n_unique_pairs": len(uniq),
                "n_gt_in_top20": len(in20), "results": res, "stats": man.get("stats"), "observation_checks": checks,
                "calls": {"made": len(calls), "success": sum(c["status"] == "success" for c in calls),
                          "input_tokens": sum(c.get("input_tokens") or 0 for c in calls), "output_tokens": sum(c.get("output_tokens") or 0 for c in calls),
                          "latency_s": round(sum(c.get("latency_ms") or 0 for c in calls) / 1000, 1)},
                "evaluator_git": {k: x for k, x in git_info().items() if k != "dirty_files"}}
         mock = man["model"].get("backend") == "mock"
-        L = [f"# ADR evaluation ({rep['run']}, {len(ids)} samples, {len(uniq)} unique image pairs)", "",
+        L = [f"# ADR evaluation ({cfg['version']}; {rep['run']}, {len(ids)} samples, {len(uniq)} unique image pairs)", "",
              *(["**MOCK BACKEND: configured strings, not model observations. Not an experimental result.**", ""] if mock else []),
              f"* backend {man['model']}; GT in the R14 top 20: {len(in20)}; calls {rep['calls']}", "",
              "| method | R@1 | R@3 | R@5 | R@10 | R@20 | macro R@5 | MRR | R@5 given GT in top 20 | R@1 / R@5 unique pairs | "

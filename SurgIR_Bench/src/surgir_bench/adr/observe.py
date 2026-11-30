@@ -4,6 +4,10 @@ Layout: intro, Image 1 (top view), Image 2 (side view), then per selected attrib
 observation conditions) followed by its anonymous reference images, each preceded by its label; then rules and output.
 Parsing is strict and never repaired or re-requested: a missing entry, a value outside the attribute's KB vocabulary,
 "unknown", "insufficient" visibility or an invalid view all count as no evidence.
+Options from adr_v2 on (absent in adr_v1, whose prompt is unchanged): `observation.not_applicable` adds one extra answer
+("the target has no such part, or none of the values fits"), recorded as status not_applicable and never evidence, so the
+model is not forced to pick a value the KB lists; `observation.view_hints` adds, per attribute, the view in which it is
+usually judged (the larger observability prior; the same text for every variant).
 """
 from __future__ import annotations
 
@@ -24,6 +28,21 @@ def _paren(cfg: dict, attr: str, v: str) -> str:
     return f" ({g})" if g != v else ""
 
 
+def not_applicable(cfg: dict) -> dict | None:
+    return (cfg.get("observation") or {}).get("not_applicable") or None
+
+
+def view_hint(cfg: dict, attr: str, tpl: dict) -> str | None:
+    if not (cfg.get("observation") or {}).get("view_hints"):
+        return None
+    pri = cfg["selection"]["observability_prior"].get(attr) or {}
+    if not pri:
+        return None
+    best = max(pri.values())
+    views = [v for v in ("topCam", "sideView") if pri.get(v) == best]
+    return tpl["view_hint"].format(view=tpl["view_names"]["either" if len(views) != 1 else views[0]])
+
+
 def _conditions(index_entry_rules: list[dict]) -> str:
     return "; ".join(r["requirement"] for r in index_entry_rules) or "the relevant part is clearly visible"
 
@@ -36,7 +55,12 @@ def build_parts(plan: dict, q_imgs: list[PreparedImage], load_ref, tpl: dict, cf
         a = s["attribute"]
         lab = cfg["index"]["attributes"][a]["label"]
         vals = ", ".join(f'"{v}"{_paren(cfg, a, v)}' for v in vocab[a])
-        parts.append(tpl["attribute"].format(key=a, label=lab, values=vals, conditions=_conditions(rules.get(a, []))))
+        na = not_applicable(cfg)
+        if na:
+            vals += f', "{na["value"]}" ({na["gloss"]})'
+        block = tpl["attribute"].format(key=a, label=lab, values=vals, conditions=_conditions(rules.get(a, [])))
+        hint = view_hint(cfg, a, tpl)
+        parts.append(block + ("\n" + hint if hint else ""))
         refs = [e for e in s["evidence"] if e.get("file")]
         if refs:
             parts.append(tpl["reference_header"].format(key=a))
@@ -63,7 +87,7 @@ def call_key(parts: list, model_fingerprint: dict) -> str:
     return h.hexdigest()
 
 
-def parse(text: str | None, plan: dict, vocab: dict) -> tuple[list[dict], str]:
+def parse(text: str | None, plan: dict, vocab: dict, not_applicable_value: str | None = None) -> tuple[list[dict], str]:
     obj, _ = parse_description(text)
     items = obj.get("observations") if isinstance(obj, dict) else None
     status = "ok" if isinstance(items, list) else "no_json"
@@ -85,6 +109,8 @@ def parse(text: str | None, plan: dict, vocab: dict) -> tuple[list[dict], str]:
             view = str(it.get("source_view", "")).strip().lower()
             if val.lower() == "unknown":
                 e["status"] = "unknown"
+            elif not_applicable_value and val.lower() == not_applicable_value.lower():
+                e["status"] = "not_applicable"
             elif vis != "visible":
                 e["status"] = "insufficient" if vis == "insufficient" else "invalid_visibility"
             elif val.lower() not in lv:

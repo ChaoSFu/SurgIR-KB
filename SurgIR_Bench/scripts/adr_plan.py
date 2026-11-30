@@ -34,8 +34,8 @@ def pilot_ids(rows: list[dict], n: int, salt: str) -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="configs/adr_v1.yaml")
-    ap.add_argument("--out-dir", default="results/ADR/dev_v2/plans")
-    ap.add_argument("--report", default="reports/adr_plans_dev_v2.md")
+    ap.add_argument("--out-dir", help="default: plans_dir of the ADR settings (adr_v1: results/ADR/dev_v2/plans)")
+    ap.add_argument("--report", help="default: plans_report of the ADR settings (adr_v1: reports/adr_plans_dev_v2.md)")
     a = ap.parse_args()
     cfg = load_yaml(resolve_path(a.config))
     cand_dir = resolve_path(cfg["candidates"]["out_dir"])
@@ -43,7 +43,7 @@ def main() -> int:
     rows = read_jsonl(cand_file)
     idx_dir = resolve_path(cfg["index"]["out_dir"])
     index = {r["index_id"]: r for r in read_jsonl(idx_dir / "evidence_index.jsonl")}
-    out = resolve_path(a.out_dir)
+    out = resolve_path(a.out_dir or cfg.get("plans_dir", "results/ADR/dev_v2/plans"))
     out.mkdir(parents=True, exist_ok=True)
     summ = {}
     for v in adr_plan.STRATEGIES:
@@ -65,11 +65,11 @@ def main() -> int:
     pil_path = cand_dir / f"pilot_{len(pil)}pairs.json"
     write_json(pil_path, {"name": f"dev_v2_adr_pilot{len(pil)}", "rule": f"first {len(pil)} unique image pairs by sha256('{cfg['pilot']['salt']}|pair'), "
                           "one sample each (smallest sample id); no ground truth", "n": len(pil), "sample_ids": pil})
-    write_json(out / "plans_manifest.json", {"created_at": utc_now(), "git": git_info(), "plan_version": adr_plan.PLAN_VERSION,
+    write_json(out / "plans_manifest.json", {"created_at": utc_now(), "git": git_info(), "plan_version": adr_plan.PLAN_VERSION, "adr_version": cfg["version"],
                                              "candidates": {"path": rel_to_bench(cand_file), "sha256": sha256_file(cand_file)},
                                              "index": read_json(idx_dir / "manifest.json")["content_hash"], "settings_sha256": sha256_file(resolve_path(a.config)),
                                              "summary": summ, "pilot": {"path": rel_to_bench(pil_path), "n": len(pil)}, "ground_truth_read": False, "vlm_calls": 0})
-    L = ["# ADR Step 2: attribute plans without VLM (dev_v2, GT-free)", "", f"* candidates: `{rel_to_bench(cand_file)}`; index content hash "
+    L = [f"# ADR Step 2: attribute plans without VLM ({cfg['version']}, dev_v2, GT-free)", "", f"* candidates: `{rel_to_bench(cand_file)}`; index content hash "
          f"{read_json(idx_dir / 'manifest.json')['content_hash'][:12]}; plan version {adr_plan.PLAN_VERSION}", "",
          "| variant | samples with >=1 attribute | with a discriminative attribute | mean selected | mean discriminative | "
          "attributes with 2 value states | references with image | mean discriminability of selected |", "|---|---|---|---|---|---|---|---|"]
@@ -78,7 +78,7 @@ def main() -> int:
                  f"{s['selected_with_two_states']} / {s['selected']} | {s['references_with_image']} / {s['references']} | {s['mean_discriminability_selected']} |")
     L += [""] + [f"* {v} attributes: {s['attributes']}; reference tiers: {s['tiers']}" for v, s in summ.items()]
     L += ["", f"* pilot: {len(pil)} unique image pairs -> `{rel_to_bench(pil_path)}`"]
-    rp = resolve_path(a.report)
+    rp = resolve_path(a.report or cfg.get("plans_report", "reports/adr_plans_dev_v2.md"))
     rp.parent.mkdir(parents=True, exist_ok=True)
     rp.write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))

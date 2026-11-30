@@ -41,10 +41,11 @@ def main() -> int:
     ap.add_argument("--sample-list", required=True)
     ap.add_argument("--variants", nargs="+", default=list(adr_plan.STRATEGIES))
     ap.add_argument("--run-dir", help="existing run directory to resume (default: a new one under output.root)")
-    ap.add_argument("--plans-dir", default="results/ADR/dev_v2/plans", help="Mac-built plans to check against (skipped if absent)")
+    ap.add_argument("--adr-config", help="ADR settings (configs/adr_v*.yaml); overrides experiment.adr_config of --config")
+    ap.add_argument("--plans-dir", help="Mac-built plans to check against (default: plans_dir of the ADR settings; skipped if absent)")
     a = ap.parse_args()
     cfg = load_yaml(resolve_path(a.config))
-    adr_cfg_path = resolve_path(cfg["experiment"]["adr_config"])
+    adr_cfg_path = resolve_path(a.adr_config or cfg["experiment"]["adr_config"])
     acfg = load_yaml(adr_cfg_path)
     sl_path = resolve_path(a.sample_list)
     sl = read_json(sl_path)
@@ -78,7 +79,7 @@ def main() -> int:
     # plans: rebuilt here, compared with the Mac-built ones
     plans = {v: {s: adr_plan.make_plan(cands[s], v, index, acfg) for s in ids} for v in a.variants}
     plan_check = {}
-    pdir = resolve_path(a.plans_dir)
+    pdir = resolve_path(a.plans_dir or acfg.get("plans_dir", "results/ADR/dev_v2/plans"))
     for v in a.variants:
         f = pdir / f"plans_{v}.jsonl"
         if f.exists():
@@ -94,7 +95,8 @@ def main() -> int:
     if a.run_dir:
         run_dir = resolve_path(a.run_dir)
     else:
-        run_dir = resolve_path(cfg["output"]["root"]) / "dev_v2" / f"{client.backend}_{client.name}".replace("/", "_") / time.strftime("%Y%m%d-%H%M%S")
+        run_dir = (resolve_path(cfg["output"]["root"]) / "dev_v2" / acfg["version"] / f"{client.backend}_{client.name}".replace("/", "_")
+                   / time.strftime("%Y%m%d-%H%M%S"))
     run_dir.mkdir(parents=True, exist_ok=True)
     calls_path = run_dir / "calls.jsonl"
     done = {c["call_key"]: c for c in (read_jsonl(calls_path) if calls_path.exists() else []) if c["status"] == "success"}
@@ -162,7 +164,8 @@ def main() -> int:
                     if consecutive >= int((cfg.get("run") or {}).get("abort_after_consecutive_errors", 10)):
                         write_json(run_dir / "run_manifest.json", {**manifest_out, "status": "aborted", "stats": stats})
                         raise SystemExit(f"aborted after {consecutive} consecutive errors: {r.error}")
-            obs, pstatus = observe.parse(c.get("raw_response"), p, vocab) if c["status"] == "success" else ([], "inference_error")
+            na = (observe.not_applicable(acfg) or {}).get("value")
+            obs, pstatus = observe.parse(c.get("raw_response"), p, vocab, na) if c["status"] == "success" else ([], "inference_error")
             res = rerank.rerank(p["candidates"], p, obs, index, acfg)
             out_rows[v].append({**rec, "call_key": key, "reused_call": reused, "shown": shown, "observations": obs, "parse_status": pstatus, **res})
         if n % 5 == 0 or n == len(ids):

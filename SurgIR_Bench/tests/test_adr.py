@@ -202,3 +202,39 @@ def test_observation_checks_use_class_name_curvature_only():
     c = ev.observation_checks(rows, ["s1", "s2"], gt)
     assert c["seen_in_several_calls"] == 2 and c["same_value_every_call"] == 1        # curvature flips, jaw surface stable
     assert c["curvature_vs_class_name"] == {"disagree_top_view": 1, "agree_side_view": 1, "not_observed": 1}   # call k3 counted once
+
+
+CFG2 = load_yaml(BENCH / "configs/adr_v2.yaml")
+
+
+def test_adr_v2_options():
+    idx = _index()
+    # text-only fine-detail evidence, same selection as adr_v1
+    p1, p2 = P.make_plan(ROW, "A2", idx, CFG), P.make_plan(ROW, "A2", idx, CFG2)
+    assert [s["attribute"] for s in p2["selected"]] == [s["attribute"] for s in p1["selected"]] == ["jaw_surface"]
+    assert all(e["knowledge_modality"] == "text" and not e.get("file") for e in p2["selected"][0]["evidence"])
+    # prompt: not_applicable answer and view hint in v2 only
+    im = PreparedImage(image=Image.new("RGB", (8, 8)), original_size=(8, 8), sent_size=(8, 8))
+    vocab = {a: ["curved", "straight"] if a == "curvature" else ["serrated", "smooth"] for a in CFG["index"]["attributes"]}
+    plan = {"selected": [{"slot": 1, "attribute": "curvature", "evidence": []}]}
+    t1 = "\n".join(x for x in O.build_parts(plan, [im, im], lambda f: im, load_yaml(BENCH / "prompts/adr_observe_v1.yaml"), CFG, vocab, {})[0]
+                   if isinstance(x, str))
+    t2 = "\n".join(x for x in O.build_parts(plan, [im, im], lambda f: im, load_yaml(BENCH / "prompts/adr_observe_v2.yaml"), CFG2, vocab, {})[0]
+                   if isinstance(x, str))
+    assert "not_applicable" not in t1 and "Usually judged" not in t1
+    assert '"not_applicable" (the target has no such part' in t2 and "Usually judged best in Image 2 (side view)." in t2
+    obs, _ = O.parse(json.dumps({"observations": [{"attribute": "curvature", "observed_value": "Not_Applicable", "visibility": "visible",
+                                                   "source_view": "side"}]}), plan, vocab, "not_applicable")
+    assert obs[0]["status"] == "not_applicable" and obs[0]["observed_value"] is None
+    assert O.parse(json.dumps({"observations": [{"attribute": "curvature", "observed_value": "not_applicable", "visibility": "visible",
+                                                 "source_view": "side"}]}), plan, vocab)[0][0]["status"] == "invalid_value"   # adr_v1
+    # rerank: a trait shared by every documented candidate no longer scores
+    cands = [c["type_id"] for c in ROW["candidates"]]
+    shared = [{"attribute": "handle_design", "status": "observed", "observed_value": "ring_handle"}]
+    pl = {"selected": [{"attribute": "handle_design"}]}
+    assert R.rerank(cands, pl, shared, idx, CFG)["candidates"][0]["evidence"] == 1.0                     # adr_v1: type:a +1
+    r2 = R.rerank(cands, pl, shared, idx, CFG2)
+    assert all(c["evidence"] == 0 for c in r2["candidates"]) and r2["ranking"] == cands and r2["splitting_attributes"] == []
+    split = R.rerank(cands, {"selected": [{"attribute": "jaw_surface"}]},
+                     [{"attribute": "jaw_surface", "status": "observed", "observed_value": "smooth"}], idx, CFG2)
+    assert split["ranking"][0] == "type:b" and split["splitting_attributes"] == ["jaw_surface"]
