@@ -59,6 +59,68 @@ def stage_parse(reg: dict, download_images: bool = True) -> dict:
     return stats
 
 
+def stage_audit_phase2(reg: dict) -> dict:
+    """Fetch only the listed URLs of S07-S14 (robots, allow-list, no bypass) and record access / scope / origin /
+    authority / licence signals (audit_sources.audit_html) in data/kb_v2/manifests/phase2_source_audit.jsonl."""
+    from ..common.fetcher import BotChallenge, PolicyBlocked
+    from . import audit_sources
+    rows, summary = [], {}
+    for sid in registry.PHASE2_IDS:
+        s = reg["sources"][sid]
+        f = registry.make_fetcher(reg, sid)
+        for url in [s["canonical_url"], *(s.get("extra_urls") or [])]:
+            rec = {"source_id": sid, "url": url, "checked_at": __import__("surgir_kb.common.core", fromlist=["utc_now"]).utc_now()}
+            try:
+                r = f.fetch(url, kind="html")
+                rec.update(http_status=r.status, final_url=r.final_url, bytes=len(r.content), sha256=r.sha256, fetched_at=r.fetched_at,
+                           raw_path=str(Path(r.raw_path).relative_to(PROJECT_ROOT)), access_status="ok" if 200 <= r.status < 300 else f"http_{r.status}")
+                if 200 <= r.status < 300:
+                    rec["signals"] = audit_sources.audit_html(r.content, r.final_url)
+            except BotChallenge as e:
+                rec.update(access_status="blocked_bot_challenge", reason=str(e)[:200])
+            except PolicyBlocked as e:
+                rec.update(access_status="blocked", reason=str(e)[:200])
+            rows.append(rec)
+            summary.setdefault(sid, []).append(rec["access_status"])
+    p = registry.storage(reg, "manifests") / "phase2_source_audit.jsonl"
+    with open(p, "a", encoding="utf-8") as fh:
+        for r in rows:
+            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+    return summary
+
+
+def stage_parse_phase2(reg: dict) -> dict:
+    """Phase-2 text sources (audited, local processing allowed): parsed into data/kb_v2/derived_phase2/, so the frozen
+    rule-extraction data (data/kb_v2/derived/) is never rewritten. Their page images are recorded as candidates only
+    (hosts not registered, licences unclear): nothing is downloaded."""
+    out = registry.storage(reg, "root") / "derived_phase2"
+    audit = {}
+    for r in read_jsonl(registry.storage(reg, "manifests") / "phase2_source_audit.jsonl"):
+        if r.get("raw_path") and r.get("access_status") == "ok":
+            audit[(r["source_id"], r["url"])] = r
+    segs, imgs, stats = [], [], {}
+    for sid in registry.PHASE2_IDS:
+        s = reg["sources"][sid]
+        if registry.licence(s, "local_research") == "not_allowed" or s["source_type"] == "open_media_repository":
+            stats[sid] = {"status": "not_parsed", "reason": "blocked" if registry.licence(s, "local_research") == "not_allowed" else "image repository"}
+            continue
+        n = 0
+        for url in [s["canonical_url"], *(s.get("extra_urls") or [])]:
+            r = audit.get((sid, url))
+            if not r:
+                continue
+            sg, im = parse.parse_html(sid, (PROJECT_ROOT / r["raw_path"]).read_bytes(), r.get("final_url") or url)
+            for x in im:
+                x.update(kept=False, drop_reason="phase2_page_image_not_downloaded", image_id=None)
+            segs += sg
+            imgs += im
+            n += len(sg)
+        stats[sid] = {"status": "parsed", "segments": n, "domain": s["domain"], "trust": s.get("trust")}
+    write_jsonl(out / "segments.jsonl", segs)
+    write_jsonl(out / "images.jsonl", imgs)
+    return stats
+
+
 def stage_extract(reg: dict) -> dict:
     der = registry.storage(reg, "derived")
     segs, imgs = read_jsonl(der / "segments.jsonl"), read_jsonl(der / "images.jsonl")

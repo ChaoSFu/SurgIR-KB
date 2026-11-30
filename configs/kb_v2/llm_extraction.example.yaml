@@ -1,0 +1,35 @@
+# KB v2 LLM extraction - configuration template. Copy to configs/kb_v2/llm_extraction.local.yaml (git-ignored) on the
+# machine that runs the extraction (your GPU server) and fill in the endpoint. The API key is read ONLY from the
+# environment variable named in api_key_env; it is never written to files, logs or caches.
+#
+# extraction_backend decides which sources may be sent (configs/educational_sources_v2*.yaml licence + the permission
+# manifest below); it is checked against base_url, never trusted blindly:
+#   self_hosted  an OpenAI-compatible server you run yourself (vLLM, SGLang, Ollama, ...). base_url must be a loopback,
+#                private-network address or a host listed in self_hosted_hosts. Counts as local processing: every source
+#                whose local_research licence is not 'not_allowed' may be sent (S06 AORN never).
+#   third_party  an external API (e.g. DashScope). A source is sent only if its registry licence allows third-party
+#                LLM use, or the permission manifest records a confirmed legal basis for it.
+#   mock         offline tests only (never in a release).
+extraction_backend: self_hosted
+
+llm:
+  provider: openai_compatible        # text_kb/llm.py provider registry (openai_compatible | mock)
+  base_url: http://127.0.0.1:8000/v1 # e.g. vLLM: python -m vllm.entrypoints.openai.api_server --model /path/to/model --port 8000
+  model_name: YOUR_SERVED_MODEL_NAME # the model name the server reports (GET {base_url}/models)
+  api_key_env: KB_V2_LLM_API_KEY     # vLLM without --api-key: export KB_V2_LLM_API_KEY=EMPTY
+  temperature: 0
+  max_output_tokens: 4096
+  max_tokens_param: max_tokens
+  response_format: json_object       # json_object | json_schema | none (use what the server supports)
+  timeout: 300
+  max_retries: 3
+  requests_per_minute: null
+  extra_body: {}                     # e.g. {"chat_template_kwargs": {"enable_thinking": false}} for Qwen3-style templates
+  pricing: {input_per_1m_tokens: null, output_per_1m_tokens: null}
+
+self_hosted_hosts: []                # extra host names you assert are your own servers (recorded in the run manifest)
+cache_dir: data/kb_v2/llm/cache      # SQLite response cache (content-addressed, resumable)
+source_permission_manifest: configs/kb_v2/source_permissions.local.yaml   # your confirmed legal bases (optional)
+output_version: llm_v1               # results go to data/kb_v2/llm/<output_version>/ and never overwrite another version
+max_chunk_chars: 6000
+verify_with_llm: true                # stage 4: the same endpoint checks every accepted fact against its quote

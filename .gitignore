@@ -52,3 +52,5 @@ reports/text_kb/*
 
 # ---- KB v2 local reports: quote educational source sentences and embed source images (local research only)
 reports/kb_v2/
+# KB v2 LLM endpoint config and the user's source permission manifest (machine-specific / private)
+configs/kb_v2/*.local.yaml

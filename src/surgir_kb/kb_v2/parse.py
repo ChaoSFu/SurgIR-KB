@@ -51,6 +51,22 @@ def sentences(text: str) -> list[str]:
 
 
 # ------------------------------------------------------------------------------------------------ HTML
+def generic_container(soup):
+    """Sources without a known layout: <main>, else <article>, else the largest block outside navigation / footer."""
+    for name in ("main", "article"):
+        el = soup.find(name)
+        if el is not None and len(el.get_text(" ", strip=True).split()) > 80:
+            return el
+    best, words = None, 0
+    for el in soup.find_all(["div", "section"]):
+        if el.find_parent(["nav", "header", "footer", "aside"]) is not None:
+            continue
+        w = len(el.get_text(" ", strip=True).split()) - 3 * len(el.find_all("a"))
+        if w > words:
+            best, words = el, w
+    return best
+
+
 def references(root) -> list[dict]:
     """Numbered reference list after the 'References' heading: credit text, links and licence per item (1-based)."""
     h = next((x for x in root.find_all(["h2", "h3"]) if norm(x.get_text(" ", strip=True)).lower().startswith("references")), None)
@@ -77,16 +93,20 @@ def references(root) -> list[dict]:
 def parse_html(sid: str, html: bytes, page_url: str) -> tuple[list[dict], list[dict]]:
     from bs4 import BeautifulSoup
     soup = BeautifulSoup(html, "lxml")
-    sel = CONTENT_SELECTORS[sid]
-    root = soup.find(id=sel["id"]) if "id" in sel else soup.find(sel["name"])
+    sel = CONTENT_SELECTORS.get(sid)
+    if sel:
+        root = soup.find(id=sel["id"]) if "id" in sel else soup.find(sel["name"])
+    else:
+        root = generic_container(soup)
     if root is None:
-        raise ValueError(f"{sid}: content container {sel} not found")
-    stops = [s.lower() for s in STOP_HEADINGS[sid]]
+        raise ValueError(f"{sid}: content container {sel or 'generic'} not found")
+    stops = [s.lower() for s in STOP_HEADINGS.get(sid, ["References"])]
     refs = references(root)
     segs, imgs = [], []
     path: dict[int, str] = {}
     entity = None
     skipping = bool(SKIP_FIRST_SECTION.get(sid))
+    min_level = 4 if sid in ("S03", "S04") else (2 if sid in CONTENT_SELECTORS else 1)   # unknown layouts: sections may be <h1>
     n = 0
     for el in root.find_all(["h1", "h2", "h3", "h4", "p", "li", "figure", "table"], recursive=True):
         if el.find_parent(["figure"]) is not None and el.name != "figure":
@@ -98,6 +118,8 @@ def parse_html(sid: str, html: bytes, page_url: str) -> tuple[list[dict], list[d
         n += 1
         if el.name in ("h1", "h2", "h3", "h4"):
             txt = norm(el.get_text(" ", strip=True))
+            if not txt:
+                continue                                   # empty / zero-width headings carry no section
             if any(txt.lower().startswith(s) for s in stops):
                 if skipping and txt.lower().startswith(SKIP_FIRST_SECTION[sid].lower()):
                     continue                            # leading promotion box: content starts at the next heading
@@ -106,7 +128,7 @@ def parse_html(sid: str, html: bytes, page_url: str) -> tuple[list[dict], list[d
             lvl = int(el.name[1])
             path = {k: v for k, v in path.items() if k < lvl}
             path[lvl] = txt
-            entity = txt if lvl >= (4 if sid in ("S03", "S04") else 2) else None
+            entity = txt if lvl >= min_level else None
             continue
         if skipping:
             continue

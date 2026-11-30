@@ -1,0 +1,19 @@
+# Source permission manifest - template. Copy to configs/kb_v2/source_permissions.local.yaml (git-ignored).
+# This file records legal bases that YOU have confirmed for a source (for example written permission from the
+# publisher, or a licence you checked). It is separate from your authorisation to use a model: a source is sent to a
+# third-party API only if its registry licence allows it or an entry here confirms it, with basis, who confirmed it and
+# when. Entries can only add a confirmed basis; they cannot unblock S06 (AORN) or any source whose terms prohibit
+# local processing. Licensed textbooks (register-local) are listed here too.
+sources:
+  # S03:
+  #   third_party_llm: allowed
+  #   basis: "written permission from the publisher, e-mail of 2026-12-01 (stored locally)"
+  #   confirmed_by: "your name"
+  #   confirmed_at: "2026-12-01"
+  # T01:                                   # a local textbook registered with --stage register-local
+  #   local_extraction: allowed
+  #   third_party_llm: not_allowed
+  #   image_reuse: not_allowed
+  #   basis: "institutional licence, personal research use"
+  #   confirmed_by: "your name"
+  #   confirmed_at: "2026-12-01"

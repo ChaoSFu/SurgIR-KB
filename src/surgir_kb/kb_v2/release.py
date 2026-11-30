@@ -35,8 +35,10 @@ def _sha(path: Path) -> str:
     return sha256_bytes(path.read_bytes())
 
 
-def write(reg: dict, built: dict, derived: dict, tax: dict) -> dict:
-    out = registry.storage(reg, "release")
+def write(reg: dict, built: dict, derived: dict, tax: dict, out_dir: Path | None = None, version: str = "rules_v1",
+          extraction: dict | None = None) -> dict:
+    """out_dir None = the frozen rule release (data/kb_v2/release/); every other version has its own directory."""
+    out = out_dir or registry.storage(reg, "release")
     out.mkdir(parents=True, exist_ok=True)
     names = {t["id"]: t["name"] for t in tax["types"]}
     acq = {}
@@ -48,6 +50,8 @@ def write(reg: dict, built: dict, derived: dict, tax: dict) -> dict:
     for sid, s in reg["sources"].items():
         a = acq.get(sid, {})
         lic = s.get("licence") or {}
+        if not a and sid in getattr(registry, "PHASE2_IDS", ()):
+            a = {"access_status": (s.get("audit") or {}).get("access")}
         blocked = registry.licence(s, "local_research") == "not_allowed"
         src_rows.append({"source_id": sid, "source_name": s["source_name"], "source_type": s["source_type"], "canonical_url": s["canonical_url"],
                          "document_title": s["document_title"], "publisher": s["publisher"], "author": s.get("author"),
@@ -144,11 +148,14 @@ def write(reg: dict, built: dict, derived: dict, tax: dict) -> dict:
     write_jsonl(out / "review_queue.jsonl", q)
     files = {p.name: _sha(p) for p in sorted(out.glob("*.jsonl"))}
     base = registry.kb_v1_hash()
-    manifest = {"kb_version": f"kb_v2.0+{short_hash(json.dumps(files, sort_keys=True), n=12)}", "base_kb_version": "SurgIR-KB v1 (Aesculap, Sklar, KLS Martin)",
+    manifest = {"kb_version": f"kb_v2.0+{short_hash(json.dumps(files, sort_keys=True), n=12)}", "release_name": version,
+                "base_kb_version": "SurgIR-KB v1 (Aesculap, Sklar, KLS Martin)",
                 "base_kb_hash": base, "added_source_ids": [r["source_id"] for r in src_rows if r["extraction_status"] == "extracted"],
                 "blocked_source_ids": [r["source_id"] for r in src_rows if r["extraction_status"] == "blocked_by_terms"],
-                "extraction_model": None, "extraction_method": "deterministic rules (configs/kb_v2/lexicon.yaml); no LLM: licences do not allow third-party transmission",
-                "extraction_prompt_version": None, "schema_version": SCHEMA_VERSION,
+                "extraction_model": (extraction or {}).get("model"),
+                "extraction_method": (extraction or {}).get("method", "deterministic rules (configs/kb_v2/lexicon.yaml); no LLM: licences do not allow third-party transmission"),
+                "extraction_prompt_version": (extraction or {}).get("prompt_version"), "extraction_runs": (extraction or {}).get("runs"),
+                "schema_version": SCHEMA_VERSION,
                 "build_config": {"registry_sha256": _sha(registry.REGISTRY_PATH), "lexicon_sha256": _sha(PROJECT_ROOT / "configs/kb_v2/lexicon.yaml"),
                                  "taxonomy_sha256": _sha(PROJECT_ROOT / "configs/taxonomy.yaml"), "observability_sha256": _sha(PROJECT_ROOT / "configs/observability.yaml"),
                                  "text_kb_vocabulary_sha256": _sha(PROJECT_ROOT / "configs/text_kb/attributes.yaml")},

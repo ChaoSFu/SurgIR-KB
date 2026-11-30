@@ -1,0 +1,108 @@
+# SurgIR-KB v2, phase 2: FIXED set of candidate sources (in addition to S01-S06 of educational_sources_v2.yaml).
+# Only the listed URLs are fetched (no site crawl). Wikimedia Commons (S13) is read through its /wiki/ category and file
+# pages (robots.txt disallows /w/api.php), bounded to categories that map to the KB taxonomy's own type names. Every source is audited first (access, scope, origin,
+# authority, licence); the audit fills `audit` and `licence` below - nothing is processed before that.
+#   domain:        human | veterinary | mixed   (veterinary material keeps its domain flag on every fact)
+#   trust:         professional_education | open_textbook | open_media_repository | commercial_or_aggregator | unknown
+#                  (commercial / aggregator / possibly AI-generated material is not treated as reliable by default:
+#                   its facts need corroboration by another source or review before they count as type knowledge)
+version: educational_sources_v2_phase2
+
+sources:
+  S07:
+    source_name: CSTSetup
+    source_type: commercial_education
+    canonical_url: https://cstsetup.com/instruments
+    extra_urls: [https://cstsetup.com/curriculum-chapter/instruments]
+    document_title: Surgical instruments / curriculum chapter
+    publisher: CSTSetup
+    kind: html
+    allowed_hosts: [cstsetup.com, www.cstsetup.com]
+    domain: human
+    audit: {access: blocked_http_403, scope: none fetched, origin: commercial site, review_signals: none observable}
+    trust: commercial_or_aggregator
+    licence: {local_research: not_allowed, third_party_llm: not_allowed, public_redistribution: not_allowed,
+              basis: "HTTP 403 to the research bot on both listed URLs; access controls are not bypassed. No content, no images, no licence terms could be read."}
+  S08:
+    source_name: University of Saskatchewan WCVM VSAC 205 Lab 1
+    source_type: university_veterinary_education
+    canonical_url: https://wcvm.usask.ca/vsac205/Lab1/index.php
+    document_title: VSAC 205 Lab 1
+    publisher: Western College of Veterinary Medicine, University of Saskatchewan
+    kind: html
+    allowed_hosts: [wcvm.usask.ca]
+    domain: veterinary
+    audit: {access: ok, scope: "listed URL is the lab index page (about 480 words); instrument content lives on linked sub-pages, which are NOT fetched (no crawl)",
+            origin: university course page, review_signals: university course material, authorship not stated on the page}
+    trust: professional_education
+    licence: {local_research: unclear, third_party_llm: unclear, public_redistribution: not_allowed,
+              basis: "Footer: copyright University of Saskatchewan, disclaimer page; no open licence."}
+  S09:
+    source_name: Veterinary Surgery Online
+    source_type: veterinary_education
+    canonical_url: https://www.vetsurgeryonline.com/surgical-instruments/
+    document_title: Surgical instruments
+    publisher: Veterinary Surgery Online
+    kind: html
+    allowed_hosts: [www.vetsurgeryonline.com, vetsurgeryonline.com]
+    domain: veterinary
+    audit: {access: ok, scope: "listed URL is the chapter landing page (about 300 words, chapter menu); section pages are NOT fetched (no crawl)",
+            origin: University of Guelph veterinary teaching site, review_signals: university material, no author on the page}
+    trust: professional_education
+    licence: {local_research: unclear, third_party_llm: unclear, public_redistribution: not_allowed,
+              basis: "Footer: copyright University of Guelph; no open licence."}
+  S10:
+    source_name: The Sterile Process
+    source_type: sterile_processing_education
+    canonical_url: https://thesterileprocess.com/lessons/surgical-instruments
+    document_title: Surgical instruments (lesson)
+    publisher: The Sterile Process
+    kind: html
+    allowed_hosts: [thesterileprocess.com, www.thesterileprocess.com]
+    domain: human
+    audit: {access: ok, scope: "one lesson page (about 1,900 words): mostly sterile-processing workflow (inspection, IFU, cleaning); little morphology",
+            origin: sterile-processing training site, review_signals: no named author or reviewer on the page, no reference list}
+    trust: commercial_or_aggregator
+    licence: {local_research: unclear, third_party_llm: unclear, public_redistribution: not_allowed,
+              basis: "No licence for the text. The CC BY-SA 4.0 link credits only the hemostat photographs (third-party author); those photos are open per their own licence."}
+  S11:
+    source_name: Open Surgery
+    source_type: medical_education
+    canonical_url: https://www.open-surgery.com/handling-of-surgical-instruments
+    document_title: Handling of surgical instruments
+    publisher: Open Surgery
+    kind: html
+    allowed_hosts: [www.open-surgery.com, open-surgery.com]
+    domain: human
+    audit: {access: ok, scope: "one page on handling of instruments (about 740 words, sections per instrument class, videos)",
+            origin: physician-authored teaching site, review_signals: "author named in the footer (MD, PhD)"}
+    trust: professional_education
+    licence: {local_research: unclear, third_party_llm: unclear, public_redistribution: not_allowed,
+              basis: "Footer: copyright 2019 by the author; no open licence."}
+  S13:
+    source_name: Wikimedia Commons - Category:Surgical instruments
+    source_type: open_media_repository
+    canonical_url: https://commons.wikimedia.org/wiki/Category:Surgical_instruments
+    document_title: Category:Surgical instruments
+    publisher: Wikimedia Commons (individual uploaders)
+    kind: html
+    allowed_hosts: [commons.wikimedia.org, upload.wikimedia.org, thumb.wikimedia.org]
+    domain: mixed
+    audit: {access: ok, scope: "category page; files are read through their /wiki/File: pages (the /w/api.php endpoint is disallowed by robots.txt and not used)",
+            origin: individual uploaders, review_signals: none (community repository; identities of instruments are uploader-asserted)}
+    trust: open_media_repository
+    licence: {local_research: allowed, third_party_llm: per_file, public_redistribution: per_file,
+              basis: "Each file carries its own licence (CC BY / CC BY-SA / CC0 / public domain) read from its file page; files without a recognised open licence are not used."}
+  S14:
+    source_name: Open textbook - Oral surgery for RNs, Instrumentation
+    source_type: open_textbook
+    canonical_url: https://pressbooks.pub/oralsurgery4rns/part/instrumentation/
+    document_title: Instrumentation (part)
+    publisher: Pressbooks (open textbook)
+    kind: html
+    allowed_hosts: [pressbooks.pub]
+    domain: human
+    audit: {access: blocked_bot_challenge, scope: none fetched, origin: open textbook on Pressbooks, review_signals: unknown}
+    trust: open_textbook
+    licence: {local_research: not_allowed, third_party_llm: not_allowed, public_redistribution: not_allowed,
+              basis: "Bot-protection challenge; not bypassed. If its licence is open (Pressbooks books are often CC BY), its official export can be registered as a local textbook (scripts/build_kb_v2.py --stage register-local)."}

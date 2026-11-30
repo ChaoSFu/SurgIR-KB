@@ -201,6 +201,42 @@ python scripts/build_kb_v2.py --stage all      # acquire -> parse -> extract -> 
 pytest -q tests/test_kb_v2.py
 ```
 
+### 7c. KB v2 phase 2: LLM extraction, new sources, Commons images, review
+
+**What phase 2 adds:**
+
+* An audit of candidate sources S07–S14 (`configs/educational_sources_v2_phase2.yaml`).
+* LLM extraction through the existing OpenAI-compatible client, in four stages: facts, morphological profile, contrasts,
+  then evidence verification. Every fact needs a verbatim quote.
+* Open-licence Wikimedia Commons images. All are pending and none is activated.
+* A licensed local-textbook entry.
+* A version comparison and a review page with an append-only decision log.
+
+**Permission gate (`kb_v2/permissions.py`):** model-use authorisation and content licence are kept apart.
+
+* The endpoint class comes from `base_url`, not from the config's declaration.
+* A self-hosted endpoint counts as local processing.
+* A third-party API receives a source only if its licence allows it, or if `configs/kb_v2/source_permissions.local.yaml`
+  records a confirmed basis.
+* AORN is never sent.
+
+**Runs and versions:**
+
+* `llm-extract` is a dry run unless `--execute` is given.
+* Each run writes to `data/kb_v2/llm/<version>/` and never overwrites a finished version.
+* A release is built with `--stage release --name N --from llm:V`.
+
+Report and GPU-server guide (Chinese): [docs/KB_V2_PHASE2.md](docs/KB_V2_PHASE2.md).
+
+```bash
+cp configs/kb_v2/llm_extraction.example.yaml configs/kb_v2/llm_extraction.local.yaml   # set base_url / model_name
+python scripts/build_kb_v2.py --stage llm-extract --llm-config configs/kb_v2/llm_extraction.local.yaml          # dry run
+python scripts/build_kb_v2.py --stage llm-extract --llm-config configs/kb_v2/llm_extraction.local.yaml --execute --output-version llm_v1_old --sources S01,S02,S03,S04,S05
+python scripts/build_kb_v2.py --stage release --name llm_old --from llm:llm_v1_old
+python scripts/build_kb_v2.py --stage compare-versions && python scripts/build_kb_v2.py --stage review-queue --release llm_old
+pytest -q tests/test_kb_v2_llm.py
+```
+
 ## 8. Layout
 
 ```

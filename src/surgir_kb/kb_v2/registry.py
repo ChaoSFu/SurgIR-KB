@@ -14,7 +14,9 @@ from pathlib import Path
 from ..common.core import PROJECT_ROOT, Config, load_config, load_yaml
 
 REGISTRY_PATH = PROJECT_ROOT / "configs" / "educational_sources_v2.yaml"
+PHASE2_PATH = PROJECT_ROOT / "configs" / "educational_sources_v2_phase2.yaml"
 SOURCE_IDS = ("S01", "S02", "S03", "S04", "S05", "S06")
+PHASE2_IDS = ("S07", "S08", "S09", "S10", "S11", "S13", "S14")
 LICENCE_KEYS = ("local_research", "third_party_llm", "public_redistribution")
 # KB v1 artefacts whose content must not change while v2 is built (data/kb_v2 is excluded by construction)
 KB_V1_GROUPS = ("knowledge_cards", "processed", "text_knowledge", "manifests/images.jsonl")
@@ -29,6 +31,21 @@ def load_registry(path: Path = REGISTRY_PATH) -> dict:
         for k in ("source_name", "source_type", "canonical_url", "document_title", "publisher", "kind", "allowed_hosts"):
             if not s.get(k):
                 raise ValueError(f"{sid}: missing {k}")
+    return reg
+
+
+def load_full_registry(path: Path = REGISTRY_PATH, phase2: Path = PHASE2_PATH) -> dict:
+    """Phase 1 (S01-S06) + the fixed phase-2 candidate set; storage / fetch settings come from phase 1."""
+    reg = load_registry(path)
+    p2 = load_yaml(phase2)
+    ids = tuple(p2.get("sources") or {})
+    if ids != PHASE2_IDS:
+        raise ValueError(f"the phase-2 registry must hold exactly {PHASE2_IDS}, found {ids}")
+    for sid, s in p2["sources"].items():
+        for k in ("source_name", "source_type", "canonical_url", "document_title", "publisher", "kind", "allowed_hosts", "domain"):
+            if not s.get(k):
+                raise ValueError(f"{sid}: missing {k}")
+    reg = dict(reg, sources={**reg["sources"], **p2["sources"]}, phase2_version=p2.get("version"))
     return reg
 
 

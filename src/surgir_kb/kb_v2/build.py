@@ -37,7 +37,9 @@ DEFAULT_GRANULARITY = {       # text-KB attributes the lexicon does not produce 
 COMPATIBLE = {"working_end_curvature": [{"curved", "curved_sideways"}], "jaw_surface": [{"atraumatic", "serrated"}, {"fine_teeth", "serrated"}],
               "working_end_type": [{"blade_prong", "blade"}, {"blade_prong", "prong"}],
               # KB v1 states both tips ('blunt/blunt'), education states the tip ('blunt'): the same claim at two granularities
-              "tip_shape": [{"blunt", "blunt_blunt"}, {"sharp", "sharp_sharp"}, {"sharp", "sharp_blunt"}, {"blunt", "sharp_blunt"}]}
+              "tip_shape": [{"blunt", "blunt_blunt"}, {"sharp", "sharp_sharp"}, {"sharp", "sharp_blunt"}, {"blunt", "sharp_blunt"},
+                            {"blunt", "rounded"}, {"sharp", "pointed"}, {"sharp", "fine"}, {"pointed", "fine"}],
+              "pattern_weight": [{"delicate", "extra_delicate"}]}
 MULTI_VALUED = {"clinical_function", "alias", "eponym", "specialty", "instrument_family", "instrument_type", "manufacturer_category",
                 "manufacturer_type", "manufacturer_line", "material", "handle_type"}
 # derived observation guidance: what must be visible, from configs/observability.yaml (text-KB attribute -> its rule key)
