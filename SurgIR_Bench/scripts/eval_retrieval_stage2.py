@@ -246,7 +246,7 @@ def markdown(rep: dict, nm) -> str:
           "| method | R@1 | R@3 | R@5 | R@10 | R@20 | macro R@5 | macro R@20 | MRR | median rank | wrong Kelly/Crile top-1 | vs R2 @5 | vs R2 @20 | "
           "ranking ms / sample | feature build s | index MB |", "|---|" + "---|" * 15]
     for v, label in MAIN + EXTRA:
-        if v in res:
+        if v in res and v not in pres:                 # a directory with a pool reports the pool
             r = res[v]
             vb = r["vs_baseline"]
             d = {k: (f"+{len(vb[k]['gained'])} / -{len(vb[k]['lost'])} (p={vb[k]['mcnemar_p']:.3g})" if v != rep["baseline"] else "-") for k in ("5", "20")}
