@@ -1,0 +1,21 @@
+# Stage-2 retrieval diagnostics (scripts/retrieval_stage2.py): fixed development settings, chosen before running,
+# not tuned. dev_v2 only; test splits are refused. Frozen DINOv2-base (KB encoder, 448 px, pad_square_bgmedian_v1).
+rotation:
+  angles: [0, 90, 180, 270]       # lossless counter-clockwise transposes of each reference; no flips
+roi:                              # safe ROI of the query top view: fg_v1 mask -> box only, original pixels kept
+  margin: 0.15                    # box expanded by 15% of its longer side on every side
+  min_area: 0.02                  # box smaller than 2% of the image -> full image
+  max_area: 0.90                  # box larger than 90% of the image -> full image
+  holder:                         # ring handles rest on the cyan holder and fg_v1 misses them (2 of 8 checked boxes
+    hue: [170, 205]               # clipped rings): when the instrument box overlaps the holder, the holder's box is added
+    min_sat: 0.55
+    min_val: 0.55
+    min_area: 0.01
+hubness:                          # gallery-based, type-balanced; corrected = raw - lambda * h(r)
+  k: 10
+  lambda: 0.5
+rescue:                           # fixed pool of 5 candidates on top of a visual ranking
+  pool_size: 5
+  visual_slots_type: 4            # R9a: 4 visual + E1 type
+  visual_slots_family_type: 3     # R9b: 3 visual + best visual candidate of E1's family + E1 type
+fusion: type_mean                 # R2 view fusion (per view max per type, then mean of the two type scores)
