@@ -238,7 +238,7 @@ def main() -> int:
                     texts, cov = type_text.build(cards, names, types)
                     flat = [(t, x["text"]) for t in types for x in texts.get(t, [])]
                     E, tinfo = cache.get("siglip2_texts", {**enc_key("siglip2"), "texts": sha256_text("\n".join(f"{t}\t{s}" for t, s in flat)),
-                                                           "v": type_text.TEXT_VERSION},
+                                                           "v": type_text.TEXT_VERSION, "text_preprocess": e.TEXT_PREPROCESS},
                                          lambda: (e.encode_texts([s for _, s in flat]), {"what": "type texts", "n": len(flat)}))
                     build_s += tinfo["encode_s"]
                     index_bytes = tinfo["index_bytes"]
@@ -260,7 +260,8 @@ def main() -> int:
                     cfg["text_knowledge"] = {"coverage": cov, "texts_sha256": sha256_text("\n".join(f"{t}\t{s}" for t, s in flat)),
                                              "type_cards_sha256": sha256_file(kb_root / "data/knowledge_cards/instrument_type_cards.jsonl"),
                                              "name_dictionary_sha256": sha256_file(kb_root / "data/text_knowledge/name_dictionary.jsonl"),
-                                             "texts_truncated": e.identity().get("texts_truncated")}
+                                             "texts_truncated": e.identity().get("texts_truncated"),
+                                             "encoded_as": f"{e.TEXT_PREPROCESS} (type_texts.json keeps the template casing)"}
                 cfg["timing"] = {"ranking_ms_per_sample": round(1000 * rank_s / len(ids), 3), "feature_build_s": round(build_s, 2)}
                 cfg["index_bytes"] = int(index_bytes)
             write_jsonl(d / "rankings.jsonl", rows)

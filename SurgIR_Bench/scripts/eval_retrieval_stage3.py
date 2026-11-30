@@ -29,7 +29,7 @@ from surgir_bench.evaluation.retrieval_stage2_eval import merged_pool  # noqa: E
 
 ROWS = [("R0", "R0 Original"), ("R2", "R2 Decoupled"), ("R5", "R5 Rotation"), ("R6", "R6 Safe ROI"), ("R10", "R10 Combined"),
         ("R11a", "R11a DINOv3"), ("R11b", "R11b DINOv3 Rotation"), ("R12a", "R12a SigLIP2"), ("R12b", "R12b SigLIP2 Rotation"),
-        ("R13", "R13 Image-to-Text"), ("R14", "R14 Visual + Text")]
+        ("R13", "R13 Image-to-Text"), ("R13-v0", "R13 v0: mixed-case text (defective, superseded)"), ("R14", "R14 Visual + Text")]
 VISUAL = ["R2", "R5", "R6", "R10", "R11a", "R11b", "R12a", "R12b"]
 R14_MIN_RECOVERED = 3          # fixed before running: R14 only if R13's top 20 recovers >= 3 samples the best visual top 20 misses
 
@@ -161,7 +161,7 @@ def markdown(rep: dict, nm) -> str:
          "* Code commits: " + ", ".join(sorted({f"{v} {(r.get('git') or '?')[:7]}" for v, r in res.items() if r.get("git")})),
          f"* Evaluator commit {(rep['evaluator_git'].get('commit_sha') or '?')[:7]}" + (" (dirty)" if rep["evaluator_git"].get("dirty") else "")]
     for v, why in rep["blocked"].items():
-        L.append(f"* **{v} blocked**: {why}")
+        L.append(f"* **{v} blocked**: {why.splitlines()[0]}")
     L += ["", "## Unified results", "",
           "| method | R@1 | R@3 | R@5 | R@10 | R@20 | macro R@5 | macro R@20 | MRR | median rank | wrong Kelly/Crile top-1 | wrong top-1 in another family | "
           "vs R2 @5 | vs R2 @20 | ranking ms / sample | feature build s | index MB |", "|---|" + "---|" * 16]

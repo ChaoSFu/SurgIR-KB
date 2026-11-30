@@ -98,3 +98,27 @@ def test_rrf_alignment_names_and_isolation():
     assert audit.name_coverage("Backhaus Clamp", ["Backhaus Towel Clamp"]) == "eponym_equivalent"
     assert audit.name_coverage("Rake Retractor", ["Volkmann Rake Retractor"]) == "generic_to_specific"
     assert audit.name_coverage("Edna Clamp", ["Towel Clamp (perforating / non-perforating)"]) == "name_differs"
+
+
+def test_siglip2_texts_are_lowercased_before_tokenising():
+    torch = pytest.importorskip("torch")
+    seen = []
+
+    class Tok:
+        def __call__(self, texts, **kw):
+            seen.append(list(texts))
+            ids = [[1 + (ord(c) % 7) for c in t] for t in texts]
+            if kw.get("return_tensors") == "pt":
+                return {"input_ids": torch.tensor([(x + [0] * 64)[:64] for x in ids])}
+            return {"input_ids": ids}
+
+    class Model:
+        def get_text_features(self, input_ids):
+            return input_ids.float()[:, :8] + 1.0
+
+    enc = SigLIP2Encoder({})
+    enc.model, enc.torch, enc.dev = Model(), torch, "cpu"
+    enc.processor = type("P", (), {"tokenizer": Tok()})()
+    f = enc.encode_texts(["A photo of a Kelly Clamp.", "a photo of a kelly clamp."])
+    assert all(t == t.lower() for batch in seen for t in batch)
+    assert np.allclose(f[0], f[1]) and enc.TEXT_PREPROCESS == "lowercase"

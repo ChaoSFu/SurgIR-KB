@@ -161,12 +161,14 @@ class SigLIP2Encoder:
             feats.append(l2n(f.float().cpu().numpy()))
         return np.concatenate(feats)
 
+    TEXT_PREPROCESS = "lowercase"          # SigLIP / SigLIP2 were trained on lowercased text (model documentation)
+
     def encode_texts(self, texts: list[str]) -> np.ndarray:
         self.load()
         n = int(self.cfg["text_max_length"])
         feats = []
         for i in range(0, len(texts), 64):
-            chunk = texts[i:i + 64]
+            chunk = [t.lower() for t in texts[i:i + 64]]
             full = self.processor.tokenizer(chunk, padding=False, truncation=False)["input_ids"]
             self.truncated += sum(len(x) > n for x in full)
             tok = self.processor.tokenizer(chunk, padding="max_length", max_length=n, truncation=True, return_tensors="pt")
@@ -178,7 +180,7 @@ class SigLIP2Encoder:
     def identity(self) -> dict:
         c = self.cfg
         out = {"encoder": "siglip2", "model_id": c["model_id"], "model_revision": c["model_revision"], "model_path": c["model_path"],
-               "dtype": c["dtype"], "text_max_length": c["text_max_length"], "feature": "pooled projected embedding (get_image_features / get_text_features)"}
+               "dtype": c["dtype"], "text_max_length": c["text_max_length"], "text_preprocess": self.TEXT_PREPROCESS, "feature": "pooled projected embedding (get_image_features / get_text_features)"}
         if self.model is not None:
             ip = self.processor.image_processor
             out.update(image_size=[ip.size["height"], ip.size["width"]], preprocess=f"{type(ip).__name__}: resize (no padding), mean {list(ip.image_mean)}, std {list(ip.image_std)}",
