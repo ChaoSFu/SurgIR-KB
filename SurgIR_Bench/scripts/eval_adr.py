@@ -117,6 +117,7 @@ def main() -> int:
     ap.add_argument("--benchmark-root", default=os.environ.get(ENV_OVERRIDES["benchmark_root"], "benchmark"))
     ap.add_argument("--kb-root", default=os.environ.get(ENV_OVERRIDES["knowledge_base_root"], ".."))
     ap.add_argument("--fineg-kb", default="knowledge/fineg_kb_v1")
+    ap.add_argument("--exclude-pairs-of", help="sample list (e.g. the pilot): leave out every sample with the same image pair")
     ap.add_argument("--out")
     a = ap.parse_args()
     if not a.plans_only and not a.run_dir:
@@ -179,6 +180,16 @@ def main() -> int:
         variants = [v for v in man["variants"] if (run / f"rankings_{v}.jsonl").exists()]
         rows = {v: {r["sample_id"]: r for r in read_jsonl(run / f"rankings_{v}.jsonl")} for v in variants}
         ids = sorted(rows["A0"])
+        excluded = None
+        if a.exclude_pairs_of:                               # e.g. the samples whose results shaped adr_v2
+            pairs = {r["sample_id"]: r["image_pair"] for r in read_jsonl(resolve_path(cfg["candidates"]["out_dir"])
+                                                                         / f"candidates_r14_top{cfg['candidates']['top_k']}.jsonl")}
+            drop = {pairs[x] for x in read_json(resolve_path(a.exclude_pairs_of))["sample_ids"]}
+            excluded = {"list": a.exclude_pairs_of, "samples": sum(pairs[x] in drop for x in ids)}
+            ids = [x for x in ids if pairs[x] not in drop]
+            if not ids:
+                raise SystemExit(f"no samples left after leaving out the image pairs of {a.exclude_pairs_of}")
+            rows = {v: {x: rr[x] for x in ids} for v, rr in rows.items()}
         gt = {s: gt_all[s] for s in ids}
         cmap = gt_class_to_kb_type(list(gt.values()), resolve_path(a.kb_root))
         gtt = {s: cmap[gt[s]["class_id"]] for s in ids}
@@ -250,7 +261,7 @@ def main() -> int:
             res[v] = x
         calls = read_jsonl(run / "calls.jsonl") if (run / "calls.jsonl").exists() else []
         checks = observation_checks(rows, ids, gt)
-        rep = {"mode": "run", "adr_version": cfg["version"], "run": rel_to_bench(run), "backend": man["model"], "n_samples": len(ids), "n_unique_pairs": len(uniq),
+        rep = {"mode": "run", "adr_version": cfg["version"], "run": rel_to_bench(run), "excluded": excluded, "backend": man["model"], "n_samples": len(ids), "n_unique_pairs": len(uniq),
                "n_gt_in_top20": len(in20), "results": res, "stats": man.get("stats"), "observation_checks": checks,
                "calls": {"made": len(calls), "success": sum(c["status"] == "success" for c in calls),
                          "input_tokens": sum(c.get("input_tokens") or 0 for c in calls), "output_tokens": sum(c.get("output_tokens") or 0 for c in calls),
@@ -259,6 +270,7 @@ def main() -> int:
         mock = man["model"].get("backend") == "mock"
         L = [f"# ADR evaluation ({cfg['version']}; {rep['run']}, {len(ids)} samples, {len(uniq)} unique image pairs)", "",
              *(["**MOCK BACKEND: configured strings, not model observations. Not an experimental result.**", ""] if mock else []),
+             *([f"* left out: {excluded['samples']} samples sharing an image pair with `{excluded['list']}`", ""] if excluded else []),
              f"* backend {man['model']}; GT in the R14 top 20: {len(in20)}; calls {rep['calls']}", "",
              "| method | R@1 | R@3 | R@5 | R@10 | R@20 | macro R@5 | MRR | R@5 given GT in top 20 | R@1 / R@5 unique pairs | "
              "recovery / regression @1 | recovery / regression @5 | ΔR@1 [dup groups] | ΔR@5 [dup groups] |", "|---|" + "---|" * 13]
