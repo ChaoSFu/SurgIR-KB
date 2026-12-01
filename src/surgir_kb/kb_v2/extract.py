@@ -28,6 +28,12 @@ GENERIC_CLASSES = {          # generic headings of the sources -> taxonomy famil
     "retractors": None, "handheld retractors": "retractors_handheld", "self-retaining retractors": "retractors_self_retaining",
     "needle holder": "needle_holders", "needle holders/needle drivers": "needle_holders", "needle holders": "needle_holders",
     "scalpel": "scalpel_handles", "scalpels": "scalpel_handles", "probes": "probes",
+    # KB v3 additions (common textbook class names, family level only)
+    "hemostat": "hemostatic_forceps", "hemostats": "hemostatic_forceps", "haemostat": "hemostatic_forceps",
+    "haemostats": "hemostatic_forceps", "hemostatic forceps": "hemostatic_forceps", "haemostatic forceps": "hemostatic_forceps",
+    "artery forceps": "hemostatic_forceps", "swab holding forceps": "sponge_forceps", "sponge forceps": "sponge_forceps",
+    "tissue holding forceps": "tissue_grasping_forceps", "tissue grasping forceps": "tissue_grasping_forceps",
+    "vascular clamps": "vascular_clamps",
 }
 
 

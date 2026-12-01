@@ -96,6 +96,13 @@ def parse_eyerounds(html: bytes, url: str, sid: str = "S15") -> tuple[list[dict]
             seg(label, hp + [item], item, "item_link", n)
             imgs.append({"image_url": urljoin(url, el["href"]), "alt": label, "caption": label, "item_label": item, "image_type": image_type(label),
                          "segment_n": n})
+    seen, kept = set(), []
+    for x in segs:                          # the enlarged view repeats the caption word for word: one segment is enough
+        key = re.sub(r"\s*(?:[-–]\s*|\()(?:enlarged|close[- ]?up)\b\)?", "", x["text"], flags=re.I)
+        if key not in seen:
+            seen.add(key)
+            kept.append(x)
+    segs = kept
     for i in imgs:
         i.update(image_id=f"wimg:{short_hash(i['image_url'], n=20)}", source_id=sid, page_url=url, source_locator=f"html:{url}#item={i.pop('segment_n')}",
                  associated_part="working_end" if i["image_type"] == "part_closeup" else "instrument", visible_attributes=[], viewpoint="unknown",

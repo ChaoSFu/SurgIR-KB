@@ -90,7 +90,7 @@ def page_blocks(page, strip: list[re.Pattern] | None = None) -> list[dict]:
                 continue
             x0, y0 = min(x["bbox"][0] for x in run), min(x["bbox"][1] for x in run)
             x1, y1 = max(x["bbox"][2] for x in run), max(x["bbox"][3] for x in run)
-            if (len(text) < 60 and (y1 < h * 0.06 or y0 > h * 0.95)) or re.fullmatch(r"\d{1,4}", text):   # running head / page no. / footer
+            if (len(text) < 60 and (y1 < h * 0.06 or y0 > h * 0.95)) or re.fullmatch(r"(page\s*[|:]?\s*)?\d{1,4}", text, re.I):   # head / page no.
                 continue
             out.append({"text": text, "lines": run, "bbox": [round(v, 1) for v in (x0, y0, x1, y1)], "size": max(x["size"] for x in run),
                         "col": 0 if b["bbox"][0] < w * 0.45 else 1, "page": page.number})
@@ -218,31 +218,89 @@ def select_sections(doc, sel: dict, strip) -> list[dict]:
 
 
 # ------------------------------------------------------------------------------------------------ segments
-def segments_for(tid: str, doc, secs: list[dict], sel: dict, permission: str) -> list[dict]:
+LIST_START = re.compile(r"^(?:\(?(?:[ivxlc]{1,6}|\d{1,2}|[a-z])[.)]|[•●▪◦■□➢►*·–-])\s", re.I)
+PARA_MAX = 1500             # characters of one merged paragraph segment
+# generic sub-headings under an instrument heading ("BABCOCK FORCEP" > "Uses:"): they never replace the instrument
+GENERIC_SUB = re.compile(r"^(uses?|parts?|description|features?|indications?|advantages?|disadvantages?|types?|varieties|"
+                         r"sterili[sz]ation|care|handling|precautions?|note|remarks?)\s*:?$", re.I)
+
+
+def _continues(a: dict, b: dict, sku: re.Pattern | None) -> bool:
+    """Block b continues the paragraph that ends with block a. Some PDFs store every printed line as its own text
+    block (T01: one block per line, line gap ~0.55 x line height, paragraph gap ~1.2 x); without this the evidence
+    of a fact would be one line, cut mid-sentence. Same page, column and font size; the gap below a's last line at
+    most 0.8 x its height; horizontal overlap; b is no list item ("I.", "a)", "2.", bullet); no catalog SKU line.
+    Two single-line blocks join; a multi-line block (already a paragraph) is joined only by a run-on sentence, which
+    may also continue into the next column of the same page. Catalog description rows are never joined."""
+    if b["page"] != a["page"] or abs(a["size"] - b["size"]) > 0.6:
+        return False
+    if LIST_START.match(b["text"]) or (sku and (sku.search(a["text"]) or sku.search(b["text"]))):
+        return False
+    open_end = not re.search(r"[.!?:;]$", a["text"])
+    if b["col"] != a["col"]:                                    # a sentence running on into the next column
+        return open_end and b["text"][:1].islower() and sku is None
+    last = a["lines"][-1]["bbox"]
+    gap = b["bbox"][1] - last[3]
+    if not -2 <= gap <= 0.8 * (last[3] - last[1]) or b["bbox"][0] >= a["bbox"][2] or b["bbox"][2] <= a["bbox"][0]:
+        return False
+    run_on = open_end and (b["text"][:1].islower() or a["text"].endswith((",", "-", "–", "(", "/")))
+    if sku is not None:                                         # catalogs: rows stay rows; only broken sentences join
+        return run_on
+    return (len(a["lines"]) == 1 and len(b["lines"]) == 1) or run_on
+
+
+def _join(a: dict, b: dict) -> dict:
+    return dict(a, text=dehyphenate(norm(a["text"] + " " + b["text"])), lines=a["lines"] + b["lines"],
+                bbox=[min(a["bbox"][0], b["bbox"][0]), min(a["bbox"][1], b["bbox"][1]), max(a["bbox"][2], b["bbox"][2]),
+                      max(a["bbox"][3], b["bbox"][3])])
+
+
+def segments_for(tid: str, doc, secs: list[dict], sel: dict, permission: str, sku: re.Pattern | None = None) -> list[dict]:
     body = statistics.median([b["size"] for s in secs for b in s["blocks"]] or [10])
     pp = sel.get("printed_page")
     out = []
     for s in secs:
         if s["status"] != "selected":
             continue
-        sub = None
+        main, sub, para, paras = None, None, None, []           # paragraphs: (merged block, (heading, sub-heading), kind)
         for b in s["blocks"]:
             first = b["lines"][0]
             text = b["text"]
             is_head = len(text) <= 90 and (first["bold"] or b["size"] >= body + 1.5) and not text.lower().startswith("fig")
             if is_head:
-                sub = text
+                if para:
+                    paras.append(para)
+                    para = None
+                if GENERIC_SUB.match(text) and main:
+                    sub = text
+                else:
+                    main, sub = text, None
                 continue
             if (first["bold"] or first["size"] >= body + 0.4) and len(first["text"]) <= 80 and re.match(r"^\d+(\.\d+)+\s", first["text"]):
-                sub = first["text"]                                # "11.3.1.1 Needle Holder ..." heading merged into the paragraph
+                if para:
+                    paras.append(para)
+                    para = None
+                main, sub = first["text"], None                    # "11.3.1.1 Needle Holder ..." heading merged into the paragraph
             kind = "caption" if re.match(r"^(fig(ure)?\.?|plate)\s*[\d-]", text, re.I) else "pdf_block"
+            if para and kind == "pdf_block" and para[2] == "pdf_block" and para[1] == (main, sub) \
+                    and len(para[0]["text"]) + len(text) < PARA_MAX and _continues(para[0], b, sku):
+                para = (_join(para[0], b), (main, sub), kind)
+                continue
+            if para:
+                paras.append(para)
+            para = (b, (main, sub), kind)
+        if para:
+            paras.append(para)
+        for b, (pmain, psub), kind in paras:
+            text = b["text"]
             page = doc[b["page"]]
-            hp = [s["title"]] + ([sub] if sub and sub != s["title"] else [])
+            bbox = [round(v, 1) for v in b["bbox"]]
+            hp = [s["title"]] + ([pmain] if pmain and pmain != s["title"] else []) + ([psub] if psub else [])
             out.append({"segment_id": f"seg:{tid}:p{b['page'] + 1}:{short_hash(text, n=10)}", "source_id": tid, "document_id": tid, "kind": kind,
-                        "knowledge_kind": s["kind"], "locator": f"pdf:page={b['page'] + 1};bbox={b['bbox']}", "page": b["page"] + 1,
-                        "printed_page": printed_page(page, pp), "heading_path": hp, "section_entity": hp[-1], "section_title": s["title"],
+                        "knowledge_kind": s["kind"], "locator": f"pdf:page={b['page'] + 1};bbox={bbox}", "page": b["page"] + 1,
+                        "printed_page": printed_page(page, pp), "heading_path": hp, "section_entity": pmain or s["title"], "section_title": s["title"],
                         "section_id": s["section_id"], "text": text, "content_hash": sha256_text(text)[:16], "permission_status": permission,
-                        "bbox": b["bbox"], "url": None})
+                        "bbox": bbox, "n_lines": len(b["lines"]), "url": None})
     seen, uniq = set(), []
     for x in out:                                                   # the same block reached by two overlapping sections
         if x["segment_id"] not in seen:
@@ -438,8 +496,8 @@ def page_images(doc, pno: int, tid: str, blocks: list[dict], caption_rx: re.Patt
     return out
 
 
-def image_records(tid: str, doc, segs: list[dict], d: dict, permission: dict, img_dir: Path, ti) -> list[dict]:
-    pages = sorted({s["page"] - 1 for s in segs if s["knowledge_kind"] == "instrument_text"})
+def image_records(tid: str, doc, segs: list[dict], d: dict, permission: dict, img_dir: Path, ti, pages: list[int] | None = None) -> list[dict]:
+    pages = pages if pages is not None else sorted({s["page"] - 1 for s in segs if s["knowledge_kind"] == "instrument_text"})
     sel = d.get("selection") or {}
     caption_rx = NAME_CAPTION if sel.get("caption_images") else re.compile(r"^(fig(ure)?\.?|plate)\s*[\d-]", re.I)
     blocks = {p: page_blocks(doc[p]) for p in pages}
@@ -709,8 +767,9 @@ def register(reg: dict, tid: str, manifest: dict, ti, log=print) -> dict:
     strip = [re.compile(p) for p in sel.get("strip_lines") or []]
     secs = select_sections(doc, sel, strip)
     perm_status = "self_hosted_allowed" if dec["allowed"] else "local_extraction_only"
-    segs = segments_for(tid, doc, secs, sel, perm_status)
-    img_pages = sorted({s["page"] - 1 for s in segs if s["knowledge_kind"] == "instrument_text"})     # pages whose images are read
+    segs = segments_for(tid, doc, secs, sel, perm_status, re.compile(d["catalog"]["sku"]) if d.get("catalog") else None)
+    img_pages = sorted({p for x in secs if x["status"] == "selected" and x["kind"] == "instrument_text"     # pages whose images are read:
+                        for p in range(x["start_page"] - 1, x["end_page"])})                                  # every page of the sections
     out_d = sources.storage(cfg, "derived") / tid
     img_dir = sources.storage(cfg, "images") / tid
     products, extra_imgs = [], []
@@ -728,7 +787,7 @@ def register(reg: dict, tid: str, manifest: dict, ti, log=print) -> dict:
         segs = [s for s in segs if len(sku_text.sub("", s["text"]).split()) >= 4]          # LLM text: descriptive blocks, not SKU grids
         images = _dedupe_images(extra_imgs)
     else:
-        images = image_records(tid, doc, segs, d, perm, img_dir, ti)
+        images = image_records(tid, doc, segs, d, perm, img_dir, ti, img_pages)
     skipped = sum((skipped_images(doc[p]) for p in img_pages), Counter())
     if img_dir.exists():                                            # files of earlier runs that no record points to any more
         keep = {Path(i["local_path"]).name for i in images if i.get("local_path")}

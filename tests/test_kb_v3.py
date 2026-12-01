@@ -107,6 +107,54 @@ def test_local_pdf_registration_and_section_selection(tmp_path, monkeypatch):
     assert len(read_jsonl(local_books.REG)) == 1                                                      # re-registration replaces
 
 
+def _blk(text, y, x0=72.0, size=14.0, page=0, col=0, bold=False, h=15.6, n=1):
+    lines = [{"text": text, "size": size, "bold": bold, "bbox": [x0, y + i * (h + 8.6), 500.0, y + i * (h + 8.6) + h]} for i in range(n)]
+    return {"text": text, "lines": lines, "bbox": [x0, y, 500.0, lines[-1]["bbox"][3]], "size": size, "col": col, "page": page}
+
+
+def test_paragraph_lines_merge_into_segments():
+    pymupdf = pytest.importorskip("pymupdf")
+    doc = pymupdf.open()
+    doc.new_page()
+    y = iter(range(100, 2000, 24))                                        # one printed line per block, 8.4 pt gaps
+    blocks = [_blk("Ratchet is meant for the tight holding of the tissue. In some instruments it may", next(y)),
+              _blk("not be present (e.g. cheatle's forcep, scissors) where free movement is required.", next(y)),
+              _blk("BABCOCK FORCEP", next(y) + 10, bold=True),
+              _blk("V. Clamps: like Bulldog vascular clamp, Doyen's clamp,", next(y) + 20, n=2),
+              _blk("Payer's crushing clamp, etc", next(y) + 44, x0=108.0),
+              _blk("VI. Retractors: like Morris retractor", next(y) + 44),
+              _blk("Uses:", next(y) + 60, bold=True),
+              _blk("It is used to hold the bowel.", next(y) + 60),
+              _blk("Fig. 3-4 Babcock forceps", next(y) + 60),
+              _blk("Shaft: long and straight", next(y) + 120)]                  # after a paragraph gap: a new segment
+    sec = {"status": "selected", "title": "pages 4-24", "section_id": "s1", "kind": "instrument_text", "blocks": blocks}
+    segs = documents.segments_for("T01", doc, [sec], {}, "x")
+    txt = [x["text"] for x in segs]
+    assert txt[0].endswith("it may not be present (e.g. cheatle's forcep, scissors) where free movement is required.")
+    assert "V. Clamps: like Bulldog vascular clamp, Doyen's clamp, Payer's crushing clamp, etc" in txt       # run-on after a comma
+    assert "VI. Retractors: like Morris retractor" in txt                                                  # a list item starts anew
+    uses = next(x for x in segs if x["text"].startswith("It is used"))
+    assert uses["heading_path"] == ["pages 4-24", "BABCOCK FORCEP", "Uses:"] and uses["section_entity"] == "BABCOCK FORCEP"
+    assert any(x["kind"] == "caption" and x["text"].startswith("Fig. 3-4") for x in segs) and txt[-1] == "Shaft: long and straight"
+    rows = [_blk("MAYO SCISSORS 5 1/2\" CURVED", 100), _blk("MAYO SCISSORS 7\" STRAIGHT", 124)]              # catalog rows never join
+    cat = documents.segments_for("T05", doc, [dict(sec, blocks=rows)], {}, "x", re.compile(r"\b\d{2}-\d{1,4}\b"))
+    assert len(cat) == 2
+
+
+def test_generic_entities_and_eyerounds_duplicates():
+    for name in ("surgical instrument", "surgical instrument having finger bows", "Instruments", "a typical surgical instrument"):
+        assert llm_extract.GENERIC_ENTITY.match(name)
+    assert not llm_extract.GENERIC_ENTITY.match("Babcock forceps") and not llm_extract.GENERIC_ENTITY.match("Instrumentation set")
+    assert TI.map("Hemostats", [])["family"] == "hemostatic_forceps" and TI.map("swab holding forceps", [])["family"] == "sponge_forceps"
+    cap = "<p><strong>Bonn Forcep .12 Teeth{}</strong><br/>(aka Bonn Forceps)<br/>catalog number: Storz E1809</p>"
+    html = ("<html><body><main><h2>Top Tray</h2><figure><img src='a.jpg'><figcaption>" + cap.format("") + "</figcaption></figure>"
+            "<figure><img src='b.jpg'><figcaption>" + cap.format(" (Enlarged)") + "</figcaption></figure></main></body></html>").encode()
+    segs, imgs = web.parse_eyerounds(html, "https://eyerounds.org/tutorials/instruments/x/index.htm")
+    assert len(segs) == 1 and len(imgs) == 2                              # one caption segment; both images stay as metadata
+    segs, _ = web.parse_eyerounds(html.replace(b" (Enlarged)", b" - Enlarged"), "https://eyerounds.org/tutorials/instruments/x/index.htm")
+    assert len(segs) == 1
+
+
 def test_structural_check():
     assert documents.structural_check("forceps scissors clamp " + "the jaws and handle with a ratchet lock and box joint " * 20)["passes"]
     assert not documents.structural_check("Place the patient supine and prepare the field. " * 30)["passes"]

@@ -62,6 +62,8 @@ def test_chunks_and_values():
     cks = llm_extract.chunks(_segs(), 6000)
     assert [c["source_id"] for c in cks] == ["S03", "S01"] and len(cks[1]["segments"]) == 2      # PDF blocks of a page together
     assert all(len({s.split(":")[1] for s in c["segments"]}) == 1 for c in cks)                 # never mixes sources
+    t = cks[1]["text"]                                                                           # headings sit above their segments
+    assert t.index("## Mayo Scissors") < t.index("Heavy scissors.") < t.index("## Iris Scissors") < t.index("Fine scissors.")
     sch = llm_extract.load_schema()
     assert llm_extract.normalise_value("working_end_curvature", "Right-angled", sch) == ("angled", None)
     assert llm_extract.normalise_value("locking_mechanism", "non-locking", sch) == ("non_locking", None)

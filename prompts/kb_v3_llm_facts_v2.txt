@@ -4,7 +4,10 @@ itself states. Never add knowledge from memory, never guess, never generalise fr
 in an attribute the text does not mention.
 
 The excerpt is a list of segments. Each segment starts with its id in square brackets, e.g. [seg:T06:p277:ab12cd34ef].
-Section headings are given above the segments; an instrument named only by the heading is still that instrument.
+Section headings are listed above the excerpt, and each heading is also written as a line starting with "## " right
+before the segments it covers; those segments belong to that heading (e.g. the parts listed under "## ... > BABCOCK
+FORCEP" are parts of the Babcock forceps). An instrument named only by its heading is still that instrument. Heading
+lines are not segments: never quote them and never use them as segment_id.
 
 Return ONLY a JSON object of this shape:
 {"instruments": [

@@ -46,6 +46,10 @@ def attribute_list(schema: dict) -> str:
     return "\n".join(out)
 
 
+GENERIC_ENTITY = re.compile(r"^(?:an? |the |any |all )?(?:typical |general |common |basic |long |most )?(?:surgical |medical |operating )?"
+                            r"(?:instruments?|tools?|devices?)(?:\s.*)?$", re.I)
+
+
 def _qnorm(s: str) -> str:
     s = norm(s).casefold()
     for a, b in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"'), ("–", "-"), ("—", "-")):
@@ -61,22 +65,30 @@ def chunks(segs: list[dict], max_chars: int) -> list[dict]:
     for s in segs:
         kk = s.get("knowledge_kind") or "instrument_text"
         key = (s["source_id"], kk, ("page", s["page"])) if s.get("page") else (s["source_id"], kk, tuple(s["heading_path"][:1]))   # PDFs: by page
+        head = " > ".join(s["heading_path"])
+        hp = list(s["heading_path"])
+        if len(hp) > 1 and _qnorm(hp[-1]) in _qnorm(s["text"]):   # the segment names its own heading: show only the parents
+            hp = hp[:-1]
+        shown = " > ".join(hp)
         line = f"[{s['segment_id']}] {s['text']}"
-        if cur and cur["key"] == key and len(cur["text"]) + len(line) + 1 <= max_chars:
+        if cur and cur["key"] == key and len(cur["text"]) + len(line) + len(shown) + 5 <= max_chars:
             cur["segments"].append(s["segment_id"])
-            cur["headings"].append(" > ".join(s["heading_path"]))
+            if shown != cur["shown"]:                           # each heading is written right above the segments it covers
+                cur["text"] += f"\n## {shown}"
+                cur["shown"] = shown
+            cur["headings"].append(head)
             cur["text"] += "\n" + line
             continue
         if cur:
             out.append(cur)
-        cur = {"key": key, "source_id": s["source_id"], "knowledge_kind": kk, "segments": [s["segment_id"]], "headings": [" > ".join(s["heading_path"])],
-               "text": line}
+        cur = {"key": key, "source_id": s["source_id"], "knowledge_kind": kk, "segments": [s["segment_id"]], "headings": [head], "shown": shown,
+               "text": (f"## {shown}\n" if shown else "") + line}
     if cur:
         out.append(cur)
     for c in out:
         c["chunk_id"] = f"chunk:{c['source_id']}:{short_hash(c['text'], n=14)}"
         c["headings"] = list(dict.fromkeys(h for h in c["headings"] if h))
-        del c["key"]
+        del c["key"], c["shown"]
     return out
 
 
@@ -144,6 +156,9 @@ def validate_instrument(inst: dict, chunk: dict, segs_by_id: dict, ti: extract.T
     name = norm(inst.get("name") or "")
     if not name:
         return facts, [{"reason": "instrument_without_name", "raw": inst}], contrasts, guidance, aliases, products, sets
+    if GENERIC_ENTITY.match(name):                         # "surgical instrument", "instruments having finger bows": no instrument
+        return facts, [{"source_id": sid, "chunk_id": chunk["chunk_id"], "instrument": name, "item": inst, "reason": "generic_entity"}], \
+            contrasts, guidance, aliases, products, sets
     seg0 = segs_by_id.get((inst.get("facts") or [{}])[0].get("segment_id")) or segs_by_id.get(chunk["segments"][0])
     ctx = [h for h in (seg0 or {}).get("heading_path", []) if norm(h) != name]
     mapping = ti.map(name, ctx)
@@ -178,7 +193,7 @@ def validate_instrument(inst: dict, chunk: dict, segs_by_id: dict, ti: extract.T
             scope = "family_typical"
         quote = norm(f["quote"])
         others = ti.mentions_loose(quote) - set(mapping["type_ids"])
-        named = _qnorm(name) in _qnorm(quote) or any(_qnorm(name) == _qnorm(h.split(" > ")[-1]) for h in [" > ".join(seg["heading_path"])])
+        named = _qnorm(name) in _qnorm(quote) or any(_qnorm(name) == _qnorm(h) for h in seg["heading_path"])
         fid = f"llmfact:{short_hash('|'.join([sid, name, f['attribute'], str(val), pol, seg['segment_id'], quote]), n=16)}"
         facts.append({"fact_id": fid, "entity_id": eid, "entity_label": name, "entity_level": level, "mapping_status": mapping["status"],
                       "instrument_type_ids": mapping["type_ids"], "family": mapping["family"], "attribute": f["attribute"], "value": val,
