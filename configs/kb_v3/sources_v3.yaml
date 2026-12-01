@@ -326,7 +326,7 @@ llm_policy:                              # user decision (chat instruction, 2026
     Image, modification and redistribution permissions are unchanged.
   third_party_llm_allowed: [S01, S02, S03, S04, S08, S09, S10, S11, S15, T01, T02, T03, T04, T05, T07, T09, M01, M02, M03]
   not_changed:
-    S05: "WPI terms explicitly prohibit transmission and uploading (no AI wording): left as not_allowed pending the user's decision"
+    S05: "WPI terms explicitly prohibit transmission and uploading (no AI wording): kept not_allowed (user decision, 2026-12-01)"
     S06: "AORN terms explicitly prohibit data mining and AI prompting"
     S07: "blocked (HTTP 403): no content, terms unreadable"
     S14: "blocked (bot challenge): no content, terms unreadable"
