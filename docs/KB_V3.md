@@ -20,7 +20,7 @@
 - **已经完成、不依赖 LLM 的部分：**
   - 统一来源登记和许可审计；
   - PDF 章节筛选，结果和理由逐条记录；
-  - 188 个 LLM 分块（约 11.1 万文本 token），五个来源组都已试运行验证；
+  - 186 个 LLM 分块（约 11.1 万文本 token），五个来源组都已试运行验证；
   - 厂商图册的结构化产品行 834 条（ELMED 75、Karlmed 759）；
   - EyeRounds 的器械条目、"aka"同义词和目录号；
   - 统一图片清单：新增候选 845 张，全部 pending、未激活；
@@ -102,10 +102,10 @@
 
 **图片的许可核查：**
 - 两本 Springer 教材的图片逐张检查图注中的署名。本轮选中的章节里，没有发现标注为第三方的图片。
-- **第三方端点试运行（DashScope，2026-12-01，按 LLM 政策，分块修复后）：** 188 个分块放行 185 个，只拒绝 S05 的 3 个。
+- **第三方端点试运行（DashScope，2026-12-01，按 LLM 政策，跨页修复后）：** 186 个分块放行 183 个，只拒绝 S05 的 3 个。
   - existing_web 27 块（S01–S04）；
   - additional_web 38 块；
-  - textbook 74 块（T10 没有文件）；
+  - textbook 72 块（T10 没有文件）；
   - manufacturer_catalog 33 块；
   - ophthalmic_education 13 块。
 
@@ -181,7 +181,7 @@
 |---|---|---|---|
 | existing_web | S01–S05 | 30 | 约 8.7 万 |
 | additional_web | S08–S11 | 38 | 约 11.5 万 |
-| textbook | T01–T04、T06、T08、T09（T10 被拒绝） | 74 | 约 19.1 万 |
+| textbook | T01–T04、T06、T08、T09（T10 被拒绝） | 72 | 约 18.7 万 |
 | manufacturer_catalog | T05、T07 | 33 | 约 7.9 万 |
 | ophthalmic_education | S15 | 13 | 约 3.8 万 |
 
@@ -191,7 +191,7 @@
 
 试抽发现，部分 PDF 的每一行都是一个独立文本块，引文因此只能引用一行。例如 "not be present (e.g. cheatle's forcep, …)" 丢了主语 "Catch or Ratchet"，核验结果只能是 unclear。修复内容：
 - **段落合并：** 同一页、同一栏、字号相同、行距不超过 0.8 倍行高、下一行不是新的列表项（I.、a)、1.、•），这样的连续行合并为一个分块，上限 1,500 字符。
-  - 句子以逗号结尾，或下一行以小写字母开头时，多行文本块也会接上，可以跨栏，但不跨页。
+  - 句子以逗号结尾，或下一行以小写字母开头时，多行文本块也会接上，可以跨栏，也可以跨页（见下文第二轮试抽后的修复）。
   - 厂商图册的产品行不合并。
   - 页脚 "Page | N" 去掉。
   - 结果：T01 从 222 个分块降为 130 个，引文成为整句或整个列表项。
@@ -205,6 +205,20 @@
 - **EyeRounds 放大图说明去重。**
 - **对已有结果的影响：** 两个 release 的指标与修复前完全一致，只有规则基线的未解决映射从 805 降到 802。图册产品行没有变化。
 - **对服务器的影响：** 分块变了，缓存键也随之改变。服务器需要重新同步分块文件，试抽要用新的版本名。
+
+**第二轮试抽后的修复（2026-12-01，`v3_pilot2_textbook_qwen4max`，T01 前 3 个分块）：**
+
+试抽结果正常：引文都是整句或整个列表项；cheatle's forcep 那句核验为 supported（修复前为 unclear）；"surgical instrument" 记为 `generic_entity`；Hemostats、swab holding forceps 等映射到家族。Bulldog、Doyen、Payr、cheatle's、sinus forceps 不在 94 类分类表里，保持未映射，进入审核页。还剩两个 PDF 文本问题：
+- **跨页断句：** 段落在页末断开时，前后两半成了两个分块。共 8 处：T01 3 处、T03 3 处、T08 2 处。例如 T03 第 4 页末是 "Smooth"，第 5 页开头是 "forceps are used to hold viscera …"；T01 的 "Pivot joint (eg. Scissors) where as in" | "box type of joint …"。
+  - 修复：上一页的最后一块没有句末标点、下一页的第一块以小写字母开头时，两段接成一个分块。厂商图册不跨页合并。
+  - 定位：分块按第一部分定位（`page`、`bbox`）。`locator` 追加 `continued_page`/`continued_bbox`，并增加字段 `continued_on`。
+- **软连字符：** T08 的行末断词用软连字符（U+00AD），共 111 处，出现在 57 个分块中，文字成了 `sub\u00ad sequently`、`dam\u00ad aged`。器械名一旦被这样断开，模型写出的完整名称就和原文对不上。
+  - 修复：软连字符连同其后的换行一起去掉。T06 有 4 处，同样处理。
+  - T08 原有 9 个只含软连字符或页码的空块，也随之去掉。
+- **结果：**
+  - 分块 2,409 → 2,392（T01 130 → 127，T08 102 → 93），LLM 分块 188 → 186，textbook 74 → 72。
+  - pre-LLM 版本完全不变。
+  - 规则基线多出 2 条事实（1 条 pending claim）：T03 "Smooth forceps are used to hold viscera …"（standard_dressing_forceps，holding），以及 T01 的 "Blade no. 11 can also be used to incise …"。94 类和 313 对的指标没有变化。
 
 ## 5. 知识融合（`src/surgir_kb/kb_v3/fusion.py`）
 

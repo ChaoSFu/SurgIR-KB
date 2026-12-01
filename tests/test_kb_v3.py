@@ -139,6 +139,19 @@ def test_paragraph_lines_merge_into_segments():
     rows = [_blk("MAYO SCISSORS 5 1/2\" CURVED", 100), _blk("MAYO SCISSORS 7\" STRAIGHT", 124)]              # catalog rows never join
     cat = documents.segments_for("T05", doc, [dict(sec, blocks=rows)], {}, "x", re.compile(r"\b\d{2}-\d{1,4}\b"))
     assert len(cat) == 2
+    doc.new_page()                                                  # a sentence running on over a page break joins
+    brk = [_blk("Toothed forceps are used when holding skin. Smooth", 700),
+           _blk("forceps are used to hold viscera which might be", 72, page=1), _blk("punctured by teeth.", 96, page=1),
+           _blk("Needle holders are locking.", 150, page=1)]
+    seg = documents.segments_for("T03", doc, [dict(sec, blocks=brk)], {}, "x")
+    assert seg[0]["text"] == "Toothed forceps are used when holding skin. Smooth forceps are used to hold viscera which might be punctured by teeth."
+    assert seg[0]["page"] == 1 and seg[0]["bbox"][1] == 700 and seg[0]["continued_on"][0]["page"] == 2
+    assert seg[0]["locator"].startswith("pdf:page=1;bbox=[") and ";continued_page=2;continued_bbox=[" in seg[0]["locator"]
+    assert [x["text"] for x in seg[1:]] == ["Needle holders are locking."]
+    soft = [_blk("The Metzen­", 700), _blk("baum scissors are dam­ aged by paper.", 72, page=1)]   # soft hyphens (T08)
+    assert documents.segments_for("T08", doc, [dict(sec, blocks=soft)], {}, "x")[0]["text"] == "The Metzenbaum scissors are damaged by paper."
+    capital = [_blk("The ratchet holds the tissue", 700), _blk("Scissors have no ratchet.", 72, page=1)]
+    assert len(documents.segments_for("T03", doc, [dict(sec, blocks=capital)], {}, "x")) == 2     # no run-on: two segments
 
 
 def test_generic_entities_and_eyerounds_duplicates():

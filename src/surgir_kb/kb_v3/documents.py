@@ -56,6 +56,12 @@ NAME_CAPTION = re.compile(r"^(?:Mc|Mac|St\.\s?)?[A-Z][A-Z.'â€™()\-]+(?:\s[A-Z.'â
 
 
 # ------------------------------------------------------------------------------------------------ page blocks
+def _clean(s: str) -> str:
+    """norm + line-break hyphenation. A soft hyphen (U+00AD; T08, T06) marks a word broken at a line end: it goes
+    together with the break ("sub\u00ad sequently" -> "subsequently"), so names and quotes stay whole."""
+    return dehyphenate(re.sub("\u00ad\\s*", "", norm(s)))
+
+
 def page_blocks(page, strip: list[re.Pattern] | None = None) -> list[dict]:
     """Text blocks with bbox, font size, bold first line, column; running heads / footers dropped."""
     h, w = page.rect.height, page.rect.width
@@ -85,7 +91,7 @@ def page_blocks(page, strip: list[re.Pattern] | None = None) -> list[dict]:
             cur.append(ln)
         runs.append(cur)
         for run in runs:
-            text = dehyphenate(norm(" ".join(x["text"] for x in run)))
+            text = _clean(" ".join(x["text"] for x in run))
             if not text:
                 continue
             x0, y0 = min(x["bbox"][0] for x in run), min(x["bbox"][1] for x in run)
@@ -231,12 +237,16 @@ def _continues(a: dict, b: dict, sku: re.Pattern | None) -> bool:
     of a fact would be one line, cut mid-sentence. Same page, column and font size; the gap below a's last line at
     most 0.8 x its height; horizontal overlap; b is no list item ("I.", "a)", "2.", bullet); no catalog SKU line.
     Two single-line blocks join; a multi-line block (already a paragraph) is joined only by a run-on sentence, which
-    may also continue into the next column of the same page. Catalog description rows are never joined."""
-    if b["page"] != a["page"] or abs(a["size"] - b["size"]) > 0.6:
+    may also continue into the next column of the same page or over a page break (a ends mid-sentence as the last
+    block of its page in the section, b starts lower-case as the first one of the next page; T03 "... Smooth" |
+    "forceps are used to hold viscera ..."). Catalog description rows are never joined."""
+    if abs(a["size"] - b["size"]) > 0.6:
         return False
     if LIST_START.match(b["text"]) or (sku and (sku.search(a["text"]) or sku.search(b["text"]))):
         return False
     open_end = not re.search(r"[.!?:;]$", a["text"])
+    if b["page"] != a["page"]:
+        return b["page"] == a["page"] + 1 and open_end and b["text"][:1].islower() and sku is None
     if b["col"] != a["col"]:                                    # a sentence running on into the next column
         return open_end and b["text"][:1].islower() and sku is None
     last = a["lines"][-1]["bbox"]
@@ -250,9 +260,15 @@ def _continues(a: dict, b: dict, sku: re.Pattern | None) -> bool:
 
 
 def _join(a: dict, b: dict) -> dict:
-    return dict(a, text=dehyphenate(norm(a["text"] + " " + b["text"])), lines=a["lines"] + b["lines"],
-                bbox=[min(a["bbox"][0], b["bbox"][0]), min(a["bbox"][1], b["bbox"][1]), max(a["bbox"][2], b["bbox"][2]),
-                      max(a["bbox"][3], b["bbox"][3])])
+    """One paragraph from a and b. `parts` keeps (page, bbox) per page; page / bbox / col are those of the last part,
+    so the next line on that page is checked against the right geometry."""
+    parts = a.get("parts") or [(a["page"], a["bbox"])]
+    text = _clean(a["text"] + " " + b["text"])
+    if b["page"] != a["page"]:
+        return dict(a, text=text, lines=a["lines"] + b["lines"], page=b["page"], bbox=b["bbox"], col=b["col"],
+                    parts=parts + [(b["page"], b["bbox"])])
+    bbox = [min(a["bbox"][0], b["bbox"][0]), min(a["bbox"][1], b["bbox"][1]), max(a["bbox"][2], b["bbox"][2]), max(a["bbox"][3], b["bbox"][3])]
+    return dict(a, text=text, lines=a["lines"] + b["lines"], bbox=bbox, parts=parts[:-1] + [(a["page"], bbox)])
 
 
 def segments_for(tid: str, doc, secs: list[dict], sel: dict, permission: str, sku: re.Pattern | None = None) -> list[dict]:
@@ -293,14 +309,18 @@ def segments_for(tid: str, doc, secs: list[dict], sel: dict, permission: str, sk
             paras.append(para)
         for b, (pmain, psub), kind in paras:
             text = b["text"]
-            page = doc[b["page"]]
-            bbox = [round(v, 1) for v in b["bbox"]]
+            parts = [(p, [round(v, 1) for v in bb]) for p, bb in (b.get("parts") or [(b["page"], b["bbox"])])]
+            pno, bbox = parts[0]                                        # a paragraph over a page break: located by its first part
             hp = [s["title"]] + ([pmain] if pmain and pmain != s["title"] else []) + ([psub] if psub else [])
-            out.append({"segment_id": f"seg:{tid}:p{b['page'] + 1}:{short_hash(text, n=10)}", "source_id": tid, "document_id": tid, "kind": kind,
-                        "knowledge_kind": s["kind"], "locator": f"pdf:page={b['page'] + 1};bbox={bbox}", "page": b["page"] + 1,
-                        "printed_page": printed_page(page, pp), "heading_path": hp, "section_entity": pmain or s["title"], "section_title": s["title"],
-                        "section_id": s["section_id"], "text": text, "content_hash": sha256_text(text)[:16], "permission_status": permission,
-                        "bbox": bbox, "n_lines": len(b["lines"]), "url": None})
+            rec = {"segment_id": f"seg:{tid}:p{pno + 1}:{short_hash(text, n=10)}", "source_id": tid, "document_id": tid, "kind": kind,
+                   "knowledge_kind": s["kind"], "locator": f"pdf:page={pno + 1};bbox={bbox}", "page": pno + 1,
+                   "printed_page": printed_page(doc[pno], pp), "heading_path": hp, "section_entity": pmain or s["title"], "section_title": s["title"],
+                   "section_id": s["section_id"], "text": text, "content_hash": sha256_text(text)[:16], "permission_status": permission,
+                   "bbox": bbox, "n_lines": len(b["lines"]), "url": None}
+            if len(parts) > 1:
+                rec["locator"] += "".join(f";continued_page={p + 1};continued_bbox={bb}" for p, bb in parts[1:])
+                rec["continued_on"] = [{"page": p + 1, "bbox": bb} for p, bb in parts[1:]]
+            out.append(rec)
     seen, uniq = set(), []
     for x in out:                                                   # the same block reached by two overlapping sections
         if x["segment_id"] not in seen:
