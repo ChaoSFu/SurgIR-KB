@@ -318,6 +318,23 @@ documents:
     licence_evidence: "no legally obtained local copy in local_dir; the publisher page is a book description, not the text (not used)"
     selection: {mode: toc, include: ["Surgical Instruments", "Basic Instruments", "Special Instruments"]}
 
+llm_policy:                              # user decision (chat instruction, 2026-12-01); applied by kb_v3/sources.load()
+  decided_by: user instruction (KB v3 session, 2026-12-01)
+  rule: >-
+    third_party_llm is allowed for every source whose terms do not explicitly prohibit AI use (non-commercial research).
+    This is the user's policy, not a licence grant: each source keeps its original finding as third_party_llm_licence.
+    Image, modification and redistribution permissions are unchanged.
+  third_party_llm_allowed: [S01, S02, S03, S04, S08, S09, S10, S11, S15, T01, T02, T03, T04, T05, T07, T09, M01, M02, M03]
+  not_changed:
+    S05: "WPI terms explicitly prohibit transmission and uploading (no AI wording): left as not_allowed pending the user's decision"
+    S06: "AORN terms explicitly prohibit data mining and AI prompting"
+    S07: "blocked (HTTP 403): no content, terms unreadable"
+    S14: "blocked (bot challenge): no content, terms unreadable"
+    T10: "no local file"
+    T06: "already allowed (CC BY 4.0)"
+    T08: "already allowed (CC BY 4.0)"
+    S13: "per-file open licences (unchanged)"
+
 source_groups:
   existing_web: [S01, S02, S03, S04, S05]
   additional_web: [S08, S09, S10, S11]

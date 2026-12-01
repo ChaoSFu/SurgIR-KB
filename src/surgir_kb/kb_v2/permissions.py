@@ -9,7 +9,8 @@ Two separate questions, never merged:
      user's permission manifest:
        - local_research 'not_allowed' (e.g. AORN, blocked sources)        -> never, to any endpoint
        - self_hosted                                                     -> allowed (local processing)
-       - third_party: registry third_party_llm 'allowed'                 -> allowed
+       - third_party: registry third_party_llm 'allowed'                 -> allowed (licence, or the user's recorded LLM
+                                                                             policy in configs/kb_v3/sources_v3.yaml)
                       'per_file' (open repositories)                      -> allowed only for items with an open licence
                       a manifest entry with third_party_llm: allowed AND basis, confirmed_by, confirmed_at -> allowed
                       anything else ('unclear', 'not_allowed', no entry)  -> refused
@@ -67,6 +68,8 @@ def _doc_permission(lic: dict, entry: dict, key: str) -> tuple[bool, str]:
     """KB v3 local documents: 'allowed' from the document's own licence (e.g. CC BY 4.0), 'user_confirmed' only with a
     confirmed manifest entry for that same key; anything else is refused."""
     v = lic.get(key, "unclear")
+    if v == "allowed" and key == "third_party_llm" and lic.get("third_party_llm_basis"):
+        return True, f"user LLM policy ({lic['third_party_llm_basis']}; licence finding: {lic.get('third_party_llm_licence')})"
     if v == "allowed":
         return True, f"licence ({lic.get('basis') or 'registry'})"
     if v == "user_confirmed":
@@ -103,6 +106,8 @@ def decide(sid: str, src: dict, endpoint: str, manifest: dict, item_licence: str
             return {"allowed": False, "reason": f"{sid}: excluded from self-hosted processing by the permission manifest"}
         return {"allowed": True, "reason": f"{sid}: self-hosted endpoint (local processing); registry local_research={lic.get('local_research', 'unclear')}"}
     tp = lic.get("third_party_llm", "unclear")
+    if tp == "allowed" and lic.get("third_party_llm_basis"):
+        return {"allowed": True, "reason": f"{sid}: user LLM policy ({lic['third_party_llm_basis']}; licence finding: {lic.get('third_party_llm_licence')})"}
     if tp == "allowed":
         return {"allowed": True, "reason": f"{sid}: registry licence allows third-party LLM use"}
     if tp == "per_file":

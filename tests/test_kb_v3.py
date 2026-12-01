@@ -36,27 +36,36 @@ def test_unified_registry_is_append_only_and_grouped():
     need = {"source_id", "source_type", "source_domain", "source_url", "document_title", "authors", "publisher", "publication_year", "isbn", "doi",
             "local_path", "content_hash", "page_count", "selected_sections", "access_status", "license_status", "permission_basis", "extraction_status"}
     assert all(need <= set(r) for r in rows) and {r["source_id"] for r in rows} >= {"M01", "M02", "M03", "T10", "S15"}
-    for mid in ("M01", "M02", "M03"):                       # audited terms: copyright only, no licence -> never sent to a third party
+    for mid in ("M01", "M02", "M03"):                       # audited terms: copyright, no AI clause -> user LLM policy
         m = REG["manufacturers"][mid]
         assert m["licence"]["basis"] and m["licence"]["evidence"] and m["terms_urls"]
-        assert not permissions.decide(mid, m, "third_party", {})["allowed"] and permissions.decide(mid, m, "self_hosted", {})["allowed"]
+        assert m["licence"]["third_party_llm_licence"] == "unclear" and "user instruction" in m["licence"]["third_party_llm_basis"]
+        assert permissions.decide(mid, m, "third_party", {})["allowed"] and permissions.decide(mid, m, "self_hosted", {})["allowed"]
         row = next(r for r in rows if r["source_id"] == mid)
-        assert row["permissions"]["third_party_llm"] == "unclear" and row["permissions"]["redistribution"] == "not_allowed"
+        assert row["permissions"]["third_party_llm"] == "allowed" and row["permissions"]["redistribution"] == "not_allowed"
+        assert "licence finding: unclear" in row["permission_basis"]
 
 
 def test_permission_isolation():
     s = REG["sources"]
     assert not permissions.decide("T01", s["T01"], "self_hosted", {})["allowed"]           # user copy: needs a confirmed entry
     assert permissions.decide("T01", s["T01"], "self_hosted", CONFIRMED)["allowed"]
-    assert not permissions.decide("T01", s["T01"], "third_party", CONFIRMED)["allowed"]    # model use != content licence
+    assert not permissions.decide("T01", s["T01"], "third_party", {})["allowed"]           # local extraction still needs confirmation
+    d = permissions.decide("T01", s["T01"], "third_party", CONFIRMED)                      # user LLM policy (no explicit AI ban)
+    assert d["allowed"] and "user LLM policy" in d["reason"] and s["T01"]["licence"]["third_party_llm_licence"] == "not_allowed"
     assert permissions.decide("T06", s["T06"], "third_party", {})["allowed"]               # CC BY 4.0 book
     assert not permissions.decide("T10", s["T10"], "self_hosted", {})["allowed"]           # awaiting a legal local file
-    assert not permissions.decide("S15", s["S15"], "third_party", {})["allowed"]           # EyeRounds: personal / educational only
+    assert permissions.decide("S15", s["S15"], "third_party", {})["allowed"]               # EyeRounds: no AI clause -> user policy
+    assert not permissions.decide("S05", s["S05"], "third_party", {})["allowed"]           # WPI: transmission / upload prohibited
     assert permissions.decide("S15", s["S15"], "self_hosted", {})["allowed"]
     for ep in ("self_hosted", "third_party"):
         assert not permissions.decide("S06", s["S06"], ep, {})["allowed"]                  # AORN stays excluded
     assert sources.permission_summary(REG, "S15", {})["image_reuse"] == "not_allowed"
     assert sources.permission_summary(REG, "T01", {})["local_extraction"] == "awaiting_user_confirmation"
+    for bad in ("S06", "S05", "T10"):                     # the policy can never open an explicit ban, a blocked source or a missing file
+        with pytest.raises(ValueError):
+            sources.apply_llm_policy({"decided_by": "test", "third_party_llm_allowed": [bad], "not_changed": {"S05": "x"}},
+                                     dict(REG["sources"]), {})
 
 
 # ------------------------------------------------------------------------------------------------ local PDFs

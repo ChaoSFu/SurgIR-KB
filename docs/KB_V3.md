@@ -49,28 +49,38 @@
 **两类授权严格分开：**
 - 你允许使用 LLM，不等于原始来源允许把内容发给第三方。
 - 你提供的、没有开放许可的副本（T01–T05、T07、T09）：本地抽取和自托管处理的依据，是你 2026-12-01 在本任务中的指示。这条依据已记入本地权限清单 `configs/kb_v2/source_permissions.local.yaml`（git 已忽略，请你自己核对）。
-- 这些副本的第三方传输，一律没有确认。
+- **你的 LLM 政策（2026-12-01）：** 来源条款没有明确禁止 AI 使用的，第三方 LLM 一律改为允许（非商业科研）。
+  - 记录在 `configs/kb_v3/sources_v3.yaml` 的 `llm_policy` 中，加载登记表时生效。
+  - 每个来源原来的许可结论保留在 `third_party_llm_licence`，决定依据保留在 `third_party_llm_basis`。所以登记表能区分"许可本身允许"和"按你的政策允许"。
+  - 图片、修改、再发布权限不变。
+  - **按政策放开：** S01–S04、S08–S11、S15、T01–T05、T07、T09、M01–M03。
+  - **没有放开：**
+    - S05 WPI：条款明确禁止传输和上传，没提到 AI，等你决定；
+    - S06 AORN：明确禁止数据挖掘和 AI prompting；
+    - S07、S14：被拦截，没有内容，条款也读不到；
+    - T10：没有文件。
+  - **闸门仍然生效：** 政策不能用来放开明确禁止的来源、被拦截的来源或缺文件的来源，加载时会报错。
 
 | 组 | 来源 | 类型 | 访问 | 本地抽取 | 自托管 LLM | 第三方 LLM | 图片 | 说明 |
 |---|---|---|---|---|---|---|---|---|
-| KB v1 基础层 | M01 Aesculap、M02 Sklar、M03 KLS Martin | 厂商图册 | 复用 KB v1 | 不明确（仅本地） | 允许 | 不明确，因此不发送 | 仅本地 | 不重新下载，不修改；条款审计见下文 |
-| existing_web | S01–S05 | 协会、教育网站 | 复用快照 | 允许或不明确（仅本地） | 允许 | 不允许 | 按页面 | 与第一、二阶段相同 |
+| KB v1 基础层 | M01 Aesculap、M02 Sklar、M03 KLS Martin | 厂商图册 | 复用 KB v1 | 不明确（仅本地） | 允许 | 允许（政策；许可结论：不明确） | 仅本地 | 不重新下载，不修改；条款审计见下文 |
+| existing_web | S01–S05 | 协会、教育网站 | 复用快照 | 允许或不明确（仅本地） | 允许 | S01–S04 允许（政策）；S05 不允许 | 按页面 | 与第一、二阶段相同 |
 | blocked | S06 AORN、S07 CSTSetup、S14 Pressbooks | — | 条款禁止、403、机器人校验 | 不允许 | 不允许 | 不允许 | — | 不再请求，不绕过 |
-| additional_web | S08 USask WCVM | 兽医教育 | 新增 6 个官方章节和术语表 | 仅本地 | 允许 | 不允许 | 不复用 | 保留 veterinary 标记 |
-| additional_web | S09 Veterinary Surgery Online | 兽医教育 | 新增 7 个章节页 | 仅本地 | 允许 | 不允许 | 不复用 | 保留 veterinary 标记 |
-| additional_web | S10、S11 | 消毒供应、临床教学 | 复用快照 | 仅本地 | 允许 | 不允许 | 不复用 | S10 为商业或聚合来源，需要佐证 |
+| additional_web | S08 USask WCVM | 兽医教育 | 新增 6 个官方章节和术语表 | 仅本地 | 允许 | 允许（政策） | 不复用 | 保留 veterinary 标记 |
+| additional_web | S09 Veterinary Surgery Online | 兽医教育 | 新增 7 个章节页 | 仅本地 | 允许 | 允许（政策） | 不复用 | 保留 veterinary 标记 |
+| additional_web | S10、S11 | 消毒供应、临床教学 | 复用快照 | 仅本地 | 允许 | 允许（政策） | 不复用 | S10 为商业或聚合来源，需要佐证 |
 | open_media | S13 Wikimedia Commons | 开放媒体库 | 复用 53 张 | 允许 | — | 按单个文件许可 | 开放许可 | 全部 pending |
-| ophthalmic_education | S15 EyeRounds | 大学临床教学 | 索引页加 13 个托盘专题 | 允许（个人和教育用途） | 允许 | 不允许 | 只记录元数据，不下载 | 见下文 |
-| textbook | T01 *A Concise Book on Surgical Instruments* | 教材 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 版权归出版方 |
-| textbook | T02 *Primary Surgery* 第 4 章 | 教材 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 文件中没有许可声明 |
-| textbook | T03 *Basics of Operative Surgery* 第 3 章 | 教材 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 同上 |
-| textbook | T04 Oxford（JNDSS）器械入门 | 大学临床教学 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 同上 |
+| ophthalmic_education | S15 EyeRounds | 大学临床教学 | 索引页加 13 个托盘专题 | 允许（个人和教育用途） | 允许 | 允许（政策） | 只记录元数据，不下载 | 见下文 |
+| textbook | T01 *A Concise Book on Surgical Instruments* | 教材 | 本地 PDF | 用户确认 | 用户确认 | 允许（政策） | 仅本地 | 版权归出版方 |
+| textbook | T02 *Primary Surgery* 第 4 章 | 教材 | 本地 PDF | 用户确认 | 用户确认 | 允许（政策） | 仅本地 | 文件中没有许可声明 |
+| textbook | T03 *Basics of Operative Surgery* 第 3 章 | 教材 | 本地 PDF | 用户确认 | 用户确认 | 允许（政策） | 仅本地 | 同上 |
+| textbook | T04 Oxford（JNDSS）器械入门 | 大学临床教学 | 本地 PDF | 用户确认 | 用户确认 | 允许（政策） | 仅本地 | 同上 |
 | textbook | T06 *Oral and Maxillofacial Surgery for the Clinician* | 教材，CC BY 4.0 | 本地 PDF | 允许 | 允许 | 允许 | 按图核查 | 版权页 PDF 第 4 页；第三方图片除外 |
 | textbook | T08 *Mastering Endo-Laparoscopic and Thoracoscopic Surgery* | 教材，CC BY 4.0 | 本地 PDF | 允许 | 允许 | 允许 | 按图核查 | 版权页 PDF 第 5 页；第三方图片除外 |
-| textbook | T09 APGO BCS Surgical Instruments | 专业协会教育 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 不复用 | ©2017 APGO |
+| textbook | T09 APGO BCS Surgical Instruments | 专业协会教育 | 本地 PDF | 用户确认 | 用户确认 | 允许（政策） | 不复用 | ©2017 APGO |
 | textbook | T10 *101 of Surgical Instruments* | 教材 | 没有本地文件 | — | — | — | — | `awaiting_local_file`；书目介绍页不当作正文 |
-| manufacturer_catalog | T05 ELMED | 厂商图册 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 功能检查知识单独存放 |
-| manufacturer_catalog | T07 Karlmed | 厂商图册 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 与 Shinva 链接是同一份文档，不重复下载、不重复计数 |
+| manufacturer_catalog | T05 ELMED | 厂商图册 | 本地 PDF | 用户确认 | 用户确认 | 允许（政策） | 仅本地 | 功能检查知识单独存放 |
+| manufacturer_catalog | T07 Karlmed | 厂商图册 | 本地 PDF | 用户确认 | 用户确认 | 允许（政策） | 仅本地 | 与 Shinva 链接是同一份文档，不重复下载、不重复计数 |
 
 **EyeRounds 的许可审计（TOS.htm，2026-12-01）：**
 - 条款允许"为个人或教育用途复制本站部分内容"，所以文本可以在本地或自托管抽取。
@@ -87,12 +97,17 @@
 | M02 Sklar | "Terms & Conditions" 只是销售条款（价格、保修、账期、退货）；没有网站内容使用条款。页脚：版权所有。 | 没有提到；robots.txt 没有 AI 规则；没有 TDM 保留标记 | 只有版权声明 |
 | M03 KLS Martin | Imprint 只有公司信息，没有链接使用条款。页脚：版权所有。图册 PDF（90-100-48-07）末页：版权所有。 | 没有提到；网站没有 robots.txt（HTTP 404）；没有 TDM 保留标记 | 只有版权声明 |
 
-- **对抽取的影响：** 三家都没有明确禁止 AI 使用或数据挖掘，但都没有开放许可。登记为 `third_party_llm: unclear`，权限闸门不会把它们发给第三方 API；自托管处理允许。
+- **对抽取的影响：** 三家都没有明确禁止 AI 使用或数据挖掘，但都没有开放许可。许可结论记为 `unclear`；按你的 LLM 政策，第三方 LLM 为允许。
 - **对 Text KB 的影响：** Text KB 用 qwen4-max（DashScope）抽取了这三家的 15,411 条事实，那时还没有这个闸门。条款里没有明确禁止，但也没有授权。是否具备合法依据（例如非商业科研用途），需要你或所在机构判断。
 
 **图片的许可核查：**
 - 两本 Springer 教材的图片逐张检查图注中的署名。本轮选中的章节里，没有发现标注为第三方的图片。
-- 用 DashScope 等第三方端点试运行时，只有 T06 和 T08 被放行，其余来源一律被拒绝。
+- **第三方端点试运行（DashScope，2026-12-01，按 LLM 政策）：** 189 个分块放行 186 个，只拒绝 S05 的 3 个。
+  - existing_web 27 块（S01–S04）；
+  - additional_web 37 块；
+  - textbook 75 块（T10 没有文件）；
+  - manufacturer_catalog 33 块；
+  - ophthalmic_education 14 块。
 
 ## 2. 网页资料补齐
 
@@ -377,12 +392,12 @@ python scripts/build_kb_v3.py --stage review-queue --name kb_v3
   ```bash
   python scripts/build_kb_v3.py --stage release --name kb_v3_textbook_only --llm v3_textbook --no-rules
   ```
-- **使用 DashScope 等第三方 API：** 只有 T06 和 T08 会被放行，因为它们是 CC BY 4.0。其他来源会被自动拒绝，无法通过配置关闭这个检查。
+- **使用 DashScope 等第三方 API：** 按你的 LLM 政策，除 S05、S06、S07、S14、T10 以外都会放行。这几个来源会被自动拒绝，无法通过配置关闭这个检查。
 
 ## 9. 最终问题的回答（截至本次提交）
 
 1. **全部已知来源是否已统一登记？** 是。共 27 条：M01–M03、S01–S15（没有 S12）、T01–T10。T10 处于 awaiting_local_file。
-2. **哪些来源实际参与了 LLM 抽取？** 目前没有。真实抽取要在你的服务器上运行。已获放行的有 S01–S05、S08–S11、S15、T01–T09（T10 除外）；其中 T06 和 T08 也允许使用第三方 API。
+2. **哪些来源实际参与了 LLM 抽取？** 目前没有。真实抽取要在你的服务器上运行。自托管端点放行 S01–S05、S08–S11、S15、T01–T09（T10 除外）；第三方 API 放行其中除 S05 以外的全部来源（T06、T08 凭 CC BY 4.0，其余按你的 LLM 政策）。
 3. **哪些来源没能处理？原因是什么？**
    - S06：条款禁止；
    - S07：HTTP 403；

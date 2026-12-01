@@ -85,7 +85,28 @@ def load(path: Path = V3_PATH) -> dict:
     missing = [s for s in src if s not in grouped and s != "S12"]
     if missing:
         raise ValueError(f"sources without a source group: {missing}")
-    return dict(reg, sources=src, v3=cfg, groups=cfg["source_groups"], manufacturers=cfg.get("manufacturers") or {})
+    mans = {k: dict(v) for k, v in (cfg.get("manufacturers") or {}).items()}
+    apply_llm_policy(cfg.get("llm_policy") or {}, src, mans)
+    return dict(reg, sources=src, v3=cfg, groups=cfg["source_groups"], manufacturers=mans)
+
+
+def apply_llm_policy(pol: dict, src: dict, mans: dict) -> None:
+    """The user's recorded LLM policy: third_party_llm -> allowed for the listed sources, the original licence finding
+    kept as third_party_llm_licence and the decision as third_party_llm_basis. A source whose local use is not allowed
+    (AORN, blocked sources, missing files) or that the policy itself excludes can never be opened this way."""
+    excluded = set(pol.get("not_changed") or {})
+    for sid in pol.get("third_party_llm_allowed") or []:
+        tgt = src if sid in src else mans if sid in mans else None
+        if tgt is None:
+            raise ValueError(f"llm_policy: unknown source {sid}")
+        s = dict(tgt[sid])
+        lic = dict(s.get("licence") or {})
+        if sid in excluded or "not_allowed" in (lic.get("local_research"), lic.get("local_extraction")):
+            raise ValueError(f"llm_policy: {sid} cannot be opened to LLM endpoints (excluded, or local use not allowed)")
+        lic.update(third_party_llm_licence=lic.get("third_party_llm", "unclear"), third_party_llm="allowed",
+                   third_party_llm_basis=f"{pol['decided_by']}: no explicit AI prohibition in the source's terms")
+        s["licence"] = lic
+        tgt[sid] = s
 
 
 def group_of(reg: dict, sid: str) -> str | None:
@@ -171,6 +192,8 @@ def permission_summary(reg: dict, sid: str, manifest: dict) -> dict:
                 v = "allowed" if permissions._confirmed(e, k) else "awaiting_user_confirmation"
             out[k] = v
         out["basis"] = (e.get("basis") if e else None) or s["licence"].get("basis")
+        if lic.get("third_party_llm_basis"):
+            out["basis"] = f"{out['basis']} | third_party_llm: {lic['third_party_llm_basis']} (licence finding: {lic['third_party_llm_licence']})"
         return out
     loc = lic.get("local_research", "unclear")
     out = {"local_extraction": "not_allowed" if loc == "not_allowed" else ("allowed" if loc == "allowed" else "unclear_local_only"),
@@ -179,6 +202,8 @@ def permission_summary(reg: dict, sid: str, manifest: dict) -> dict:
            "image_reuse": lic.get("image_reuse") or ("per_file" if lic.get("third_party_llm") == "per_file" else ("not_allowed" if loc == "not_allowed" else "unclear")),
            "image_modification": lic.get("image_modification") or ("per_file" if lic.get("third_party_llm") == "per_file" else "not_allowed"),
            "redistribution": lic.get("public_redistribution", "not_allowed"), "basis": lic.get("basis")}
+    if lic.get("third_party_llm_basis"):
+        out["basis"] = f"{out['basis']} | third_party_llm: {lic['third_party_llm_basis']} (licence finding: {lic['third_party_llm_licence']})"
     return out
 
 
