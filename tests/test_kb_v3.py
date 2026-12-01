@@ -109,6 +109,7 @@ def test_catalog_rows_and_image_association(tmp_path):
     p.insert_text((220, 170), 'METZENBAUM SCISSORS 7" STRAIGHT', fontsize=9)
     pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 60, 200), 0)
     pix.set_rect(pix.irect, (200, 200, 200))
+    pix.set_rect(pymupdf.IRect(20, 40, 40, 160), (90, 90, 90))           # an instrument-like shape (a single-colour raster is skipped)
     p.insert_image(pymupdf.Rect(450, 300, 500, 500), pixmap=pix)
     p.insert_text((415, 400), "11-99", fontsize=9)                       # an SKU label right next to the photo
     rx = re.compile(r"\b\d{2}-\d{1,4}\b")
@@ -120,6 +121,59 @@ def test_catalog_rows_and_image_association(tmp_path):
     imgs = documents.catalog_images("T05", doc, 0, prods, labels, {"manufacturer": "ELMED", "catalog": {}}, {"image_reuse": "not_allowed"}, tmp_path)
     assert imgs[0]["association_basis"] == "sku_label_adjacent" and imgs[0]["product_ids"] == ["ELMED:11-99"]
     assert imgs[0]["stored"] is False and imgs[0]["activated"] is False                               # licence: no copy kept
+
+
+def test_single_colour_layers_skipped_and_images_stored_as_placed(tmp_path):
+    pymupdf = pytest.importorskip("pymupdf")
+    import io
+    from PIL import Image
+    doc = pymupdf.open()
+    p = doc.new_page(width=400, height=400)
+    shadow = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 80, 120), 1)        # all-black RGB + soft mask (drop shadow)
+    shadow.set_rect(shadow.irect, (0, 0, 0, 120))
+    p.insert_image(pymupdf.Rect(40, 40, 200, 280), pixmap=shadow)
+    im = Image.new("RGB", (120, 60), (255, 0, 0))
+    im.paste((0, 0, 255), (60, 0, 120, 30))                                         # asymmetric: top-right quadrant blue
+    buf = io.BytesIO()
+    im.save(buf, format="PNG")
+    p.insert_image(pymupdf.Rect(45, 45, 195, 275), stream=buf.getvalue(), rotate=90)
+    infos = documents.visible_images(p)
+    assert len(infos) == 1 and documents.skipped_images(p) == {"single_colour_layer": 1}
+    info = infos[0]
+    ex = doc.extract_image(info["xref"])
+    rec = documents.store_image(doc, info, ex, "a" * 64, tmp_path)
+    assert rec["placement_on_page"] == "rotated_90_ccw" and rec["stored_orientation"] == "as_placed_on_page"
+    stored = Image.open(rec["local_path"]).convert("RGB")
+    page = Image.open(io.BytesIO(p.get_pixmap(clip=pymupdf.Rect(info["bbox"]), dpi=72).tobytes("png"))).convert("RGB").resize(stored.size)
+    assert stored.size == (60, 120)
+    diff = sum(abs(a - b) for a, b in zip(stored.tobytes(), page.tobytes())) / (60 * 120 * 3)
+    assert diff < 10                                                                # same orientation as on the page
+
+
+def test_soft_mask_applied_over_white_and_line_art_kept(tmp_path):
+    pymupdf = pytest.importorskip("pymupdf")
+    import numpy as np
+    from PIL import Image
+    doc = pymupdf.open()
+    p = doc.new_page(width=400, height=400)
+    cut = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 100, 60), 1)          # cut-out photo: black outside, transparent
+    cut.set_rect(cut.irect, (0, 0, 0, 0))
+    cut.set_rect(pymupdf.IRect(20, 20, 80, 40), (200, 30, 30, 255))
+    p.insert_image(pymupdf.Rect(20, 20, 120, 80), pixmap=cut)
+    line = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 100, 60), 1)         # one-colour line art drawn in the mask
+    line.set_rect(line.irect, (0, 0, 0, 0))
+    line.set_rect(pymupdf.IRect(10, 28, 90, 32), (0, 0, 0, 255))
+    p.insert_image(pymupdf.Rect(200, 20, 300, 80), pixmap=line)
+    icon = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 90, 90), 0)              # many pixels, drawn as a 30 pt badge
+    icon.set_rect(icon.irect, (40, 40, 40))
+    icon.set_rect(pymupdf.IRect(10, 10, 50, 50), (200, 200, 200))
+    p.insert_image(pymupdf.Rect(350, 20, 380, 50), pixmap=icon)
+    infos = sorted(documents.visible_images(p), key=lambda i: i["bbox"][0])
+    assert len(infos) == 2 and documents.skipped_images(p) == {"small_icon": 1}     # sharp mask: a drawing, kept
+    rec = documents.store_image(doc, infos[0], doc.extract_image(infos[0]["xref"]), "b" * 64, tmp_path)
+    arr = np.asarray(Image.open(rec["local_path"]).convert("RGB"))
+    assert rec["soft_mask"].startswith("applied_over_white") and rec["local_path"].endswith("_on_white.png")
+    assert arr[5, 5].tolist() == [255, 255, 255] and arr[30, 50].tolist() == [200, 30, 30]   # background white, not black
 
 
 def test_catalog_variants_never_become_type_level(tmp_path, monkeypatch):

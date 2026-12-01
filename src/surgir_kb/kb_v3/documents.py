@@ -9,7 +9,10 @@ manifest entry). The original file is opened read-only (never moved or modified)
   data/kb_v3/derived/<T>/sections.jsonl       every candidate section: selected / rejected with the reason
   data/kb_v3/derived/<T>/images.jsonl         raster images of the selected pages with caption / label association
   data/kb_v3/derived/<T>/products.jsonl       catalogs: SKU rows with specs and variant labels (structured parse)
-  data/kb_v3/images/<T>/<sha>.<ext>           image files, only when image_reuse is local_only / per_figure
+  data/kb_v3/images/<T>/<sha>.<ext>           image files, only when image_reuse is local_only / per_figure, stored as placed
+                                              on the page (soft mask applied over white, rotated / mirrored placements
+                                              re-oriented, both as PNG); single-colour layers (drop shadows, frames)
+                                              and small icons are skipped
 
 Section selection (configs/kb_v3/sources_v3.yaml `selection`):
   toc       table-of-contents entries whose title matches `include` are selected; entries matching `candidates` are
@@ -47,6 +50,7 @@ INSTR = re.compile(r"\b(forceps|scissors?|elevators?|retractors?|needle[- ]?hold
 STRUCT_MIN = {"per_100_words": 2.0, "instrument_nouns": 3, "words": 120}
 THIRD_PARTY = re.compile(r"(reprinted|reproduced|with (?:kind )?permission|courtesy of|adapted from|source:|from \w+ et al)", re.I)
 MIN_IMG_PX = 40
+MIN_DRAWN_PT = 40       # an image drawn smaller than this on both sides of the page is an icon, not an instrument figure
 # caption layouts without "Fig." (an instrument name in capitals, then its description): "MAYO SCISSORS Semi blunt tip ..."
 NAME_CAPTION = re.compile(r"^(?:Mc|Mac|St\.\s?)?[A-Z][A-Z.'’()\-]+(?:\s[A-Z.'’()\-]{2,})*\s+[A-Z][a-z]")
 
@@ -268,6 +272,134 @@ def _image_kind(data: bytes, ext: str) -> str:
         return "unknown"
 
 
+BLANK_RANGE = 8        # every colour channel within this range over the whole raster -> a single-colour raster
+SHARP_MASK_STEP = 48   # a soft mask with a step this large between neighbouring pixels draws a shape; smaller = a blur
+
+
+def _raster(doc, xref: int):
+    """Embedded raster as decoded, without its soft mask: uint8 array H x W x n (n = 1 grey or 3 RGB)."""
+    import numpy as np
+    import pymupdf
+    pix = pymupdf.Pixmap(doc, xref)
+    if pix.alpha:
+        pix = pymupdf.Pixmap(pix, 0)
+    if pix.n not in (1, 3):
+        pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
+    a = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.stride)
+    return a[:, :pix.width * pix.n].reshape(pix.height, pix.width, pix.n)
+
+
+def _smask_xref(doc, xref: int) -> int | None:
+    kind, val = doc.xref_get_key(xref, "SMask")
+    return int(val.split()[0]) if kind == "xref" else None
+
+
+def is_blank(doc, xref: int) -> bool:
+    """A single-colour raster whose soft mask (if any) is only a blur: a drop-shadow, frame or mask layer (e.g. the
+    all-black RGB image under each photo in T01). It carries no instrument and is never kept as an image candidate.
+    A single-colour raster with a sharp soft mask (line art drawn in its mask) is kept."""
+    import numpy as np
+    try:
+        base = _raster(doc, xref)
+        if int((base.max(axis=(0, 1)).astype(int) - base.min(axis=(0, 1))).max()) > BLANK_RANGE:
+            return False
+        smx = _smask_xref(doc, xref)
+        if smx is None:
+            return True
+        m = _raster(doc, smx)[..., 0].astype(np.int16)
+    except Exception:
+        return False
+    step = max(int(np.abs(np.diff(m, axis=0)).max(initial=0)), int(np.abs(np.diff(m, axis=1)).max(initial=0)))
+    return step <= SHARP_MASK_STEP
+
+
+def _skip_reason(page, info: dict) -> str | None:
+    if not info["xref"] or min(info["width"], info["height"]) < MIN_IMG_PX:
+        return "too_few_pixels"
+    bb = info["bbox"]
+    if max(bb[2] - bb[0], bb[3] - bb[1]) < MIN_DRAWN_PT:
+        return "small_icon"                                   # badges / logos ("Check for updates", flags)
+    if is_blank(page.parent, info["xref"]):
+        return "single_colour_layer"
+    return None
+
+
+def visible_images(page) -> list[dict]:
+    """Raster placements on a page that can show an instrument: enough pixels, drawn large enough, not a
+    single-colour layer."""
+    return [i for i in page.get_image_info(xrefs=True) if _skip_reason(page, i) is None]
+
+
+def skipped_images(page) -> Counter:
+    return Counter(r for i in page.get_image_info(xrefs=True) if (r := _skip_reason(page, i)) not in (None, "too_few_pixels"))
+
+
+# placement on the page, from the image transform (unit square -> page, y down): where the raster's x / y axes point
+PLACEMENTS = {"upright": None, "rotated_180": "ROTATE_180", "mirrored_horizontal": "FLIP_LEFT_RIGHT", "mirrored_vertical": "FLIP_TOP_BOTTOM",
+              "rotated_90_cw": "ROTATE_270", "rotated_90_ccw": "ROTATE_90", "transposed": "TRANSPOSE", "transversed": "TRANSVERSE"}
+
+
+def placement(info: dict) -> str:
+    a, b, c, d = info["transform"][:4]
+    eps = 1e-6 * max(abs(a), abs(b), abs(c), abs(d), 1.0)
+    if abs(b) <= eps and abs(c) <= eps:
+        return {(True, True): "upright", (False, False): "rotated_180", (False, True): "mirrored_horizontal",
+                (True, False): "mirrored_vertical"}[(a > 0, d > 0)]
+    if abs(a) <= eps and abs(d) <= eps:
+        return {(True, False): "rotated_90_cw", (False, True): "rotated_90_ccw", (True, True): "transposed",
+                (False, False): "transversed"}[(b > 0, c > 0)]
+    return "skewed"
+
+
+def _on_white(doc, base, smx: int):
+    """Apply the soft mask and composite over white, as the page shows it. With /Matte (colour pre-blended with the
+    matte colour m), out = c + (1 - alpha) * (255 - m); otherwise out = alpha * c + (1 - alpha) * 255."""
+    import numpy as np
+    from PIL import Image
+    m = _raster(doc, smx)[..., 0]
+    if m.shape != base.shape[:2]:
+        m = np.asarray(Image.fromarray(m).resize((base.shape[1], base.shape[0]), Image.BILINEAR))
+    a = m.astype(np.float32)[..., None] / 255.0
+    c = base.astype(np.float32)
+    kind, val = doc.xref_get_key(smx, "Matte")
+    matte = [float(x) for x in val.strip("[]").split()] if kind == "array" else None
+    if matte and len(matte) == base.shape[2]:
+        out = c + (1 - a) * (255 - np.array(matte, dtype=np.float32) * 255)
+    else:
+        matte = None
+        out = a * c + (1 - a) * 255
+    return np.clip(out + 0.5, 0, 255).astype(np.uint8), "applied_over_white" + (" (matte)" if matte else "")
+
+
+def store_image(doc, info: dict, ex: dict, h: str, img_dir: Path) -> dict:
+    """Write the image as it appears on the page: soft mask applied over white, rotation / mirroring of the placement
+    applied (such images are saved losslessly as PNG; others keep their embedded bytes). original_image_hash stays the
+    hash of the raw embedded bytes."""
+    from PIL import Image
+    pl = placement(info)
+    op = PLACEMENTS.get(pl)
+    smx = _smask_xref(doc, info["xref"])
+    img_dir.mkdir(parents=True, exist_ok=True)
+    mask = None
+    if op is None and smx is None:
+        out, f = ex["image"], img_dir / f"{h[:20]}.{ex['ext']}"
+    else:
+        arr = _raster(doc, info["xref"])
+        if smx is not None:
+            arr, mask = _on_white(doc, arr, smx)
+        im = Image.fromarray(arr[..., 0] if arr.shape[2] == 1 else arr)
+        if op:
+            im = im.transpose(getattr(Image.Transpose, op))
+        buf = io.BytesIO()
+        im.save(buf, format="PNG")
+        tag = "_".join(x for x in (pl if op else None, "on_white" if smx is not None else None) if x)
+        out, f = buf.getvalue(), img_dir / f"{h[:20]}_{tag}.png"
+    f.write_bytes(out)
+    return {"stored": True, "local_path": str(f.relative_to(PROJECT_ROOT)) if f.is_relative_to(PROJECT_ROOT) else str(f), "placement_on_page": pl,
+            "stored_orientation": "as_placed_on_page" if op or pl == "upright" else "raw (placement not axis-aligned)",
+            "soft_mask": mask, "stored_file_hash": sha256_bytes(out)}
+
+
 CAPTION_TYPES = [(re.compile(r"close[- ]?up|enlarged|magnif|detail|tip of|tips of", re.I), "part_closeup"),
                  (re.compile(r"compar|various|different|types of|kinds of|set of|left to right", re.I), "multi_instrument_comparison"),
                  (re.compile(r"\btray\b|instrument set|\bkit\b", re.I), "instrument_tray_image"),
@@ -276,8 +408,7 @@ CAPTION_TYPES = [(re.compile(r"close[- ]?up|enlarged|magnif|detail|tip of|tips o
 
 def page_images(doc, pno: int, tid: str, blocks: list[dict], caption_rx: re.Pattern | None) -> list[dict]:
     """Raster images of one page with their caption (or ambiguity)."""
-    pg = doc[pno]
-    infos = [i for i in pg.get_image_info(xrefs=True) if i["xref"] and min(i["width"], i["height"]) >= MIN_IMG_PX]
+    infos = visible_images(doc[pno])
     caps = [b for b in blocks if b["page"] == pno and (caption_rx.match(b["text"]) if caption_rx else True)]
     out = []
     for info in infos:
@@ -339,14 +470,10 @@ def image_records(tid: str, doc, segs: list[dict], d: dict, permission: dict, im
                    "associated_label": label, "instrument_type_candidates": names, "image_type": itype,
                    "image_type_basis": "caption keyword" if cap and itype in [t for _, t in CAPTION_TYPES] else "file format / colour count (heuristic)",
                    "associated_part": "unknown", "visible_attributes": [], "viewpoint": "unknown", "original_image_hash": h,
-                   "pixel_size": [info["width"], info["height"]], "license": lic, "third_party_credit": third, "stored": False,
-                   "review_status": "pending", "activated": False}
+                   "pixel_size": [info["width"], info["height"]], "placement_on_page": placement(info), "license": lic,
+                   "third_party_credit": third, "stored": False, "review_status": "pending", "activated": False}
             if keep:
-                img_dir.mkdir(parents=True, exist_ok=True)
-                f = img_dir / f"{h[:20]}.{ext}"
-                if not f.exists():
-                    f.write_bytes(data)
-                rec.update(stored=True, local_path=str(f.relative_to(PROJECT_ROOT)))
+                rec.update(store_image(doc, info, ex, h, img_dir))
             out.append(rec)
     return _dedupe_images(out)
 
@@ -421,7 +548,7 @@ def description_specs(text: str) -> dict:
 def catalog_table_rows(tid: str, page, sku_rx: re.Pattern, manufacturer: str) -> tuple[list[dict], list[dict]]:
     """ELMED-style pages: SKU columns (STD / TC / SC) and a DESCRIPTION column; SKU labels next to photo strips."""
     lines = _lines(page)
-    imgs = [i for i in page.get_image_info(xrefs=True) if i["xref"] and min(i["width"], i["height"]) >= MIN_IMG_PX]
+    imgs = visible_images(page)
     skus = [(m.group(0).strip(), ln) for ln in lines for m in sku_rx.finditer(ln["text"])]
     sku_lines = {id(ln) for _, ln in skus}
     headers = [ln for ln in lines if re.fullmatch(r"(STD|STANDARD \(STD\)|TUNGSTEN CARBIDE.*|TC|SUPERCUT.*|SC|STANDARD)", ln["text"])]
@@ -506,7 +633,7 @@ def catalog_grid_panels(tid: str, page, sku_rx: re.Pattern, manufacturer: str, s
 def catalog_images(tid: str, doc, pno: int, products: list[dict], extra: list[dict], d: dict, permission: dict, img_dir: Path) -> list[dict]:
     page = doc[pno]
     w = page.rect.width
-    infos = [i for i in page.get_image_info(xrefs=True) if i["xref"] and min(i["width"], i["height"]) >= MIN_IMG_PX]
+    infos = visible_images(page)
     spread = (d.get("catalog") or {}).get("spread")
     out = []
     for info in infos:
@@ -541,14 +668,10 @@ def catalog_images(tid: str, doc, pno: int, products: list[dict], extra: list[di
                "product_ids": [f"{d.get('manufacturer')}:{s}" for s in skus], "image_type": itype, "image_type_basis": basis,
                "associated_part": "working_end" if itype == "part_closeup" else ("instrument" if itype.startswith("full") else "unknown"),
                "visible_attributes": [], "viewpoint": "unknown", "original_image_hash": hsh, "pixel_size": [info["width"], info["height"]],
-               "license": f"{permission.get('image_reuse')}: manufacturer catalog, local research only", "stored": False,
-               "review_status": "pending", "activated": False}
+               "placement_on_page": placement(info), "license": f"{permission.get('image_reuse')}: manufacturer catalog, local research only",
+               "stored": False, "review_status": "pending", "activated": False}
         if permission.get("image_reuse") in ("local_only", "allowed"):
-            img_dir.mkdir(parents=True, exist_ok=True)
-            f = img_dir / f"{hsh[:20]}.{ext}"
-            if not f.exists():
-                f.write_bytes(data)
-            rec.update(stored=True, local_path=str(f.relative_to(PROJECT_ROOT)))
+            rec.update(store_image(doc, info, ex, hsh, img_dir))
         out.append(rec)
     return out
 
@@ -587,14 +710,14 @@ def register(reg: dict, tid: str, manifest: dict, ti, log=print) -> dict:
     secs = select_sections(doc, sel, strip)
     perm_status = "self_hosted_allowed" if dec["allowed"] else "local_extraction_only"
     segs = segments_for(tid, doc, secs, sel, perm_status)
+    img_pages = sorted({s["page"] - 1 for s in segs if s["knowledge_kind"] == "instrument_text"})     # pages whose images are read
     out_d = sources.storage(cfg, "derived") / tid
     img_dir = sources.storage(cfg, "images") / tid
     products, extra_imgs = [], []
     if d.get("catalog"):
         cat = d["catalog"]
         rx = re.compile(cat["sku"])
-        pages = sorted({s["page"] - 1 for s in segs if s["knowledge_kind"] == "instrument_text"})
-        for p in pages:
+        for p in img_pages:
             if cat["layout"] == "table_rows":
                 pr, labels = catalog_table_rows(tid, doc[p], rx, d["manufacturer"])
             else:
@@ -606,6 +729,12 @@ def register(reg: dict, tid: str, manifest: dict, ti, log=print) -> dict:
         images = _dedupe_images(extra_imgs)
     else:
         images = image_records(tid, doc, segs, d, perm, img_dir, ti)
+    skipped = sum((skipped_images(doc[p]) for p in img_pages), Counter())
+    if img_dir.exists():                                            # files of earlier runs that no record points to any more
+        keep = {Path(i["local_path"]).name for i in images if i.get("local_path")}
+        for f in img_dir.iterdir():
+            if f.is_file() and f.name not in keep:
+                f.unlink()
     for p in products:
         m = ti.map(re.sub(r"\d.*$", "", p.get("description") or "").strip() or "", [])
         p.update(instrument_type_ids=m["type_ids"], mapping_status=m["status"], family=m["family"], extraction_method="structured_parse:catalog_layout",
@@ -616,8 +745,9 @@ def register(reg: dict, tid: str, manifest: dict, ti, log=print) -> dict:
     write_jsonl(out_d / "products.jsonl", products)
     rec.update(status="parsed", segments=len(segs), sections={k: v for k, v in Counter(s["status"] for s in secs).items()},
                selected_sections=[f"{s['title']} (pp. {s['start_page']}-{s['end_page']}, {s['kind']})" for s in secs if s["status"] == "selected"],
-               images=len(images), products=len(products), knowledge_kinds=dict(Counter(s["knowledge_kind"] for s in segs)))
+               images=len(images), skipped_images=dict(skipped), products=len(products), knowledge_kinds=dict(Counter(s["knowledge_kind"] for s in segs)))
     rows.append(rec)
     write_jsonl(local_books.REG, rows)
-    log(f"{tid}: {rec['segments']} segments, {rec['images']} images, {rec['products']} products; sections {rec['sections']}")
+    log(f"{tid}: {rec['segments']} segments, {rec['images']} images (skipped: {dict(skipped) or 'none'}), {rec['products']} products; "
+        f"sections {rec['sections']}")
     return rec
