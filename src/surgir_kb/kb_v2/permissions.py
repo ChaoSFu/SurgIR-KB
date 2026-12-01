@@ -63,9 +63,37 @@ def _confirmed(entry: dict, key: str) -> bool:
     return entry.get(key) == "allowed" and all(str(entry.get(k) or "").strip() for k in ("basis", "confirmed_by", "confirmed_at"))
 
 
+def _doc_permission(lic: dict, entry: dict, key: str) -> tuple[bool, str]:
+    """KB v3 local documents: 'allowed' from the document's own licence (e.g. CC BY 4.0), 'user_confirmed' only with a
+    confirmed manifest entry for that same key; anything else is refused."""
+    v = lic.get(key, "unclear")
+    if v == "allowed":
+        return True, f"licence ({lic.get('basis') or 'registry'})"
+    if v == "user_confirmed":
+        return (True, f"user-confirmed basis '{entry['basis']}' ({entry['confirmed_by']}, {entry['confirmed_at']})") if _confirmed(entry, key) \
+            else (False, f"{key} needs a confirmed entry in the permission manifest")
+    return False, f"{key}={v}"
+
+
+def decide_document(sid: str, src: dict, endpoint: str, manifest: dict) -> dict:
+    lic, entry = src.get("licence") or {}, manifest.get(sid) or {}
+    if (src.get("document") or {}).get("status") == "awaiting_local_file":
+        return {"allowed": False, "reason": f"{sid}: awaiting a legally obtained local file"}
+    ok, why = _doc_permission(lic, entry, "local_extraction")
+    if not ok:
+        return {"allowed": False, "reason": f"{sid}: {why}"}
+    if endpoint == "mock":
+        return {"allowed": True, "reason": "mock provider (offline test; never a release)"}
+    key = "self_hosted_processing" if endpoint == "self_hosted" else "third_party_llm"
+    ok, why = _doc_permission(lic, entry, key)
+    return {"allowed": ok, "reason": f"{sid}: {why}"}
+
+
 def decide(sid: str, src: dict, endpoint: str, manifest: dict, item_licence: str | None = None) -> dict:
     lic = src.get("licence") or {}
     entry = manifest.get(sid) or {}
+    if "local_extraction" in lic:                         # KB v3 local document: its own six permissions
+        return decide_document(sid, src, endpoint, manifest)
     if endpoint == "mock":
         return {"allowed": True, "reason": "mock provider (offline test; never a release)"}
     if lic.get("local_research", "unclear") == "not_allowed":

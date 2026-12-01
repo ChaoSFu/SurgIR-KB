@@ -26,8 +26,11 @@ from .parse import norm
 SCHEMA_PATH = PROJECT_ROOT / "configs" / "kb_v2" / "llm_schema.yaml"
 FACTS_PROMPT = PROJECT_ROOT / "prompts" / "kb_v2_llm_facts_v1.txt"
 VERIFY_PROMPT = PROJECT_ROOT / "prompts" / "kb_v2_llm_verify_v1.txt"
-PROMPT_VERSION = "kb_v2_llm_facts_v1"
-SCOPE = {"general": "type_typical", "variant": "variant_specific", "product": "product_specific"}
+PROMPT_VERSION = "kb_v2_llm_facts_v1"          # default; a config may name another prompt (`prompt`) and schema (`schema`)
+SCOPE = {"general": "type_typical", "typical": "type_typical", "variant": "variant_specific", "product": "product_specific",
+         "sku": "sku_specific", "unknown": "unknown", "invariant": "type_invariant"}
+UNIVERSAL = re.compile(r"\b(all|always|every|invariably|must|without exception)\b", re.I)
+ALIAS_RELATIONS = ("synonym", "broader_term", "narrower_term", "related", "product_name", "design_modifier")
 
 
 def load_schema(path=SCHEMA_PATH) -> dict:
@@ -52,10 +55,12 @@ def _qnorm(s: str) -> str:
 
 def chunks(segs: list[dict], max_chars: int) -> list[dict]:
     """Consecutive segments of one source and one section (heading path) form a chunk; small sections of the same
-    top-level heading are merged up to max_chars. A chunk never mixes sources."""
+    top-level heading are merged up to max_chars. A chunk never mixes sources or knowledge kinds (instrument text,
+    instrument sets, inspection)."""
     out, cur = [], None
     for s in segs:
-        key = (s["source_id"], ("page", s["page"])) if s.get("page") else (s["source_id"], tuple(s["heading_path"][:1]))   # PDFs: by page
+        kk = s.get("knowledge_kind") or "instrument_text"
+        key = (s["source_id"], kk, ("page", s["page"])) if s.get("page") else (s["source_id"], kk, tuple(s["heading_path"][:1]))   # PDFs: by page
         line = f"[{s['segment_id']}] {s['text']}"
         if cur and cur["key"] == key and len(cur["text"]) + len(line) + 1 <= max_chars:
             cur["segments"].append(s["segment_id"])
@@ -64,7 +69,8 @@ def chunks(segs: list[dict], max_chars: int) -> list[dict]:
             continue
         if cur:
             out.append(cur)
-        cur = {"key": key, "source_id": s["source_id"], "segments": [s["segment_id"]], "headings": [" > ".join(s["heading_path"])], "text": line}
+        cur = {"key": key, "source_id": s["source_id"], "knowledge_kind": kk, "segments": [s["segment_id"]], "headings": [" > ".join(s["heading_path"])],
+               "text": line}
     if cur:
         out.append(cur)
     for c in out:
@@ -74,9 +80,22 @@ def chunks(segs: list[dict], max_chars: int) -> list[dict]:
     return out
 
 
+DOMAIN_NOTES = {
+    "veterinary": "This is a VETERINARY teaching source: record only the design / structure / shape of general surgical instruments. "
+                  "Skip animal anatomy, veterinary-only instruments and clinical procedures.",
+    "manufacturer_catalog": "This is a MANUFACTURER CATALOG: statements about a listed product are product / sku scope, not facts about "
+                            "the whole instrument type.",
+    "instrument_sets": "This excerpt lists instruments of SETS / TRAYS / procedure steps: record set membership (sets) and names; "
+                       "do not invent shape facts.",
+    "instrument_inspection": "This excerpt is about instrument CARE / INSPECTION: function checks are not visible shape attributes."}
+
+
 def user_message(c: dict, src: dict) -> str:
-    return (f"Source: {src['source_name']} ({src['document_title']})\nSection headings: " + (" | ".join(c["headings"]) or "(none)")
-            + "\n\nSegments:\n" + c["text"])
+    notes = [DOMAIN_NOTES[k] for k in (src.get("domain"), src.get("source_type"), c.get("knowledge_kind")) if k in DOMAIN_NOTES]
+    if src.get("specialty"):
+        notes.append(f"Specialty of the source: {src['specialty']}.")
+    return (f"Source: {src['source_name']} ({src['document_title']})\n" + "".join(n + "\n" for n in notes) + "Section headings: "
+            + (" | ".join(c["headings"]) or "(none)") + "\n\nSegments:\n" + c["text"])
 
 
 def parse_json(text: str | None) -> dict | None:
@@ -118,11 +137,13 @@ def normalise_value(attr: str, value, schema: dict) -> tuple[object | None, str 
 
 
 def validate_instrument(inst: dict, chunk: dict, segs_by_id: dict, ti: extract.TypeIndex, schema: dict, sid: str, src: dict,
-                        lx: dict, model_tag: str) -> tuple[list[dict], list[dict], list[dict], list[dict], list[dict]]:
-    facts, rejected, contrasts, guidance, aliases = [], [], [], [], []
+                        lx: dict, model_tag: str, prompt_version: str = PROMPT_VERSION) -> tuple[list[dict], ...]:
+    """-> facts, rejected, contrasts, guidance, aliases, products, sets (each item grounded in a verbatim quote)."""
+    PROMPT_VERSION = prompt_version                         # noqa: N806 (recorded in every item's extraction_method)
+    facts, rejected, contrasts, guidance, aliases, products, sets = [], [], [], [], [], [], []
     name = norm(inst.get("name") or "")
     if not name:
-        return facts, [{"reason": "instrument_without_name", "raw": inst}], contrasts, guidance, aliases
+        return facts, [{"reason": "instrument_without_name", "raw": inst}], contrasts, guidance, aliases, products, sets
     seg0 = segs_by_id.get((inst.get("facts") or [{}])[0].get("segment_id")) or segs_by_id.get(chunk["segments"][0])
     ctx = [h for h in (seg0 or {}).get("heading_path", []) if norm(h) != name]
     mapping = ti.map(name, ctx)
@@ -147,6 +168,10 @@ def validate_instrument(inst: dict, chunk: dict, segs_by_id: dict, ti: extract.T
         meta = schema["attributes"][f["attribute"]]
         pol = "absent" if (f.get("polarity") == "absent" or str(val) in meta.get("negative", [])) else "present"
         scope = SCOPE.get(str(f.get("scope")).lower(), "type_typical")
+        if scope == "type_invariant" and not UNIVERSAL.search(f["quote"]):
+            scope = "type_typical"                          # 'invariant' needs the text's own universal wording
+        if src.get("source_type") == "manufacturer_catalog" and scope in ("type_invariant", "type_typical"):
+            scope = "product_specific"                      # a catalog never states a type-level fact by itself
         if sid == "S05" and lx["product_cues_rx"].search(f["quote"] + " " + name):
             scope = "product_specific"
         if level == "family":
@@ -160,7 +185,8 @@ def validate_instrument(inst: dict, chunk: dict, segs_by_id: dict, ti: extract.T
                       "polarity": pol, "qualifier": [q for q in [norm(f.get("qualifier") or "").lower()] if q], "attribute_scope": scope,
                       "visual_granularity": meta["granularity"], "part": meta["part"], "visual": meta["granularity"] != "non_visual",
                       "relative": bool(meta.get("relative")), "attribute_origin": "kb_v2_extension" if meta.get("extension") else "text_kb",
-                      "source_id": sid, "source_type": src["source_type"], "source_domain": src.get("domain", "human"), "source_trust": src.get("trust"),
+                      "value_type": meta["type"], "source_id": sid, "source_type": src["source_type"], "source_domain": src.get("domain", "human"),
+                      "source_specialty": src.get("specialty"), "source_trust": src.get("trust"), "knowledge_kind": chunk.get("knowledge_kind", "instrument_text"),
                       "segment_id": seg["segment_id"], "source_locator": seg["locator"], "supporting_evidence": quote, "matched_text": quote,
                       "evidence_status": "directly_supported" if (named and not others and mapping["status"] != "ambiguous") else "pending_review",
                       "other_instruments_mentioned": sorted(others), "extraction_method": f"llm:{model_tag}:{PROMPT_VERSION}",
@@ -175,6 +201,7 @@ def validate_instrument(inst: dict, chunk: dict, segs_by_id: dict, ti: extract.T
                           "segment_id": seg["segment_id"], "source_locator": seg["locator"], "subject_entity_id": eid, "subject_label": name,
                           "subject_type_ids": mapping["type_ids"], "compared_type_ids": sorted({t for m in comp if len(m["type_ids"]) == 1 for t in m["type_ids"]}),
                           "compared_labels": [norm(o) for o in c.get("other_instruments") or []], "cue": norm(c.get("relation") or ""),
+                          "shared_feature": norm(c.get("shared") or "") or None,
                           "attributes_in_sentence": [{"attribute": c.get("attribute")}], "supporting_evidence": norm(c["quote"]),
                           "relative_morphology": str(c.get("attribute")) in {a for a, m in schema["attributes"].items() if m.get("relative")} or
                           bool(re.search(r"\b(heavier|lighter|longer|shorter|wider|narrower|finer|larger|smaller|thicker|thinner|stronger)\b", c.get("relation") or "", re.I)),
@@ -185,14 +212,37 @@ def validate_instrument(inst: dict, chunk: dict, segs_by_id: dict, ti: extract.T
             guidance.append({"guidance_id": f"oguide:{short_hash(sid + seg['segment_id'] + norm(o['quote']), n=14)}", "guidance_origin": "source_supported",
                              "source_id": sid, "segment_id": seg["segment_id"], "source_locator": seg["locator"], "entity_id": eid, "entity_label": name,
                              "instrument_type_ids": mapping["type_ids"], "cue": "llm", "regions": [norm(o.get("what_to_look_at") or "")],
+                             "preferred_view": norm(o.get("preferred_view") or "") or None, "insufficient_when": norm(o.get("insufficient_when") or "") or None,
                              "attributes_in_sentence": [], "supporting_evidence": norm(o["quote"]), "evidence_status": "pending_review", "review_status": "pending"})
     for a in inst.get("aliases") or []:
         seg, err = grounded(a)
         if not err and norm(a.get("alias") or ""):
             aliases.append({"relation_id": f"rel:{short_hash(eid + norm(a['alias']), n=12)}", "entity_id": eid, "label": name, "alias": norm(a["alias"]),
-                            "relation": a.get("relation") if a.get("relation") in ("synonym", "broader_term", "narrower_term", "related") else "related",
-                            "source_id": sid, "supporting_evidence": norm(a["quote"]), "evidence_status": "pending_review"})
-    return facts, rejected, contrasts, guidance, aliases
+                            "relation": a.get("relation") if a.get("relation") in ALIAS_RELATIONS else "related",
+                            "source_id": sid, "segment_id": seg["segment_id"], "source_locator": seg["locator"],
+                            "supporting_evidence": norm(a["quote"]), "evidence_status": "pending_review"})
+    for pr in inst.get("products") or []:
+        seg, err = grounded(pr)
+        sku = norm(pr.get("sku") or "")
+        if not err and sku and _qnorm(sku) not in _qnorm(pr.get("quote") or ""):
+            err = "sku_not_in_quote"
+        if err:
+            rejected.append({"source_id": sid, "chunk_id": chunk["chunk_id"], "instrument": name, "item": pr, "reason": f"product:{err}"})
+            continue
+        products.append({"product_record_id": f"llmprod:{short_hash(sid + seg['segment_id'] + norm(pr['quote']), n=14)}", "entity_id": eid, "label": name,
+                         "instrument_type_ids": mapping["type_ids"], "mapping_status": mapping["status"], "product_name": norm(pr.get("product_name") or name),
+                         "sku": sku or None, "manufacturer": norm(pr.get("manufacturer") or "") or src.get("document", {}).get("manufacturer"),
+                         "variant": norm(pr.get("variant") or "") or None, "dimensions": norm(pr.get("dimensions") or "") or None,
+                         "source_id": sid, "segment_id": seg["segment_id"], "source_locator": seg["locator"], "supporting_evidence": norm(pr["quote"]),
+                         "attribute_scope": "sku_specific" if sku else "product_specific", "extraction_method": f"llm:{model_tag}:{PROMPT_VERSION}",
+                         "evidence_status": "pending_review", "review_status": "pending"})
+    for st in inst.get("sets") or []:
+        seg, err = grounded(st)
+        if not err and norm(st.get("set_name") or ""):
+            sets.append({"set_member_id": f"set:{short_hash(sid + seg['segment_id'] + name + norm(st['set_name']), n=14)}", "set_name": norm(st["set_name"]),
+                         "entity_id": eid, "label": name, "instrument_type_ids": mapping["type_ids"], "source_id": sid, "segment_id": seg["segment_id"],
+                         "source_locator": seg["locator"], "supporting_evidence": norm(st["quote"]), "evidence_status": "pending_review"})
+    return facts, rejected, contrasts, guidance, aliases, products, sets
 
 
 def make_client(cfg: dict, out_dir: Path, responder=None):
@@ -215,9 +265,10 @@ def run(cfg: dict, reg: dict, segs: list[dict], source_ids: list[str], execute: 
     manifest = permissions.load_manifest(cfg.get("source_permission_manifest"))
     decisions = permissions.decide_all(reg, endpoint, manifest, source_ids)
     allowed = [s for s in source_ids if decisions.get(s, {}).get("allowed")]
-    schema = load_schema()
-    sys_facts = FACTS_PROMPT.read_text(encoding="utf-8").replace("{attribute_list}", attribute_list(schema))
-    sys_verify = VERIFY_PROMPT.read_text(encoding="utf-8")
+    prompt_version = str(cfg.get("prompt") or PROMPT_VERSION)
+    schema = load_schema(PROJECT_ROOT / cfg["schema"]) if cfg.get("schema") else load_schema()
+    sys_facts = (PROJECT_ROOT / "prompts" / f"{prompt_version}.txt").read_text(encoding="utf-8").replace("{attribute_list}", attribute_list(schema))
+    sys_verify = (PROJECT_ROOT / "prompts" / f"{cfg.get('verify_prompt') or 'kb_v2_llm_verify_v1'}.txt").read_text(encoding="utf-8")
     sel = [s for s in segs if s["source_id"] in allowed]
     cks = chunks(sel, int(cfg.get("max_chunk_chars", 6000)))
     if limit:
@@ -249,8 +300,8 @@ def run(cfg: dict, reg: dict, segs: list[dict], source_ids: list[str], execute: 
                         "from_cache": cached, "usage": r.usage, "latency_ms": r.latency_ms, "raw_response": r.text, "error": r.error})
         for inst in (obj or {}).get("instruments") or []:
             if isinstance(inst, dict):
-                for k, v in zip(("facts", "rejected", "contrasts", "guidance", "aliases"),
-                                validate_instrument(inst, c, segs_by_id, ti, schema, c["source_id"], src, lx, model_tag)):
+                for k, v in zip(("facts", "rejected", "contrasts", "guidance", "aliases", "products", "sets"),
+                                validate_instrument(inst, c, segs_by_id, ti, schema, c["source_id"], src, lx, model_tag, prompt_version)):
                     res[k] += v
         if i % 10 == 0 or i == len(cks):
             log(f"[{i}/{len(cks)}] facts {len(res['facts'])}, rejected {len(res['rejected'])}")
@@ -276,7 +327,7 @@ def run(cfg: dict, reg: dict, segs: list[dict], source_ids: list[str], execute: 
             f["verifier_verdict"] = v or "no_verdict"
             kept.append(f)
         res["facts"] = kept
-    for k in ("facts", "rejected", "contrasts", "guidance", "aliases"):
+    for k in ("facts", "rejected", "contrasts", "guidance", "aliases", "products", "sets"):
         write_jsonl(out / f"{k}.jsonl", res[k])
     write_jsonl(out / "extractions.jsonl", ext_log)
     write_jsonl(out / "verification.jsonl", verification)
@@ -285,11 +336,13 @@ def run(cfg: dict, reg: dict, segs: list[dict], source_ids: list[str], execute: 
         ents.setdefault(f["entity_id"], {"entity_id": f["entity_id"], "source_id": f["source_id"], "label": f["entity_label"], "heading_context": [],
                                          "status": f["mapping_status"], "type_ids": f["instrument_type_ids"], "family": f["family"], "source_aliases": []})
     write_jsonl(out / "entities.jsonl", list(ents.values()))
-    man = {"version": version, "created_at": utc_now(), "prompt_version": PROMPT_VERSION, "prompt_sha256": sha256_text(sys_facts),
+    man = {"version": version, "created_at": utc_now(), "prompt_version": prompt_version, "prompt_sha256": sha256_text(sys_facts),
            "verify_prompt_sha256": sha256_text(sys_verify), "schema_version": schema["version"], "schema_sha256": schema_sha,
            "provider": client.provider.name, "model_name": client.model_name, "base_url_host": re.sub(r"^https?://([^/]+).*$", r"\1", str(cfg["llm"].get("base_url"))),
            **plan, "extractions": dict(Counter(e["status"] for e in ext_log)), "from_cache": sum(e["from_cache"] for e in ext_log),
-           "facts": len(res["facts"]), "rejected": dict(Counter(r["reason"].split(":")[0] for r in res["rejected"])),
+           "facts": len(res["facts"]), "products": len(res["products"]), "sets": len(res["sets"]),
+           "rejected": dict(Counter(r["reason"].split(":")[0] for r in res["rejected"])),
+           "model_config": {k: cfg["llm"].get(k) for k in ("provider", "model_name", "temperature", "max_output_tokens", "response_format", "extra_body")},
            "verification": dict(Counter(v["verdict"] for v in verification)), "kb_v1_hash": registry.kb_v1_hash(),
            "usage": {"input_tokens": sum((e["usage"] or {}).get("input_tokens") or 0 for e in ext_log),
                      "output_tokens": sum((e["usage"] or {}).get("output_tokens") or 0 for e in ext_log)}}
@@ -299,4 +352,5 @@ def run(cfg: dict, reg: dict, segs: list[dict], source_ids: list[str], execute: 
 
 def load_version(version: str) -> dict:
     d = PROJECT_ROOT / "data" / "kb_v2" / "llm" / version
-    return {k: read_jsonl(d / f"{k}.jsonl") if (d / f"{k}.jsonl").exists() else [] for k in ("facts", "contrasts", "guidance", "aliases", "entities")}
+    return {k: read_jsonl(d / f"{k}.jsonl") if (d / f"{k}.jsonl").exists() else [] for k in ("facts", "contrasts", "guidance", "aliases", "entities",
+                                                                                               "products", "sets")}

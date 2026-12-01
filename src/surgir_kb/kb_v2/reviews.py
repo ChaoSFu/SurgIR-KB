@@ -100,6 +100,12 @@ def commons_items(path: Path | None = None) -> list[dict]:
 def render_queue(rel_dir: Path, name: str, tax: dict, out: Path, max_items: int = 600) -> int:
     items = sorted(priority(rel_dir) + commons_items(),
                    key=lambda x: (x["latest_decision"] is not None, -x["priority_score"], x["item_type"], x["item_id"]))
+    return render_items(items, name, out, max_items)
+
+
+def render_items(items: list[dict], name: str, out: Path, max_items: int = 600, intro: str = "") -> int:
+    """The review page for any list of items (item_id, item_type, priority_score, detail, context, image_path,
+    latest_decision); decisions are exported as JSON for apply()."""
     e = html.escape
     rows = []
     for k, it in enumerate(items[:max_items]):
@@ -122,7 +128,7 @@ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=
     page = (f"<!doctype html><html lang='zh'><head><meta charset='utf-8'><title>KB v2 review queue - {e(name)}</title><style>"
             "body{font:13px/1.45 -apple-system,'PingFang SC',sans-serif;margin:22px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:3px 6px;vertical-align:top}"
             ".m{color:#666;font-size:11.5px}.done{color:#1e6b2a;font-size:11.5px}input.n{width:220px}</style></head><body>"
-            f"<h1>KB v2 审核队列（{e(name)}）</h1><p>按风险与判别价值排序；未审项在前。共 {len(items)} 项（显示前 {min(len(items), max_items)} 项）："
+            f"<h1>KB 审核队列（{e(name)}）</h1>{intro}<p>按风险与判别价值排序；未审项在前。共 {len(items)} 项（显示前 {min(len(items), max_items)} 项）："
             f"{e(json.dumps(dict(counts), ensure_ascii=False))}。审核结果导出为 JSON 后运行 <code>python scripts/build_kb_v2.py --stage apply-reviews --file FILE</code>"
             "（追加到审核日志，保留历史）。本页包含来源原句，仅限本地使用。</p>"
             "审核人：<input id='rv'> <button onclick='exportDecisions()'>导出审核结果</button>"

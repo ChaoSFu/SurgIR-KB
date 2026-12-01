@@ -1,0 +1,276 @@
+"""KB v3 offline tests: unified registry and permission isolation, local PDF registration and section selection,
+catalog vs textbook handling, claims (fact de-duplication), type mapping, attribute scope, image-product association,
+conflicts kept, evidence integrity, cache / resume, metrics compatibility, and isolation from KB v1, KB v2, the
+benchmark, GT and test_v2. No network, no real model."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from surgir_kb.common.core import PROJECT_ROOT, read_jsonl, write_jsonl
+from surgir_kb.kb_v2 import build, extract, llm_extract, local_books, permissions, registry
+from surgir_kb.kb_v3 import documents, fusion, metrics, sources, web
+
+REG = sources.load()
+TAX = {"families": {}, "types": [
+    {"id": "kelly_hemostatic_forceps", "name": "Kelly Hemostatic Forceps", "family": "hemostatic_forceps", "match": "kelly", "require": "forceps|clamp"},
+    {"id": "crile_hemostatic_forceps", "name": "Crile Hemostatic Forceps", "family": "hemostatic_forceps", "match": "crile"},
+    {"id": "mayo_scissors", "name": "Mayo Scissors", "family": "scissors", "aliases": ["Mayo Dissecting Scissors"]},
+    {"id": "metzenbaum_scissors", "name": "Metzenbaum Scissors", "family": "scissors"},
+    {"id": "bonn_forceps", "name": "Bonn Forceps", "family": "thumb_forceps"}]}
+TI = extract.TypeIndex(TAX)
+CONFIRMED = {"T01": {"local_extraction": "allowed", "self_hosted_processing": "allowed", "third_party_llm": "not_allowed", "basis": "user copy",
+                     "confirmed_by": "user", "confirmed_at": "2026-12-01"}}
+
+
+# ------------------------------------------------------------------------------------------------ registry / permissions
+def test_unified_registry_is_append_only_and_grouped():
+    assert set(registry.load_full_registry()["sources"]) < set(REG["sources"])              # v3 only adds
+    assert {"S15", "T01", "T10"} <= set(REG["sources"]) and REG["sources"]["S08"]["chapter_urls"]
+    assert all(sources.group_of(REG, s) for s in REG["sources"] if s != "S12")
+    assert REG["groups"]["blocked"] == ["S06", "S07", "S14"]
+    rows = sources.unified_rows(REG, {})
+    need = {"source_id", "source_type", "source_domain", "source_url", "document_title", "authors", "publisher", "publication_year", "isbn", "doi",
+            "local_path", "content_hash", "page_count", "selected_sections", "access_status", "license_status", "permission_basis", "extraction_status"}
+    assert all(need <= set(r) for r in rows) and {r["source_id"] for r in rows} >= {"M01", "M02", "M03", "T10", "S15"}
+
+
+def test_permission_isolation():
+    s = REG["sources"]
+    assert not permissions.decide("T01", s["T01"], "self_hosted", {})["allowed"]           # user copy: needs a confirmed entry
+    assert permissions.decide("T01", s["T01"], "self_hosted", CONFIRMED)["allowed"]
+    assert not permissions.decide("T01", s["T01"], "third_party", CONFIRMED)["allowed"]    # model use != content licence
+    assert permissions.decide("T06", s["T06"], "third_party", {})["allowed"]               # CC BY 4.0 book
+    assert not permissions.decide("T10", s["T10"], "self_hosted", {})["allowed"]           # awaiting a legal local file
+    assert not permissions.decide("S15", s["S15"], "third_party", {})["allowed"]           # EyeRounds: personal / educational only
+    assert permissions.decide("S15", s["S15"], "self_hosted", {})["allowed"]
+    for ep in ("self_hosted", "third_party"):
+        assert not permissions.decide("S06", s["S06"], ep, {})["allowed"]                  # AORN stays excluded
+    assert sources.permission_summary(REG, "S15", {})["image_reuse"] == "not_allowed"
+    assert sources.permission_summary(REG, "T01", {})["local_extraction"] == "awaiting_user_confirmation"
+
+
+# ------------------------------------------------------------------------------------------------ local PDFs
+def _pdf(path: Path):
+    pymupdf = pytest.importorskip("pymupdf")
+    doc = pymupdf.open()
+    body = ("The Kelly forceps has ring handles, a box joint and a ratchet lock. Its jaws are straight or curved with transverse serrations. "
+            "The shank is long and the tips are blunt. ") * 4
+    for title, text in (("1.1 Forceps", body), ("1.2 Patient Positioning", "Place the patient supine. " * 40),
+                        ("1.3 Instruments for the Procedure", "Forceps, scissors, clamp. " * 3)):
+        p = doc.new_page()
+        p.insert_text((50, 60), title, fontsize=14, fontname="helv")
+        p.insert_textbox(pymupdf.Rect(50, 90, 550, 760), text, fontsize=10)
+    doc.set_toc([[1, "1.1 Forceps", 1], [1, "1.2 Patient Positioning", 2], [1, "1.3 Instruments for the Procedure", 3]])
+    doc.save(path)
+
+
+def test_local_pdf_registration_and_section_selection(tmp_path, monkeypatch):
+    pdf = tmp_path / "book.pdf"
+    _pdf(pdf)
+    monkeypatch.setattr(local_books, "REG", tmp_path / "books.jsonl")
+    monkeypatch.setattr(local_books, "OUT", tmp_path / "derived_local")
+    cfg = dict(REG["v3"], local_dir=str(tmp_path), storage={k: str(tmp_path / k) for k in ("derived", "images", "releases", "manifests")})
+    doc = dict(cfg["documents"]["T01"], file="book.pdf", selection={"mode": "toc", "include": ["Forceps"], "candidates": ["Instruments"],
+                                                                    "structural_check": True})
+    cfg["documents"] = dict(cfg["documents"], T01=doc)
+    reg = dict(REG, v3=cfg, sources=dict(REG["sources"], T01=dict(REG["sources"]["T01"], document=doc)))
+    before = pdf.read_bytes()
+    r = documents.register(reg, "T01", {}, TI)
+    assert r["status"] == "registered_awaiting_permission" and not (tmp_path / "derived_local" / "T01").exists()
+    r = documents.register(reg, "T01", CONFIRMED, TI)
+    assert r["status"] == "parsed" and r["page_count"] == 3 and pdf.read_bytes() == before            # original untouched
+    secs = read_jsonl(tmp_path / "derived" / "T01" / "sections.jsonl")
+    st = {s["title"]: s["status"] for s in secs}
+    assert st["1.1 Forceps"] == "selected" and st["1.3 Instruments for the Procedure"] == "rejected"  # list without structure
+    assert "1.2 Patient Positioning" not in st                                                        # never a candidate
+    segs = read_jsonl(tmp_path / "derived_local" / "T01" / "segments.jsonl")
+    assert segs and all(s["page"] == 1 and s["section_title"] == "1.1 Forceps" and s["content_hash"] and s["permission_status"] for s in segs)
+    assert len(read_jsonl(local_books.REG)) == 1                                                      # re-registration replaces
+
+
+def test_structural_check():
+    assert documents.structural_check("forceps scissors clamp " + "the jaws and handle with a ratchet lock and box joint " * 20)["passes"]
+    assert not documents.structural_check("Place the patient supine and prepare the field. " * 30)["passes"]
+
+
+# ------------------------------------------------------------------------------------------------ catalogs
+def test_catalog_rows_and_image_association(tmp_path):
+    pymupdf = pytest.importorskip("pymupdf")
+    doc = pymupdf.open()
+    p = doc.new_page(width=612, height=792)
+    p.insert_text((40, 110), "STD", fontsize=9)
+    p.insert_text((40, 140), "11-26", fontsize=9)
+    p.insert_text((220, 140), 'METZENBAUM SCISSORS 5 1/2" CURVED', fontsize=9)      # the base-14 font has no fraction glyphs
+    p.insert_text((40, 170), "11-27", fontsize=9)
+    p.insert_text((220, 170), 'METZENBAUM SCISSORS 7" STRAIGHT', fontsize=9)
+    pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 60, 200), 0)
+    pix.set_rect(pix.irect, (200, 200, 200))
+    p.insert_image(pymupdf.Rect(450, 300, 500, 500), pixmap=pix)
+    p.insert_text((415, 400), "11-99", fontsize=9)                       # an SKU label right next to the photo
+    rx = re.compile(r"\b\d{2}-\d{1,4}\b")
+    prods, labels = documents.catalog_table_rows("T05", p, rx, "ELMED")
+    by = {x["sku"]: x for x in prods}
+    assert by["11-26"]["specs"]["overall_length_mm"] == 139.7 and by["11-26"]["specs"]["working_end_curvature"] == "curved"
+    assert by["11-27"]["association"] == "same_row" and by["11-26"]["variant"] == "standard"
+    assert [x["sku"] for x in labels] == ["11-99"] and "11-99" not in by                               # a photo label is not a table row
+    imgs = documents.catalog_images("T05", doc, 0, prods, labels, {"manufacturer": "ELMED", "catalog": {}}, {"image_reuse": "not_allowed"}, tmp_path)
+    assert imgs[0]["association_basis"] == "sku_label_adjacent" and imgs[0]["product_ids"] == ["ELMED:11-99"]
+    assert imgs[0]["stored"] is False and imgs[0]["activated"] is False                               # licence: no copy kept
+
+
+def test_catalog_variants_never_become_type_level(tmp_path, monkeypatch):
+    d = tmp_path / "T05"
+    rows = [{"product_id": f"ELMED:{k}", "sku": k, "source_id": "T05", "description": "METZENBAUM SCISSORS", "instrument_type_ids": ["metzenbaum_scissors"],
+             "mapping_status": "mapped_exact", "locator": "pdf:page=6", "specs": {"working_end_curvature": c}} for k, c in (("1", "curved"), ("2", "straight"))]
+    rows.append({"product_id": "ELMED:3", "sku": "3", "source_id": "T05", "description": "MAYO SCISSORS", "instrument_type_ids": ["mayo_scissors"],
+                 "mapping_status": "mapped_exact", "locator": "pdf:page=6", "specs": {"working_end_curvature": "curved"}})
+    write_jsonl(d / "products.jsonl", rows)
+    reg = dict(REG, groups=dict(REG["groups"], manufacturer_catalog=["T05"]), v3=dict(REG["v3"], storage={"derived": str(tmp_path)}))
+    facts = fusion.catalog_bundle(reg, TI)["facts"]
+    scopes = {(f["instrument_type_ids"][0], f["value"]): f["attribute_scope"] for f in facts}
+    assert scopes[("metzenbaum_scissors", "curved")] == "variant_specific" and scopes[("metzenbaum_scissors", "straight")] == "variant_specific"
+    assert scopes[("mayo_scissors", "curved")] == "sku_specific"                                       # one product never makes it typical
+
+
+def test_catalog_text_never_states_type_level_facts():
+    src = dict(REG["sources"]["T05"])
+    chunk = {"chunk_id": "c", "segments": ["seg:T05:p6:x"], "knowledge_kind": "instrument_text"}
+    seg = {"segment_id": "seg:T05:p6:x", "source_id": "T05", "heading_path": ["Scissors"], "locator": "pdf:page=6", "text": "Mayo scissors have curved blades."}
+    inst = {"name": "Mayo scissors", "facts": [{"attribute": "working_end_curvature", "value": "curved", "scope": "typical",
+                                                "quote": "Mayo scissors have curved blades", "segment_id": seg["segment_id"]}],
+            "products": [{"product_name": "Mayo", "sku": "11-99", "quote": "Mayo scissors have curved blades", "segment_id": seg["segment_id"]}]}
+    schema = llm_extract.load_schema(PROJECT_ROOT / "configs/kb_v3/llm_schema_v2.yaml")
+    facts, rej, *_ , products, sets = llm_extract.validate_instrument(inst, chunk, {seg["segment_id"]: seg}, TI, schema, "T05", src, extract.load_lexicon(), "mock/m")
+    assert facts[0]["attribute_scope"] == "product_specific"
+    assert not products and rej[-1]["reason"] == "product:sku_not_in_quote"                         # evidence integrity
+
+
+def test_invariant_scope_needs_universal_wording():
+    src = dict(REG["sources"]["S03"])
+    seg = {"segment_id": "s1", "source_id": "S03", "heading_path": ["Kelly"], "locator": "html", "text": "All Kelly forceps have a ratchet. Kelly forceps have serrated jaws."}
+    chunk = {"chunk_id": "c", "segments": ["s1"]}
+    schema = llm_extract.load_schema(PROJECT_ROOT / "configs/kb_v3/llm_schema_v2.yaml")
+    inst = {"name": "Kelly forceps", "facts": [
+        {"attribute": "locking_mechanism", "value": "ratchet", "scope": "invariant", "quote": "All Kelly forceps have a ratchet", "segment_id": "s1"},
+        {"attribute": "jaw_surface", "value": "serrated", "scope": "invariant", "quote": "Kelly forceps have serrated jaws", "segment_id": "s1"},
+        {"attribute": "jaw_surface", "value": "smooth", "scope": "typical", "quote": "Kelly forceps have smooth jaws", "segment_id": "s1"}]}
+    facts, rej, *_ = llm_extract.validate_instrument(inst, chunk, {"s1": seg}, TI, schema, "S03", src, extract.load_lexicon(), "mock/m")
+    sc = {f["attribute"]: f["attribute_scope"] for f in facts}
+    assert sc == {"locking_mechanism": "type_invariant", "jaw_surface": "type_typical"}
+    assert rej[0]["reason"] == "quote_not_found_verbatim"                                              # invented quote rejected
+
+
+# ------------------------------------------------------------------------------------------------ web
+def test_eyerounds_structured_parse_and_aliases(tmp_path):
+    html = b"""<html><head><title>EyeRounds.org: Cataract Instrument Tray</title></head><body><main><h2>Top Tray</h2><h3>Forceps</h3>
+    <figure><img src='full/Bonn.jpg' alt='Bonn'><figcaption><p><strong>Bonn Forcep .12 Teeth</strong><br/>(aka Bonn Forceps)<br/>catalog number: Storz E1809</p>
+    <p>Typical Use(s): holding tissue</p></figcaption></figure>
+    <figure><img src='full/Bonn-close.jpg' alt='x'><figcaption><p><strong>Bonn Forcep .12 Teeth - Enlarged</strong></p></figcaption></figure>
+    <a href='Colibri.JPG'>Colibri Forceps 4.25" Close Up</a></main></body></html>"""
+    segs, imgs = web.parse_eyerounds(html, "https://eyerounds.org/tutorials/instruments/phaco/index.htm")
+    assert segs[0]["aliases"] == ["Bonn Forceps"] and segs[0]["catalog_number"] == "Storz E1809"
+    assert [i["image_type"] for i in imgs] == ["full_instrument_photograph", "part_closeup", "part_closeup"]
+    assert imgs[1]["item_label"] == "Bonn Forcep .12 Teeth" and not any(i["stored"] for i in imgs)  # metadata only
+    d = tmp_path / "web"
+    write_jsonl(d / "segments.jsonl", segs)
+    reg = dict(REG, v3=dict(REG["v3"], storage={"derived": str(tmp_path)}))
+    b = fusion.eyerounds_bundle(reg, TI)
+    assert b["aliases"][0]["alias"] == "Bonn Forceps" and b["aliases"][0]["relation"] == "synonym"
+    assert b["products"][0]["product_id"] == "Storz:E1809"
+
+
+# ------------------------------------------------------------------------------------------------ fusion / claims / conflicts
+def _fact(fid, sid, t, attr, val, scope="type_typical", status="directly_supported", **kw):
+    return {"fact_id": fid, "entity_id": f"e:{sid}", "entity_label": t, "entity_level": "type", "mapping_status": "mapped_exact",
+            "instrument_type_ids": [t], "attribute": attr, "value": val, "polarity": "present", "qualifier": [], "attribute_scope": scope,
+            "source_id": sid, "evidence_status": status, "extraction_method": kw.pop("method", "llm:x"), **kw}
+
+
+def test_claims_deduplicate_and_conflicts_are_kept(monkeypatch):
+    monkeypatch.setattr(build, "v1_records", lambda kb_root=None: {})
+    facts = [_fact("f1", "T01", "kelly_hemostatic_forceps", "locking_mechanism", "ratchet", method="rules:x"),
+             _fact("f2", "T01", "kelly_hemostatic_forceps", "locking_mechanism", "ratchet"),          # same sentence, other method
+             _fact("f3", "T06", "kelly_hemostatic_forceps", "locking_mechanism", "ratchet"),
+             _fact("f4", "T02", "crile_hemostatic_forceps", "working_end_curvature", "curved"),
+             _fact("f5", "T03", "crile_hemostatic_forceps", "working_end_curvature", "straight")]
+    for f in facts:
+        f["method_family"] = f["extraction_method"].split(":")[0]
+    built = build.build({"facts": facts, "contrasts": [], "guidance": [], "entities": []}, lexicon=fusion.lexicon_v3())
+    cl = fusion.claims(built["records"], {f["fact_id"]: f for f in facts}, {})
+    rat = [c for c in cl if c["value"] == "ratchet"]
+    assert len(rat) == 1 and rat[0]["independent_sources"] == 2 and rat[0]["methods"] == ["llm", "rules"]
+    conf = [r for r in built["records"] if r["conflict"]]
+    assert conf and {y["value"] for y in conf[0]["values"]} == {"curved", "straight"}                 # both sides kept
+    kept = fusion.apply_claim_decisions([dict(f) for f in facts], {rat[0]["claim_id"]: "reject"})
+    assert {f["fact_id"] for f in kept} == {"f4", "f5"}
+
+
+def test_veterinary_needs_corroboration():
+    vet = _fact("v1", "S08", "kelly_hemostatic_forceps", "pattern_weight", "heavy", source_domain="veterinary")
+    vet2 = _fact("v2", "S08", "crile_hemostatic_forceps", "pattern_weight", "delicate", source_domain="veterinary")
+    hum = _fact("h1", "T01", "crile_hemostatic_forceps", "pattern_weight", "delicate", source_domain="human", source_trust="professional_education")
+    fusion.corroborate([vet, vet2, hum], {})
+    assert vet["corroboration"] == "uncorroborated" and vet["evidence_status"] == "pending_review" and vet["can_refute"] is False
+    assert vet2["corroboration"] == "corroborated_by_human_source" and vet2["evidence_status"] == "directly_supported"
+
+
+def test_metrics_text_values_never_decide(tmp_path):
+    rec = lambda t, a, v, origin, g="meso": {"record_id": f"{t}|{a}", "instrument_type_id": t, "attribute": a, "visual_granularity": g,  # noqa: E731
+                                             "values": [{"value": v, "polarity": "present", "scope": "type_typical", "origin": origin,
+                                                         "supporting_fact_ids": [f"{t}{a}"]}]}
+    recs = [rec("mayo_scissors", "working_end_geometry", "long blades", "education"), rec("metzenbaum_scissors", "working_end_geometry", "short", "education"),
+            rec("kelly_hemostatic_forceps", "tooth_pattern", "1x2", "kb_v1", "fine"), rec("crile_hemostatic_forceps", "tooth_pattern", "2x3", "kb_v1", "fine")]
+    write_jsonl(tmp_path / "knowledge_records.jsonl", recs)
+    write_jsonl(tmp_path / "educational_facts.jsonl", [{"fact_id": "mayo_scissorsworking_end_geometry", "evidence_status": "directly_supported"},
+                                                       {"fact_id": "metzenbaum_scissorsworking_end_geometry", "evidence_status": "directly_supported"}])
+    write_jsonl(tmp_path / "contrastive_cards.jsonl", [])
+    write_jsonl(tmp_path / "observation_guidance.jsonl", [])
+    fam = {"mayo_scissors": "scissors", "metzenbaum_scissors": "scissors", "kelly_hemostatic_forceps": "h", "crile_hemostatic_forceps": "h"}
+    m = metrics.metrics(tmp_path, sorted(fam), fam, "all", {"working_end_geometry", "tooth_pattern"})
+    assert m["8b_pairs_separable_any"] == 1 and m["9_pairs_separable_only_fine_or_micro"] == 1           # only the KB v1 codes decide
+
+
+# ------------------------------------------------------------------------------------------------ cache / resume
+def test_cache_resume_after_interruption(tmp_path):
+    calls = []
+
+    def responder(system, user):
+        calls.append(1)
+        if "Verdict" in system or "verdict" in system:
+            return json.dumps({"verdict": "supported"})
+        seg = re.search(r"\[(seg:[^\]]+)\]", user).group(1)
+        return json.dumps({"instruments": [{"name": "Kelly", "facts": [{"attribute": "locking_mechanism", "value": "ratchet", "scope": "typical",
+                                                                        "quote": "has a ratchet", "segment_id": seg}]}]})
+    segs = [{"segment_id": "seg:S03:1:a", "source_id": "S03", "kind": "p", "locator": "h", "heading_path": ["Kelly"], "section_entity": "Kelly",
+             "text": "The Kelly forceps has a ratchet."}]
+    cfg = {"extraction_backend": "mock", "llm": {"provider": "mock", "model_name": "mock"}, "cache_dir": str(tmp_path / "cache"),
+           "output_version": "v3_test", "prompt": "kb_v3_llm_facts_v2", "schema": "configs/kb_v3/llm_schema_v2.yaml"}
+    llm_extract.run(cfg, REG, segs, ["S03"], execute=True, responder=responder, out_root=tmp_path, log=lambda *_: None)
+    n = len(calls)
+    (tmp_path / "v3_test" / "run_manifest.json").unlink()                     # an interrupted run has no manifest yet
+    man = llm_extract.run(cfg, REG, segs, ["S03"], execute=True, responder=responder, out_root=tmp_path, log=lambda *_: None)
+    assert len(calls) == n and man["from_cache"] == 1 and man["prompt_version"] == "kb_v3_llm_facts_v2"
+    assert man["schema_version"] == "kb_v3_llm_schema_v2"
+
+
+# ------------------------------------------------------------------------------------------------ isolation
+def test_kb_v3_storage_is_separate_from_kb_v1_and_kb_v2():
+    st = REG["v3"]["storage"]
+    assert all(v.startswith("data/kb_v3") for v in st.values())
+    assert not any(g.startswith("kb_v") for g in registry.KB_V1_GROUPS)
+    assert Path(st["releases"]).resolve() != registry.storage(REG, "release").resolve()
+
+
+def test_no_benchmark_gt_or_test_v2_access():
+    """Static check: no KB v3 module or script reads test_v2, GT, annotations, benchmark images or experiment results;
+    the only benchmark-side file used is the fixed type list (representatives.jsonl, type ids only)."""
+    files = list((PROJECT_ROOT / "src/surgir_kb/kb_v3").glob("*.py")) + [PROJECT_ROOT / "scripts/build_kb_v3.py"]
+    bad = re.compile(r"test_v2|dev_v2|/gt\b|_gt\.|annotations/|SurgIR_Bench/(?!knowledge/fineg_kb_v1/representatives\.jsonl)|results/", re.I)
+    for f in files:
+        for i, line in enumerate(f.read_text().splitlines(), 1):
+            if bad.search(line) and "No benchmark image" not in line and "never a benchmark" not in line:
+                raise AssertionError(f"{f.name}:{i}: {line.strip()}")

@@ -237,6 +237,46 @@ python scripts/build_kb_v2.py --stage compare-versions && python scripts/build_k
 pytest -q tests/test_kb_v2_llm.py
 ```
 
+### 7d. KB v3: unified multimodal knowledge expansion (append-only)
+
+**What KB v3 brings together** (KB v1 is unchanged and KB v2 releases are kept):
+
+* KB v1 (the manufacturer base layer).
+* The KB v2 web sources.
+* S08 / S09 chapters that were missing.
+* EyeRounds instrument trays (S15), audited first; images recorded as metadata only.
+* Nine local PDFs: textbooks and two manufacturer catalogs. They are registered with SHA-256, selected by
+  table of contents, headings or page ranges with a structural check, and split into page-aware segments.
+  Catalog SKU rows are parsed from the page layout.
+* A unified registry: `configs/kb_v3/sources_v3.yaml` records six permissions per source.
+
+**Extraction and fusion:**
+
+* Extraction is the same four-stage `kb_v2/llm_extract.py`, with prompt v2 and schema v2 (backward compatible).
+  It runs per source group: existing_web, additional_web, textbook, manufacturer_catalog, ophthalmic_education.
+* Fusion (`src/surgir_kb/kb_v3/fusion.py`):
+  * one claim per equivalent value, with independent support counted;
+  * veterinary and commercial-aggregator facts need corroboration;
+  * catalog values stay SKU or variant scope;
+  * conflicts are kept;
+  * free-text values never decide a difference between types.
+
+**Outputs:**
+
+* Releases go to `data/kb_v3/releases/<name>/`.
+* `kb_v3/metrics.py` computes the 15 coverage / discrimination metrics on the fixed 94 types and 313 same-family
+  pairs, plus each source group's contribution.
+
+Report and GPU-server guide (Chinese): [docs/KB_V3.md](docs/KB_V3.md).
+
+```bash
+python scripts/build_kb_v3.py --stage registry && python scripts/build_kb_v3.py --stage parse-docs && python scripts/build_kb_v3.py --stage qa
+python scripts/build_kb_v3.py --stage llm-extract --group textbook --llm-config configs/kb_v2/llm_extraction.local.yaml   # dry run
+python scripts/build_kb_v3.py --stage release --name kb_v3 --llm v3_existing_web,v3_textbook   # after the server runs
+python scripts/build_kb_v3.py --stage compare && python scripts/build_kb_v3.py --stage review-queue --name kb_v3
+pytest -q tests/test_kb_v3.py
+```
+
 ## 8. Layout
 
 ```

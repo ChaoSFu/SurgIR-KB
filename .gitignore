@@ -54,3 +54,6 @@ reports/text_kb/*
 reports/kb_v2/
 # KB v2 LLM endpoint config and the user's source permission manifest (machine-specific / private)
 configs/kb_v2/*.local.yaml
+
+# KB v3 reports: review pages and per-source tables contain quotes / local paths (statistics go to docs/KB_V3.md)
+reports/kb_v3/

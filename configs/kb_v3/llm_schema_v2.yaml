@@ -1,0 +1,76 @@
+# Attribute schema for KB v3 LLM extraction (version kb_v3_llm_schema_v2) = kb_v2_llm_schema_v1 plus backward-compatible
+# additions (macro / meso structure, relative proportions and widths, shaft, insulation; enum value lists only extended).
+# The model may only use these attributes; enum values must be listed (synonyms mapped deterministically). Text attributes
+# (overall_morphology, working_end_geometry, ...) are kept as source statements but never count as a difference between
+# types without review. jaw_to_shank_ratio / jaw_width_class reuse the KB v1 attribute names.
+version: kb_v3_llm_schema_v2
+
+attributes:
+  retention_mode:        {type: enum, granularity: macro, part: instrument, extension: true, values: [handheld, self_retaining, table_mounted]}
+  handle_type:           {type: enum, granularity: macro, part: handle, values: [ring_handle, spring_handle, thumb_grip, flat_handle, round_handle, pistol_grip, cylindrical_handle, in_line_handle]}
+  locking_mechanism:     {type: enum, granularity: macro, part: handle, values: [ratchet, locking_catch, locking, non_locking], negative: [non_locking]}
+  joint_structure:       {type: enum, granularity: meso, part: joint, extension: true, values: [box_joint, hinged, screw_joint, spring_joint, no_joint]}
+  ends:                  {type: enum, granularity: macro, part: instrument, values: [single_ended, double_ended]}
+  working_end_type:      {type: enum, granularity: macro, part: working_end, values: [blade, prong, hook, ring, jaws, spoon, cup, loop, blade_prong, tube, beak, tine, spatula, nib, cutting_edge]}
+  working_end_geometry:  {type: text, granularity: meso, part: working_end, extension: true}
+  working_end_curvature: {type: enum, granularity: meso, part: working_end, values: [straight, curved, angled, curved_sideways, s_shaped]}
+  pattern_weight:        {type: enum, granularity: meso, part: instrument, relative: true, values: [heavy, standard, delicate, extra_delicate]}
+  handle_to_working_end_proportion: {type: enum, granularity: meso, part: instrument, relative: true, extension: true,
+                         values: [long_handle_short_working_end, short_handle_long_working_end, balanced]}
+  relative_working_end_width: {type: enum, granularity: meso, part: working_end, relative: true, extension: true, values: [broad, narrow, fine]}
+  hollow_structure:      {type: enum, granularity: meso, part: working_end, extension: true, values: [hollow, tubular, cannulated, solid]}
+  fenestrated:           {type: enum, granularity: meso, part: jaw, values: [fenestrated, non_fenestrated], negative: [non_fenestrated]}
+  prong_count:           {type: count, granularity: meso, part: working_end}
+  tooth_presence:        {type: enum, granularity: fine, part: jaw, values: [toothed, non_toothed], negative: [non_toothed]}
+  tooth_pattern:         {type: text, granularity: fine, part: tip}
+  tip_shape:             {type: enum, granularity: fine, part: tip, values: [blunt, sharp, rounded, pointed, fine]}
+  prong_tip_shape:       {type: enum, granularity: fine, part: working_end, values: [blunt, sharp]}
+  jaw_surface:           {type: enum, granularity: micro, part: jaw, values: [serrated, smooth, atraumatic, fine_teeth, diamond_coated, cross_hatched]}
+  serration_pattern:     {type: enum, granularity: micro, part: jaw, values: [longitudinal, transverse, cross]}
+  serration_coverage:    {type: enum, granularity: fine, part: jaw, values: [full_jaw, half_of_jaw, partial]}
+  blade_edge:            {type: enum, granularity: micro, part: blade, values: [serrated, smooth, beveled, supercut]}
+  overall_length:        {type: number, unit: mm, granularity: non_visual, part: instrument}
+  material:              {type: enum, granularity: non_visual, part: instrument, values: [stainless_steel, titanium, tungsten_carbide, plastic]}
+  clinical_function:     {type: text, granularity: non_visual, part: instrument}
+
+  # ---- kb_v3 additions (backward compatible: v1 attributes and values unchanged, enums only extended) ----
+  overall_morphology:    {type: text, granularity: macro, part: instrument, extension: true}
+  finger_ring_count:     {type: count, granularity: macro, part: handle, extension: true}
+  shaft_structure:       {type: enum, granularity: meso, part: shaft, extension: true, values: [straight_shaft, curved_shaft, angled_shaft, bayonet_shaft, rigid_shaft, flexible_shaft]}
+  insulation:            {type: enum, granularity: meso, part: shaft, extension: true, values: [insulated, non_insulated], negative: [non_insulated]}
+  jaw_to_shank_ratio:    {type: enum, granularity: meso, part: jaw, relative: true, extension: true, values: [long_jaws_short_shanks, short_jaws_long_shanks, balanced]}
+  jaw_width_class:       {type: enum, granularity: meso, part: jaw, relative: true, extension: true, values: [wide, narrow, fine]}
+  blade_width_class:     {type: enum, granularity: meso, part: blade, relative: true, extension: true, values: [wide, narrow, fine]}
+  shaft_diameter:        {type: number, unit: mm, granularity: non_visual, part: shaft, extension: true}
+  working_end_length:    {type: number, unit: mm, granularity: non_visual, part: working_end, extension: true}
+
+synonyms:                  # value spelling -> canonical value (deterministic, applied before the enum check)
+  "ring handles": ring_handle
+  "finger rings": ring_handle
+  "spring": spring_handle
+  "ratcheted": ratchet
+  "non-locking": non_locking
+  "box lock": box_joint
+  "box-lock": box_joint
+  "double-ended": double_ended
+  "rake": prong
+  "prongs": prong
+  "curved on flat": curved_sideways
+  "right-angled": angled
+  "right angle": angled
+  "non-toothed": non_toothed
+  "rat-toothed": toothed
+  "cross-hatched": cross_hatched
+  "horizontal": transverse
+  "vertical": longitudinal
+  "light": delicate
+  "fine": fine
+  "broad": wide
+  "beaked": beak
+  "bayonet": bayonet_shaft
+  "bayonet-shaped": bayonet_shaft
+  "insulated shaft": insulated
+  "finger bows": ring_handle
+  "spring-loaded": spring_handle
+  "pistol grip": pistol_grip
+  "in-line": in_line_handle

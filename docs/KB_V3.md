@@ -1,0 +1,387 @@
+# SurgIR-KB v3：统一多模态知识扩充（报告与服务器指南）
+
+本报告只包含统计数字和方法说明，不包含教材原文、产品编号或图片。以下内容只保存在本地或你的服务器上（`data/`、`reports/kb_v3/` 都已被 git 忽略）：
+- 完整知识数据；
+- 原句；
+- 审核页面；
+- 图片。
+
+**结论**
+
+- **统一登记：** 全部已知来源都已登记，共 27 条：
+  - 制造商基础层 3 个（M01–M03，即 KB v1）；
+  - 网页来源 S01–S15（S12 不存在）；
+  - 本地文档 T01–T10。
+- **处理状态：**
+  - 9 份本地 PDF 全部完成登记、章节筛选和分块；
+  - S08/S09 补齐了官方课程章节，EyeRounds（S15）完成许可审计，并解析了 13 个器械托盘专题；
+  - T10（*101 of Surgical Instruments*）没有合法获取的本地文件，记为 `awaiting_local_file`，不影响其他来源。
+- **LLM 抽取还没有真实运行。** 本机（Mac）没有模型端点和 API 配置。按规则不使用 mock 结果，所以凡是依赖 LLM 的数字（各教材的独立新增知识、宏观和中等粒度判别知识的增量）都标为"待服务器运行"。服务器步骤见第 8 节。
+- **已经完成、不依赖 LLM 的部分：**
+  - 统一来源登记和许可审计；
+  - PDF 章节筛选，结果和理由逐条记录；
+  - 189 个 LLM 分块（约 10.6 万文本 token），五个来源组都已试运行验证；
+  - 厂商图册的结构化产品行 834 条（ELMED 75、Karlmed 759）；
+  - EyeRounds 的器械条目、"aka"同义词和目录号；
+  - 统一图片清单：新增候选 865 张，全部 pending、未激活；
+  - KB v3 融合代码（claim 去重、佐证、变体、冲突、manifest）、15 项指标、统一审核页、测试。
+- **LLM 前的覆盖情况：** 在 LLM 之前，KB v3 没有增加类型级判别知识。
+  - pre-LLM 版本：可区分的同家族类型对与 KB v2 规则版相同，来源支持 36/313，含待审核 40/313；其中可由宏观或中等粒度区分的有 18 对。
+  - 用 KB v2 规则词表处理新来源（只作基线，不作为 KB v3）：含待审核的可区分对变为 42/313，宏观或中等粒度为 20 对，有视觉属性的类型从 66 增加到 69（含待审核 72）。
+
+  这说明新资料的形态知识规则几乎抽不出来，需要 LLM。
+- **未改动的内容：**
+  - KB v1 的内容哈希保持 `7ffc2306…`（133 个文件），每次运行前后都核对；
+  - KB v2 的规则版和历史版本没有被覆盖；KB v3 写在独立目录 `data/kb_v3/` 下；
+  - 没有修改 R14、ADR、Benchmark 或 GT，也没有修改实验默认使用的知识库；
+  - 没有读取 test_v2、GT、逐样本结果或失败案例；没有运行任何识别实验。
+
+## 1. 统一来源登记与许可（`configs/kb_v3/sources_v3.yaml`）
+
+**登记方式：** v3 只追加，不修改 KB v2 的两份登记文件。每个来源分别记录六项权限：
+- 本地抽取（local_extraction）；
+- 自托管处理（self_hosted_processing）；
+- 第三方 LLM（third_party_llm）；
+- 图片复用（image_reuse）；
+- 图片修改（image_modification）；
+- 再发布（redistribution）。
+
+**两类授权严格分开：**
+- 你允许使用 LLM，不等于原始来源允许把内容发给第三方。
+- 你提供的、没有开放许可的副本（T01–T05、T07、T09）：本地抽取和自托管处理的依据，是你 2026-12-01 在本任务中的指示。这条依据已记入本地权限清单 `configs/kb_v2/source_permissions.local.yaml`（git 已忽略，请你自己核对）。
+- 这些副本的第三方传输，一律没有确认。
+
+| 组 | 来源 | 类型 | 访问 | 本地抽取 | 自托管 LLM | 第三方 LLM | 图片 | 说明 |
+|---|---|---|---|---|---|---|---|---|
+| KB v1 基础层 | M01 Aesculap、M02 Sklar、M03 KLS Martin | 厂商图册 | 复用 KB v1 | — | — | — | KB v1 | 不重新下载，不修改 |
+| existing_web | S01–S05 | 协会、教育网站 | 复用快照 | 允许或不明确（仅本地） | 允许 | 不允许 | 按页面 | 与第一、二阶段相同 |
+| blocked | S06 AORN、S07 CSTSetup、S14 Pressbooks | — | 条款禁止、403、机器人校验 | 不允许 | 不允许 | 不允许 | — | 不再请求，不绕过 |
+| additional_web | S08 USask WCVM | 兽医教育 | 新增 6 个官方章节和术语表 | 仅本地 | 允许 | 不允许 | 不复用 | 保留 veterinary 标记 |
+| additional_web | S09 Veterinary Surgery Online | 兽医教育 | 新增 7 个章节页 | 仅本地 | 允许 | 不允许 | 不复用 | 保留 veterinary 标记 |
+| additional_web | S10、S11 | 消毒供应、临床教学 | 复用快照 | 仅本地 | 允许 | 不允许 | 不复用 | S10 为商业或聚合来源，需要佐证 |
+| open_media | S13 Wikimedia Commons | 开放媒体库 | 复用 53 张 | 允许 | — | 按单个文件许可 | 开放许可 | 全部 pending |
+| ophthalmic_education | S15 EyeRounds | 大学临床教学 | 索引页加 13 个托盘专题 | 允许（个人和教育用途） | 允许 | 不允许 | 只记录元数据，不下载 | 见下文 |
+| textbook | T01 *A Concise Book on Surgical Instruments* | 教材 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 版权归出版方 |
+| textbook | T02 *Primary Surgery* 第 4 章 | 教材 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 文件中没有许可声明 |
+| textbook | T03 *Basics of Operative Surgery* 第 3 章 | 教材 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 同上 |
+| textbook | T04 Oxford（JNDSS）器械入门 | 大学临床教学 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 同上 |
+| textbook | T06 *Oral and Maxillofacial Surgery for the Clinician* | 教材，CC BY 4.0 | 本地 PDF | 允许 | 允许 | 允许 | 按图核查 | 版权页 PDF 第 4 页；第三方图片除外 |
+| textbook | T08 *Mastering Endo-Laparoscopic and Thoracoscopic Surgery* | 教材，CC BY 4.0 | 本地 PDF | 允许 | 允许 | 允许 | 按图核查 | 版权页 PDF 第 5 页；第三方图片除外 |
+| textbook | T09 APGO BCS Surgical Instruments | 专业协会教育 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 不复用 | ©2017 APGO |
+| textbook | T10 *101 of Surgical Instruments* | 教材 | 没有本地文件 | — | — | — | — | `awaiting_local_file`；书目介绍页不当作正文 |
+| manufacturer_catalog | T05 ELMED | 厂商图册 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 功能检查知识单独存放 |
+| manufacturer_catalog | T07 Karlmed | 厂商图册 | 本地 PDF | 用户确认 | 用户确认 | 不允许 | 仅本地 | 与 Shinva 链接是同一份文档，不重复下载、不重复计数 |
+
+**EyeRounds 的许可审计（TOS.htm，2026-12-01）：**
+- 条款允许"为个人或教育用途复制本站部分内容"，所以文本可以在本地或自托管抽取。
+- 条款禁止用其图片建立图库，图片也只允许修改尺寸和亮度。因此图片只记录 URL、说明、所属条目和图片类型，不下载、不裁剪、不做 VLM 处理。
+- 不允许用于营利，不允许再发布。
+
+**图片的许可核查：**
+- 两本 Springer 教材的图片逐张检查图注中的署名。本轮选中的章节里，没有发现标注为第三方的图片。
+- 用 DashScope 等第三方端点试运行时，只有 T06 和 T08 被放行，其余来源一律被拒绝。
+
+## 2. 网页资料补齐
+
+**S08 和 S09 补齐的章节：**
+- 链接都取自课程自己的目录：S08 来自 Lab 1 的索引页，S09 来自 Chapter 3 的目录。
+- S08：Lab 1 Part 1–6，包括 Towel Clamps，外加 Glossary，共 494 个片段。
+- S09：3.1 Needle Holders 到 3.6 Other Instruments，共 238 个片段。任务中列出的 `/tissue-forceps/` 和 `/hemostatic-forceps/` 经核实是 3.4 Forceps 下真实存在的子页面，也已纳入。
+- 只解析每页的正文容器，章节目录行已剔除。
+- 每个片段都带页面主题作为最顶层标题，所以不同页面的内容不会混进同一个分块。
+
+**S15 EyeRounds 的 13 个托盘专题：**
+- 解析出 430 个片段：76 条带说明的条目、352 条图片链接条目、2 张对照图说明。
+- 从结构化说明中取出 10 个 "aka" 同义词和 7 个目录号。
+- 430 张图片只记录元数据：全图 304 张（含 3 张张开状态）、特写或放大 115 张、多器械对照 5 张、托盘 6 张。
+
+## 3. PDF 章节筛选（`reports/kb_v3/pdf_section_report.md`，本地）
+
+**筛选方式：** 按文档实际的目录或标题确定章节，不只依赖任务中建议的页码。大型教材不会整本发给 LLM。
+
+| 文档 | 方式 | 选中 | 剔除或单独存放 |
+|---|---|---|---|
+| T01 | 页范围 | PDF 第 4–24 页（第 1–4 章：器械组成、钳类、切割器械、牵开器） | 封面和目录（1–3）、第 5 章缝线与针（25–28）、参考文献 |
+| T02 | 编号标题 | 4.2 手术刀、4.3 剪刀、4.4 镊钳、4.5 牵开器与拉钩、4.7 针与持针器 | 4.13 器械包：单独存放为 instrument_sets；缝线、引流、吻合器等其余 7 节剔除 |
+| T03 | 页范围 | PDF 第 1–8 页（印刷页 20–27：器械正文与图注） | 针与缝线（第 9–11 页）；中英双语页眉已去除 |
+| T04 | 页范围 | 全部 3 页（器械名称、描述和照片） | — |
+| T05 | 页范围 | 第 5–9 页（剪、镊、环柄钳、止血钳、持针器）、第 12 页（刀柄与刀片） | 第 21–23 页清洗与检查：单独存放为 instrument_inspection，不作为静态图像属性；其余剔除 |
+| T06 | 目录加结构检查 | 11.3.1 缝合器械、13.7 拔牙器械（第 277–288 页）、38.4.4.2 鼻骨截骨器械（候选，通过结构检查） | 另外 9 个候选（"Armamentarium"等）未通过结构检查，原因多为只列器械名或讲操作 |
+| T07 | 页范围 | 第 4–55 页（显微、心血管、喉显微器械） | 封面和目录 |
+| T08 | 目录加结构检查 | Instrumentations and Access Devices、Care and Handling of Laparoscopic Instrumentations、Equipment and Instruments（候选，通过） | 其余 29 个手术章节里的 "Instruments" 小节未通过结构检查 |
+| T09 | 页范围 | 第 3 页（器械说明） | 第 7–11 页各操作步骤的器械清单：单独存放为 instrument_sets；教学流程、病例和考核剔除 |
+
+**结构检查的标准：**
+- 至少 120 个词；
+- 每百词至少 2 个结构术语（handle、jaw、blade、joint、ratchet、curved 等）；
+- 至少 3 个器械名词。
+
+**每个分块保留的字段：**
+- 来源和文档：source_id、document_id、segment_id；
+- 位置：章节标题、PDF 物理页码、书内印刷页码；
+- 内容：原文、content_hash；
+- 权限：permission_status；
+- 知识类别：器械正文、器械包、检查。
+
+**图册版面解析：**
+- **ELMED：** 按"SKU 列—描述列"同行配对；紧贴照片的 SKU 视为图片标签，不当作表格行；无法唯一配对的记为 ambiguous。英寸尺寸按分数斜杠正确换算，例如 5 1⁄2″ 为 139.7 mm。
+- **Karlmed：** 每页是两页跨页，按半页分组。每组记录组标题、手柄或尖端等变体标签；每个 SKU 记录长度、角度、尖端代码和工作端长度。整张照片只关联到"本组 SKU"，不硬性指定到某一个 SKU。
+
+## 4. LLM 抽取（沿用第二阶段的四阶段流程）
+
+**流程：** 继续使用第二阶段的接口和四个阶段，只做向后兼容的扩展。
+- **接口：** `kb_v2/llm_extract.py` 加 OpenAI 兼容客户端，带缓存、断点续跑和权限闸门。
+- **Prompt：** `prompts/kb_v3_llm_facts_v2.txt`。v1 的 prompt 和 schema 保留不变，仍是第二阶段的默认版本。
+- **Schema：** `configs/kb_v3/llm_schema_v2.yaml`，共 34 个属性。在 v1 基础上新增：整体形态、指环数量、轴结构、绝缘、刃轴比、钳口或刀刃相对宽度、轴径、工作端长度；枚举值只扩充，不删改。
+
+**校验规则：**
+- 适用范围分六类：type_invariant、type_typical、variant_specific、product_specific、sku_specific、unknown。
+  - 只有原文含有"all/always/every"等全称措辞时，才允许标为 invariant；
+  - 厂商图册的陈述一律降为产品级。
+- 同义词关系增加了 product_name 和 design_modifier 两类。
+- 新增产品输出：SKU 必须在原文引文中逐字出现。
+- 新增器械包输出。
+- 观测说明增加视角和"证据不足条件"两项。
+- 每个请求附带领域说明：
+  - 兽医来源只抽取通用器械的结构，不抽取动物解剖、兽医专用器械和操作；
+  - 图册陈述按产品级记录；
+  - 器械包和检查内容单独处理。
+
+**试运行规模（自托管端点，本机试运行，没有实际调用）：**
+
+| 来源组 | 来源 | 分块 | 估算输入 token（含系统 prompt） |
+|---|---|---|---|
+| existing_web | S01–S05 | 30 | 约 8.3 万 |
+| additional_web | S08–S11 | 37 | 约 10.8 万 |
+| textbook | T01–T04、T06、T08、T09（T10 被拒绝） | 75 | 约 18.5 万 |
+| manufacturer_catalog | T05、T07 | 33 | 约 7.5 万 |
+| ophthalmic_education | S15 | 14 | 约 3.9 万 |
+
+核验阶段对每条通过校验的事实再调用一次模型。
+
+## 5. 知识融合（`src/surgir_kb/kb_v3/fusion.py`）
+
+**输入：** KB v1（经 `kb_v2.build`）、KB v2 规则事实、各来源组的 LLM 版本、结构化解析结果（图册 SKU 行、EyeRounds 条目），以及统一图片清单。
+
+**融合规则：**
+- **去重：** 同一个"类型、属性、取值、有无、范围"只算一条 claim。所有陈述它的事实都作为证据；独立支持按不同来源计数，不按抽取方法计数。知识增量按 claim 计算。
+- **佐证：** 兽医来源或商业聚合来源的事实，需要人用专业来源或 KB v1 佐证。未获佐证的事实保持 pending，并且不能用来反驳。
+- **产品不推广到类型：** 图册产品事实一律是 sku_specific。只有当同一类型至少 2 个产品取值不同时，才记为 variant_specific，并写明依据。单个产品的属性永远不会升为类型典型属性。
+- **冲突：** 冲突两侧连同各自来源都保留，生成待审核记录；不按最后写入覆盖，也不按多数票决定。ratchet 或 locking_catch 与泛称 locking 视为兼容，不算冲突。
+- **自由文本不判差异：** LLM 或规则产生的自由文本取值永远不作为两类器械之间的差异，只有 KB v1 的规范化编码可以。
+- **人工确认：** 审核决定按 claim 统一应用到它的全部事实上。只有审核日志中的接受决定才产生 human_verified。
+
+**发布版本：** 每个版本写入 `data/kb_v3/releases/<name>/`，被替换的 manifest 保存在 `_history/`。manifest 记录以下字段：
+- kb_version、base_kb_hash、source_ids、components；
+- extraction_model、model_config、extraction_prompt_version、schema_version；
+- source_permission_hash、artifact_hashes、git_commit、build_timestamp；
+- `default_for_experiments: false`。
+
+## 6. 知识质量评价（固定 94 类，313 个同家族类型对）
+
+每格写作"来源支持 / 含待审核"。
+- **来源支持：** KB v1、人工确认、LLM 核验通过，或者有原句直接支持且已获必要佐证。
+- **含待审核：** 在来源支持的基础上，再加上待审核的值。
+
+| 指标 | KB v1 | KB v2 rules_v1 | KB v2 rules_plus_new | KB v3 pre-LLM | 规则基线（新来源） | KB v3（含 LLM） |
+|---|---|---|---|---|---|---|
+| 1 有视觉属性的类型 | 64 | 66 / 68 | 66 / 68 | 66 / 68 | 69 / 72 | 待服务器运行 |
+| 2 有宏观结构知识的类型 | 34 | 36 / 37 | 36 / 37 | 36 / 37 | 37 / 41 | 待服务器运行 |
+| 3 有中等粒度几何知识的类型 | 62 | 63 / 64 | 63 / 64 | 63 / 64 | 66 / 67 | 待服务器运行 |
+| 4 有相对形态知识的类型 | 16 | 20 / 20 | 20 / 20 | 20 / 20 | 23 / 25 | 待服务器运行 |
+| 5 有明确适用范围的类型属性值 | 378 | 413 / 431 | 413 / 435 | 425 / 447 | 468 / 528 | 待服务器运行 |
+| 6 有直接对比的类型；类型对 | 0；0 | 3；0 | 3；0 | 3；0 | 4；1 | 待服务器运行 |
+| 7 有推导对比的类型；类型对 | 34；31 | 34/36；36/40 | 34/36；36/40 | 34/36；36/40 | 35/41；36/42 | 待服务器运行 |
+| 8 可由宏观或中等粒度区分的同家族对 | 14 | 18 / 18 | 18 / 18 | 18 / 18 | 18 / 20 | 待服务器运行 |
+| 8b 可区分的同家族对（任意粒度） | 31 | 36 / 40 | 36 / 40 | 36 / 40 | 36 / 42 | 待服务器运行 |
+| 9 只能靠细节或微观区分的对 | 17 | 18 / 22 | 18 / 22 | 18 / 22 | 18 / 22 | 待服务器运行 |
+| 10 没有可用判别知识的对 | 282 | 277 / 273 | 277 / 273 | 277 / 273 | 277 / 271 | 待服务器运行 |
+| 有相对形态差异的对 | 2 | 7 / 7 | 7 / 7 | 7 / 7 | 8 / 10 | 待服务器运行 |
+| 11 有来源支持的观测要求（已映射类型） | 0 | 0 | 0 | 0 | 0 | 待服务器运行 |
+| 12 新增参考图候选 | — | — | — | 865 | 865 | 同左，另加 LLM 的图文关联 |
+| 13 知识冲突（库内类型） | — | 1 | 2 | 2 | 3 | 待服务器运行 |
+| 14 未解决的类型映射（实体；产品组） | — | — | — | 325；41 | 805；41 | 待服务器运行 |
+| 15 库内视觉 claim（KB v1 / 来源支持 / 待审核 / 人工确认） | 378 / – / – / 0 | — | — | 378 / 47 / 22 / 0 | 378 / 90 / 60 / 0 | 待服务器运行 |
+
+**与已有指标的核对：** KB v1 可区分 31/313；KB v2 规则版来源支持 36/313，含待审核 40/313；不只依赖细节或微观属性的可区分对 18/313。这些数字在同一套计算方式下全部复现。
+
+**规则基线中各来源的新增 claim（相对 KB v1 和 KB v2 规则版，只作基线）：**
+- S15 EyeRounds：13 条（宏观 7、中等粒度 6）；
+- S08：9 条；
+- S09：5 条；
+- T03、T04、T07：各 2–3 条；
+- 其余来源：0–1 条。
+
+**新增图片候选的统计：**
+
+| 类别 | 数量 | 说明 |
+|---|---|---|
+| 全器械图 | 604 | 照片 571、示意图 30、张开状态 3 |
+| 局部或特写 | 234 | |
+| 多器械对照 | 20 | |
+| 托盘 | 6 | |
+| 技术图 | 1 | |
+| 本地已保存 | 382 | 文档图片 |
+| 只有元数据 | 430 | EyeRounds |
+| Commons 开放许可 | 53 | |
+| 身份明确、属于库内类型、许可允许本地保存、且未复用于多个类型 | 66 | |
+| 重复 | 2 | |
+| 同一图片关联多个类型 | 1 | |
+
+所有图片都是 pending、未激活。
+
+## 7. 人工审核
+
+**生成审核页：** `--stage review-queue --name <release>` 生成 `reports/kb_v3/kb_v3_review_queue_<release>.html`（只在本地，含原文和图片）。pre-LLM 版本共 1,493 个任务：
+
+| 任务类型 | 数量 |
+|---|---|
+| 类型映射 | 467 |
+| 同义词 | 15 |
+| claim | 69 |
+| 直接对比 | 12 |
+| 冲突 | 2 |
+| 产品组 | 75 |
+| 产品图片 | 145 |
+| 其他图片 | 708 |
+
+**页面内容：** 每个任务显示：
+- 同一类型、同一属性的 KB v1 原值，以及新增值；
+- 来源、原句、PDF 页码或网页章节；
+- 适用范围和证据层级；
+- 图片，仅在许可允许本地显示时展示。
+
+**去重：** 等价的知识只建一个任务，任务 ID 在各个版本之间保持稳定：
+- claim、同义词：按标签和别名；
+- 类型映射：按来源和标签；
+- 产品组：按厂商和组名；
+- 图片：按原图哈希。
+
+**应用决定：** 审核结果导出后，用 `python scripts/build_kb_v2.py --stage apply-reviews --file <json>` 写入同一份审核日志，再重新生成发布版本即可生效。系统不会自动产生 human_verified。
+
+## 8. 在 GPU 服务器上运行 LLM 抽取
+
+**分工：**
+- **服务器：** 只做 LLM 抽取。
+- **Mac：** 生成发布版本、做评价和审核。这些步骤需要 KB v1 数据、固定的 94 类列表和图片，它们都在 Mac 上。
+
+`<SERVER>`、`<REPO>`、`<MODEL_DIR>` 需要替换成实际值。
+
+**需要同步到服务器的文件（只有这些；不需要 PDF，也不需要图片）：**
+1. `data/kb_v2/derived/segments.jsonl`（S01–S05）
+2. `data/kb_v2/derived_phase2/segments.jsonl`（S10、S11）
+3. `data/kb_v3/derived/web/segments.jsonl`（S08、S09 各章节，S15）
+4. `data/kb_v2/derived_local/T01 … T09/segments.jsonl`（本地文档中选中的章节）
+5. `configs/kb_v2/source_permissions.local.yaml`（你的权限依据，git 已忽略）
+
+```bash
+# 1) 服务器：同步代码（先 git status，确认没有未提交的修改）
+cd <REPO> && git status && git pull --ff-only origin kb/text-knowledge-base && pip install -e .
+```
+
+```bash
+# 2) Mac（在仓库根目录执行）：传输上面 5 类文件
+rsync -avR data/kb_v2/derived/segments.jsonl data/kb_v2/derived_phase2/segments.jsonl data/kb_v3/derived/web/segments.jsonl data/kb_v2/derived_local configs/kb_v2/source_permissions.local.yaml <SERVER>:<REPO>/
+```
+
+```bash
+# 3) 服务器：在单独的 conda 环境里用 vLLM 启动自托管服务（不影响 benchmark 环境），指定卡 2
+CUDA_VISIBLE_DEVICES=2 nohup vllm serve <MODEL_DIR> --served-model-name kb-extractor --host 127.0.0.1 --port 8000 --max-model-len 32768 > logs/vllm_kb.log 2>&1 &
+curl -s http://127.0.0.1:8000/v1/models
+```
+
+```bash
+# 4) 服务器：模型 API 配置。在配置文件中修改：
+#    model_name: kb-extractor
+#    extra_body: {"chat_template_kwargs": {"enable_thinking": false}}
+#    如果出现 invalid_json，可把 max_output_tokens 调到 8192
+cp configs/kb_v2/llm_extraction.example.yaml configs/kb_v2/llm_extraction.local.yaml
+export KB_V2_LLM_API_KEY=EMPTY
+```
+
+```bash
+# 5) 权限检查（试运行，不调用模型）：每个组应显示 endpoint_class self_hosted；只有 T10 被拒绝
+for g in existing_web additional_web textbook manufacturer_catalog ophthalmic_education; do python scripts/build_kb_v3.py --stage llm-extract --group $g --llm-config configs/kb_v2/llm_extraction.local.yaml | head -40; done
+```
+
+```bash
+# 6) Pilot：小规模真实抽取
+python scripts/build_kb_v3.py --stage llm-extract --group textbook --llm-config configs/kb_v2/llm_extraction.local.yaml --limit 3 --execute --output-version v3_pilot_textbook
+python scripts/build_kb_v3.py --stage llm-extract --group manufacturer_catalog --llm-config configs/kb_v2/llm_extraction.local.yaml --limit 2 --execute --output-version v3_pilot_catalog
+```
+
+Pilot 跑完后，打开 `data/kb_v2/llm/v3_pilot_*/` 下的 `run_manifest.json`、`facts.jsonl`、`rejected.jsonl`、`products.jsonl`，检查以下几项：
+- 器械身份是否映射对了；
+- 适用范围是否合理（图册的陈述应为产品级）；
+- 引文是否逐字来自原文；
+- invalid_json 的数量；
+- 有没有明显漏抽。
+
+```bash
+# 7) 全量抽取（后台），五个来源组依次运行，结果写到 data/kb_v2/llm/v3_<group>/
+nohup sh -c 'for g in existing_web additional_web textbook manufacturer_catalog ophthalmic_education; do python scripts/build_kb_v3.py --stage llm-extract --group $g --llm-config configs/kb_v2/llm_extraction.local.yaml --execute || exit 1; done' > logs/kb_v3_llm.log 2>&1 &
+```
+
+```bash
+# 8) 断点续跑：已完成的组（有 run_manifest.json）跳过；中断的组从响应缓存继续
+nohup sh -c 'for g in existing_web additional_web textbook manufacturer_catalog ophthalmic_education; do [ -f data/kb_v2/llm/v3_$g/run_manifest.json ] && continue; python scripts/build_kb_v3.py --stage llm-extract --group $g --llm-config configs/kb_v2/llm_extraction.local.yaml --execute || exit 1; done' > logs/kb_v3_llm_resume.log 2>&1 &
+```
+
+```bash
+# 9) Mac：把结果同步回来（不取缓存）
+rsync -av --exclude cache/ <SERVER>:<REPO>/data/kb_v2/llm/ data/kb_v2/llm/
+```
+
+```bash
+# 10) Mac：生成 KB v3 发布版本
+python scripts/build_kb_v3.py --stage release --name kb_v3 --llm v3_existing_web,v3_additional_web,v3_textbook,v3_manufacturer_catalog,v3_ophthalmic_education
+```
+
+```bash
+# 11) Mac：知识覆盖评价（KB v1 / v2 / v3，各来源组和各来源的贡献）
+python scripts/build_kb_v3.py --stage compare
+```
+
+```bash
+# 12) Mac：生成人工审核页
+python scripts/build_kb_v3.py --stage review-queue --name kb_v3
+```
+
+**补充说明：**
+- **单独比较某个来源组：** 不需要重新调用 LLM，可以用已有结果生成只含该组的版本来比较，例如：
+  ```bash
+  python scripts/build_kb_v3.py --stage release --name kb_v3_textbook_only --llm v3_textbook --no-rules
+  ```
+- **使用 DashScope 等第三方 API：** 只有 T06 和 T08 会被放行，因为它们是 CC BY 4.0。其他来源会被自动拒绝，无法通过配置关闭这个检查。
+
+## 9. 最终问题的回答（截至本次提交）
+
+1. **全部已知来源是否已统一登记？** 是。共 27 条：M01–M03、S01–S15（没有 S12）、T01–T10。T10 处于 awaiting_local_file。
+2. **哪些来源实际参与了 LLM 抽取？** 目前没有。真实抽取要在你的服务器上运行。已获放行的有 S01–S05、S08–S11、S15、T01–T09（T10 除外）；其中 T06 和 T08 也允许使用第三方 API。
+3. **哪些来源没能处理？原因是什么？**
+   - S06：条款禁止；
+   - S07：HTTP 403；
+   - S14：机器人校验；
+   - T10：没有合法获取的本地文件；
+   - S13 只用于图片，不抽取文本；
+   - EyeRounds 的图片：许可不允许复用或修改，只记录元数据。
+4. **每份教材和每个来源组提供了多少独立新增知识？** 要等服务器运行后才知道（compare 阶段会按组、按来源给出）。只看规则基线：S15 新增 13 条，S08 9 条，S09 5 条，T03、T04、T07 各 2–3 条，其余 0–1 条。
+5. **宏观和中等粒度的判别知识增加了多少？** LLM 部分待运行。pre-LLM 版本相对 KB v2 没有增加（18 对）；规则基线含待审核时为 20 对。
+6. **313 个同家族类型对中，有多少不依赖微观细节即可区分？** 目前是：来源支持 18 对，含待审核 18 对（pre-LLM），规则基线含待审核 20 对。KB v3 的数字待运行。
+7. **哪些资料对当前 94 类贡献最大？** 要等 LLM 运行后才能判断。目前的前置信号如下：
+   - 规则基线：S15 和 S08 的新增最多；
+   - 结构术语的绝对数量（入选正文）：S08 362、S15 265、S09 254、T02 207、T06 177、T01 163；
+   - 结构术语密度（每百词）：T05 13.5、T01 8.8、S15 8.1、T02 6.3、T06 5.6；
+   - T08 只有 1.7，因为它的器械章节以通道器械和保养为主。
+8. **是否存在知识错误、类型映射错误或适用范围冲突？**
+   - **冲突：** 3 处，都已保留为待审核：Adson 有齿与无齿；Babcock 有齿与无齿；Graefe 肌肉钩 prong 与 hook。
+   - **类型映射：** 有 325 个实体和 41 个产品组尚未解决，主要是 Karlmed 的"Micro Tweezer"等组名和 EyeRounds 的眼科器械，它们不在 94 类中。按规定保留为独立记录，不扩大检索空间。
+   - 已修正的处理错误（ELMED 的英寸分数、PDF 标题空格、EyeRounds 的"(Enlarged)"后缀）列在提交说明中。
+9. **新增图片中，有多少同时具备可靠身份和使用许可？** 66 张：属于单一库内类型、许可允许本地保存、且未被多个类型复用。全部 pending、未激活。另外有 430 张 EyeRounds 图片只记录元数据。
+10. **KB v3 是否比 KB v2 更有潜力支持可靠性感知的 ADR？** 从资料和结构上看有潜力，理由如下：
+    - 新增了约 10.6 万 token 的专业文本，其中包括两本 CC BY 教材；
+    - 有了 SKU 级的变体证据；
+    - 有了证据分层、佐证和冲突机制；
+    - 有了 66 张身份可靠的参考图候选。
+
+    但在 LLM 抽取完成之前，判别覆盖与 KB v2 相同。是否真的增加了宏观和中等粒度判别知识，要以服务器运行后的 compare 结果为准，现在不下结论。

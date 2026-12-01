@@ -39,7 +39,9 @@ COMPATIBLE = {"working_end_curvature": [{"curved", "curved_sideways"}], "jaw_sur
               # KB v1 states both tips ('blunt/blunt'), education states the tip ('blunt'): the same claim at two granularities
               "tip_shape": [{"blunt", "blunt_blunt"}, {"sharp", "sharp_sharp"}, {"sharp", "sharp_blunt"}, {"blunt", "sharp_blunt"},
                             {"blunt", "rounded"}, {"sharp", "pointed"}, {"sharp", "fine"}, {"pointed", "fine"}],
-              "pattern_weight": [{"delicate", "extra_delicate"}]}
+              "pattern_weight": [{"delicate", "extra_delicate"}],
+              # a ratchet / locking catch is a kind of lock: 'locking' (generic) never contradicts them
+              "locking_mechanism": [{"ratchet", "locking"}, {"locking_catch", "locking"}]}
 MULTI_VALUED = {"clinical_function", "alias", "eponym", "specialty", "instrument_family", "instrument_type", "manufacturer_category",
                 "manufacturer_type", "manufacturer_line", "material", "handle_type"}
 # derived observation guidance: what must be visible, from configs/observability.yaml (text-KB attribute -> its rule key)

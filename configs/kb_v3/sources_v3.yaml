@@ -1,0 +1,307 @@
+# SurgIR-KB v3 - unified registry ADDITIONS (append-only on top of configs/educational_sources_v2.yaml S01-S06 and
+# configs/educational_sources_v2_phase2.yaml S07-S14, which stay unchanged as history).
+#
+# What this file adds (fixed set; no open-ended source search):
+#   manufacturers   M01-M03: the KB v1 base layer (Aesculap / B. Braun, Sklar, KLS Martin). Reused as-is from data/
+#                   (facts, products, images); never re-downloaded or rewritten.
+#   chapter_urls    S08 / S09: the official basic-instrument chapters listed by each course's own index page
+#                   (S08 Lab 1 index, S09 Chapter 3 index). Only these pages; no site crawl. Veterinary domain kept.
+#   sources         S15 EyeRounds (University of Iowa) instrument-tray tutorials: audited first; the topic URLs come
+#                   from the official tray index only.
+#   documents       T01-T10: local PDFs the user provides in `local_dir` (never downloaded by the pipeline, never
+#                   moved or modified, never committed). T10 is registered as awaiting_local_file.
+#   source_groups   to measure each group's contribution from stored extraction results (no new LLM calls).
+#
+# Permissions (separate questions, never merged; values: allowed | local_only | not_allowed | unclear | per_figure):
+#   local_extraction        parse and store text locally
+#   self_hosted_processing  send text to the user's own LLM server (counts as local processing)
+#   third_party_llm         send text to an external API
+#   image_reuse             keep images as pending reference candidates (local_only: on this machine / server only)
+#   image_modification      crop / rescale / VLM-process images
+#   redistribution          publish text or images (never done for content; aggregate statistics only)
+# A document's permissions come from its own licence statement (licence_evidence) or, for user-provided copies without
+# an open licence, from the user's confirmed basis in configs/kb_v2/source_permissions.local.yaml (git-ignored).
+# The model-use authorisation of the user is NOT a content licence: it never unlocks third_party_llm.
+version: kb_v3_sources_1
+
+storage:
+  root: data/kb_v3
+  derived: data/kb_v3/derived
+  images: data/kb_v3/images
+  releases: data/kb_v3/releases
+  manifests: data/kb_v3/manifests
+
+local_dir: data/kb_v2/textbooks          # where the user keeps the local PDFs (relative to the repository root)
+
+manufacturers:
+  M01: {source_name: Aesculap / B. Braun, source_type: manufacturer_catalog, origin: KB v1 (data/), reuse: facts + products + images}
+  M02: {source_name: Sklar, source_type: manufacturer_catalog, origin: KB v1 (data/), reuse: facts + products + images}
+  M03: {source_name: KLS Martin, source_type: manufacturer_catalog, origin: KB v1 (data/), reuse: facts + products + images}
+
+chapter_urls:                            # official chapter links, read from each course's own index page
+  S08:                                   # wcvm.usask.ca/vsac205/Lab1/index.php: Lab 1 Parts 1-6 (+ glossary)
+    - https://wcvm.usask.ca/vsac205/Lab1/scalpels.php
+    - https://wcvm.usask.ca/vsac205/Lab1/scissors.php
+    - https://wcvm.usask.ca/vsac205/Lab1/tissue-forceps.php
+    - https://wcvm.usask.ca/vsac205/Lab1/needle-holders.php
+    - https://wcvm.usask.ca/vsac205/Lab1/hemostatic-forceps.php
+    - https://wcvm.usask.ca/vsac205/Lab1/towel-clamps.php
+    - https://wcvm.usask.ca/vsac205/Glossary.php
+  S09:                                   # vetsurgeryonline.com/surgical-instruments/: Chapter 3 sections 3.1-3.6
+    - https://www.vetsurgeryonline.com/needle-holders/
+    - https://www.vetsurgeryonline.com/scalpels/
+    - https://www.vetsurgeryonline.com/scissors/
+    - https://www.vetsurgeryonline.com/forceps/
+    - https://www.vetsurgeryonline.com/tissue-forceps/       # listed in the task; not in the official index (checked once)
+    - https://www.vetsurgeryonline.com/hemostatic-forceps/   # listed in the task; not in the official index (checked once)
+    - https://www.vetsurgeryonline.com/towel-clamps/
+    - https://www.vetsurgeryonline.com/other-instruments/
+
+sources:
+  S15:
+    source_name: University of Iowa - EyeRounds instrument trays
+    source_type: university_clinical_education
+    canonical_url: https://eyerounds.org/tutorials/instruments/index.htm
+    extra_urls:                          # the 13 tray tutorials listed by the official index (audited 2026-12-01); nothing else
+      - https://eyerounds.org/tutorials/instruments/phaco/index.htm
+      - https://eyerounds.org/tutorials/instruments/CorneaBasicTray/index.htm
+      - https://eyerounds.org/tutorials/instruments/CorneaTransplant/index.htm
+      - https://eyerounds.org/tutorials/instruments/DSEK/index.htm
+      - https://eyerounds.org/tutorials/instruments/LASEK-PRK/index.htm
+      - https://eyerounds.org/tutorials/instruments/LASIK/index.htm
+      - https://eyerounds.org/tutorials/instruments/General/index.htm
+      - https://eyerounds.org/tutorials/instruments/Glaucoma/index.htm
+      - https://eyerounds.org/tutorials/instruments/Oculoplastics/OculoplasticBasicTray/index.htm
+      - https://eyerounds.org/tutorials/instruments/Oculoplastics/BoneTray/index.htm
+      - https://eyerounds.org/tutorials/instruments/Retina/index.htm
+      - https://eyerounds.org/tutorials/instruments/Strabismus/index.htm
+      - https://eyerounds.org/tutorials/instruments/Vitrectomy/index.htm
+    terms_url: https://eyerounds.org/TOS.htm
+    document_title: Common Instrument Trays for Ophthalmology (tutorials)
+    publisher: University of Iowa, Department of Ophthalmology and Visual Sciences
+    kind: html
+    allowed_hosts: [eyerounds.org, www.eyerounds.org]
+    domain: human
+    specialty: ophthalmology
+    trust: professional_education
+    audit: {access: ok, scope: "official tray index + 13 tray tutorials: per instrument name, aka, catalog number, typical use, photographs (full, enlarged, side-by-side comparison, tray)",
+            origin: University of Iowa ophthalmology department, review_signals: "compiled by a named MD, photographs by a named photographer; content written or reviewed by a physician (terms page)"}
+    licence:
+      local_research: allowed              # "duplicate portions of this site for personal or educational use without seeking permission"
+      third_party_llm: unclear             # transmission to an external service is not covered -> not sent
+      public_redistribution: not_allowed   # "may not modify or represent as your own any other text"
+      image_reuse: not_allowed             # "may not use these images to create your own ... photo gallery": metadata + URLs only, no download
+      image_modification: not_allowed      # "may not modify the images except in size and brightness": no crops, no VLM processing
+      basis: "EyeRounds Terms of Use (TOS.htm, read 2026-12-01): portions may be duplicated for personal or educational use; no use for financial gain; images may not be used to build a gallery and may not be modified except in size and brightness; credit EyeRounds.org."
+
+documents:
+  T01:
+    file: books-publication-11.pdf
+    document_title: A Concise Book on Surgical Instruments (Part-I)
+    authors: [Hemant Vyas]
+    publisher: Women University Press, Jayoti Vidyapeeth Women's University, Jaipur
+    publication_year: null
+    isbn: 978-81-950200-3-4
+    doi: null
+    source_type: textbook
+    source_group: textbook
+    domain: human
+    priority: P0
+    licence: {local_extraction: user_confirmed, self_hosted_processing: user_confirmed, third_party_llm: not_allowed, image_reuse: local_only,
+              image_modification: not_allowed, redistribution: not_allowed}
+    licence_evidence: "imprint page (PDF p2): copyright Jayoti Vidyapeeth Women's University; no open licence"
+    selection:
+      mode: pages
+      include: {"4-24": "Ch.1 introduction (parts of instruments), Ch.2 forceps, Ch.3 cutting instruments, Ch.4 retractors"}
+      exclude: {"1-3": "cover, imprint, index", "25-28": "Ch.5 suture materials and needles (not instruments)", "29": bibliography}
+      printed_page: {pattern: "Page \\| (\\d+)"}
+  T02:
+    file: _Primary_Surgery_Volume_One_Non_Trauma_2nd_Edition_Chap 4.pdf
+    document_title: "Primary Surgery, Volume One: Non-Trauma (2nd ed.), Chapter 4: Basic methods & instruments"
+    authors: []
+    publisher: null
+    publication_year: null
+    source_type: textbook
+    source_group: textbook
+    domain: human
+    priority: P0
+    licence: {local_extraction: user_confirmed, self_hosted_processing: user_confirmed, third_party_llm: not_allowed, image_reuse: local_only,
+              image_modification: not_allowed, redistribution: not_allowed}
+    licence_evidence: "no licence statement in the chapter file"
+    selection:
+      mode: headings
+      heading: "^4\\.(\\d+)\\s+(.+)$"
+      include: ["^4\\.2 ", "^4\\.3 ", "^4\\.4 ", "^4\\.5 ", "^4\\.7 "]
+      separate: {instrument_sets: ["^4\\.13 "]}
+      printed_page: {pattern: "^\\s*(\\d{2,3})\\s"}
+  T03:
+    file: 062912-01.pdf
+    document_title: "Basics of Operative Surgery, Chapter 3: Operative Instruments"
+    authors: []
+    publisher: null
+    publication_year: null
+    source_type: textbook
+    source_group: textbook
+    domain: human
+    priority: P0
+    licence: {local_extraction: user_confirmed, self_hosted_processing: user_confirmed, third_party_llm: not_allowed, image_reuse: local_only,
+              image_modification: not_allowed, redistribution: not_allowed}
+    licence_evidence: "no licence statement in the chapter file"
+    selection:
+      mode: pages
+      include: {"1-8": "scalpels, scissors, forceps, clamps, retractors (body text and figure captions)"}
+      exclude: {"9-11": "needles and suture materials (not instruments)"}
+      strip_lines: ["外科手术学基础", "BASICS OF OPERATIVE SURGERY", "^Part\\s+Theory", "^Part\\s+Ⅰ\\s+Theory"]
+      printed_page: {page_label: true}
+  T04:
+    file: Manuscript+File--An+Introduction+to+Surgical+Instruments+in+the+Operating+Theatre.pdf
+    document_title: An Introduction to Surgical Instruments in the Operating Theatre
+    authors: [Joel Ward, Katherine Hurst, Jo Mitchell, Ashok Handa]
+    publisher: Journal of the Nuffield Department of Surgical Sciences (University of Oxford)
+    publication_year: null
+    source_type: university_clinical_education
+    source_group: textbook
+    domain: human
+    priority: P0
+    licence: {local_extraction: user_confirmed, self_hosted_processing: user_confirmed, third_party_llm: not_allowed, image_reuse: local_only,
+              image_modification: not_allowed, redistribution: not_allowed}
+    licence_evidence: "no licence statement in the manuscript file"
+    selection:
+      mode: pages
+      include: {"1-3": "all pages: instrument names, descriptions and their photographs"}
+      caption_images: true
+  T05:
+    file: General-Surgical-Instruments-8.20.2021-1.pdf
+    document_title: ELMED General Surgical Instruments (catalog, 8.20.2021)
+    authors: []
+    publisher: ELMED Inc.
+    publication_year: 2021
+    source_type: manufacturer_catalog
+    source_group: manufacturer_catalog
+    manufacturer: ELMED
+    domain: human
+    priority: P0
+    licence: {local_extraction: user_confirmed, self_hosted_processing: user_confirmed, third_party_llm: not_allowed, image_reuse: local_only,
+              image_modification: not_allowed, redistribution: not_allowed}
+    licence_evidence: "manufacturer catalog; no licence statement"
+    selection:
+      mode: pages
+      include: {"5-9": "scissors, dressing / tissue forceps, ring-handle forceps, hemostats, needle holders", "12": "scalpel handles and blades"}
+      separate: {instrument_inspection: {"21-23": "care, cleaning and inspection (function checks: not static image attributes)"}}
+      exclude: {"1-4": "cover, contents", "10-11": spoons, "13-20": "hammers, trays, basins, cassettes, maintenance products", "24-26": "products, shipping, warranty"}
+    catalog:
+      layout: table_rows
+      sku: "\\b(?:SM)?\\d{2}-(?:SC-)?\\d{1,4}(?:-\\d{2})?(?:TC)?(?:\\s?XL)?\\b"
+  T06:
+    file: 978-981-15-1346-6.pdf
+    document_title: Oral and Maxillofacial Surgery for the Clinician
+    authors: [Krishnamurthy Bonanthaya, Elavenil Panneerselvam, Suvy Manuel, Vinay V. Kumar, Anshul Rai]
+    publisher: Springer Nature Singapore
+    publication_year: 2021
+    isbn: 978-981-15-1346-6
+    doi: 10.1007/978-981-15-1346-6
+    source_type: textbook
+    source_group: textbook
+    domain: human
+    specialty: oral_and_maxillofacial
+    priority: P1
+    licence: {local_extraction: allowed, self_hosted_processing: allowed, third_party_llm: allowed, image_reuse: per_figure,
+              image_modification: per_figure, redistribution: allowed_with_attribution}
+    licence_evidence: "copyright page (PDF p4): open access, Creative Commons Attribution 4.0 International; third-party material only if its credit line says it is covered"
+    attribution: "Bonanthaya K, Panneerselvam E, Manuel S, Kumar VV, Rai A (eds). Oral and Maxillofacial Surgery for the Clinician. Springer, 2021. CC BY 4.0. https://doi.org/10.1007/978-981-15-1346-6"
+    selection:
+      mode: toc
+      include: ["Suturing Instruments", "Armamentarium for Exodontia"]
+      candidates: ["Armamentarium", "Instruments", "Special Surgical Instruments"]
+      structural_check: true
+      printed_page: {page_label: true}
+  T07:
+    file: 0f5f54394ded70.pdf
+    source_url: https://www.shinva.com/uploadfile/202407/0f5f54394ded70.pdf
+    document_title: Karlmed Surgical Instruments Catalog
+    authors: []
+    publisher: Karlmed GmbH (China distributor Shinva)
+    publication_year: null
+    source_type: manufacturer_catalog
+    source_group: manufacturer_catalog
+    manufacturer: Karlmed
+    domain: human
+    priority: P1
+    licence: {local_extraction: user_confirmed, self_hosted_processing: user_confirmed, third_party_llm: not_allowed, image_reuse: local_only,
+              image_modification: not_allowed, redistribution: not_allowed}
+    licence_evidence: "manufacturer catalog; no licence statement. The source URL is the same document: not downloaded again, counted once."
+    selection:
+      mode: pages
+      include: {"4-55": "micro, cardiovascular and laryngeal instruments (scissors, needle holders, forceps, clamps, retractors, handles)"}
+      exclude: {"1-3": "cover and contents"}
+    catalog:
+      layout: sku_grid_panels
+      spread: true
+      sku: "\\bK[A-Z]\\d{4}[A-Z]\\b"
+  T08:
+    file: 978-981-19-3755-2.pdf
+    document_title: Mastering Endo-Laparoscopic and Thoracoscopic Surgery (ELSA Manual)
+    authors: [Davide Lomanto, William Tzu-Liang Chen, Marilou B. Fuentes]
+    publisher: Springer Nature Singapore
+    publication_year: 2023
+    isbn: 978-981-19-3755-2
+    doi: 10.1007/978-981-19-3755-2
+    source_type: textbook
+    source_group: textbook
+    domain: human
+    specialty: minimally_invasive
+    priority: P2
+    licence: {local_extraction: allowed, self_hosted_processing: allowed, third_party_llm: allowed, image_reuse: per_figure,
+              image_modification: per_figure, redistribution: allowed_with_attribution}
+    licence_evidence: "copyright page (PDF p5): open access, Creative Commons Attribution 4.0 International; third-party material only if its credit line says it is covered"
+    attribution: "Lomanto D, Chen WT-L, Fuentes MB (eds). Mastering Endo-Laparoscopic and Thoracoscopic Surgery. Springer, 2023. CC BY 4.0. https://doi.org/10.1007/978-981-19-3755-2"
+    selection:
+      mode: toc
+      include: ["Instrumentations and Access Devices", "Care and Handling of Laparoscopic Instrumentations"]
+      candidates: ["Instrument", "Equipment and Instruments"]
+      structural_check: true
+      printed_page: {page_label: true}
+  T09:
+    file: BCSSurgicalInstruments.pdf
+    document_title: "APGO Basic Clinical Skills Curriculum: Surgical Instruments"
+    authors: [APGO Undergraduate Medical Education Committee]
+    publisher: Association of Professors of Gynecology and Obstetrics (APGO)
+    publication_year: 2017
+    source_type: professional_association_education
+    source_group: textbook
+    domain: human
+    priority: P2
+    licence: {local_extraction: user_confirmed, self_hosted_processing: user_confirmed, third_party_llm: not_allowed, image_reuse: not_allowed,
+              image_modification: not_allowed, redistribution: not_allowed}
+    licence_evidence: "cover: (c) 2017 APGO; no open licence"
+    selection:
+      mode: pages
+      include: {"3": "description of the instruments taught"}
+      separate: {instrument_sets: {"7-11": "instruments per operative step (C-section, abdominal hysterectomy checklists)"}}
+      exclude: {"1-2": "cover, contents", "4-6": "teaching flow and case scenarios", "12": "assessment and resources"}
+  T10:
+    file: null
+    document_title: "101 of Surgical Instruments: Naming, Recognizing, Handling and Presenting"
+    authors: []
+    publisher: Springer
+    publication_year: null
+    doi: 10.1007/978-3-662-63632-9
+    source_url: https://link.springer.com/book/10.1007/978-3-662-63632-9
+    source_type: textbook
+    source_group: textbook
+    domain: human
+    priority: P1
+    status: awaiting_local_file
+    licence: {local_extraction: not_allowed, self_hosted_processing: not_allowed, third_party_llm: not_allowed, image_reuse: not_allowed,
+              image_modification: not_allowed, redistribution: not_allowed}
+    licence_evidence: "no legally obtained local copy in local_dir; the publisher page is a book description, not the text (not used)"
+    selection: {mode: toc, include: ["Surgical Instruments", "Basic Instruments", "Special Instruments"]}
+
+source_groups:
+  existing_web: [S01, S02, S03, S04, S05]
+  additional_web: [S08, S09, S10, S11]
+  textbook: [T01, T02, T03, T04, T06, T08, T09, T10]
+  manufacturer_catalog: [T05, T07]
+  ophthalmic_education: [S15]
+  open_media: [S13]
+  blocked: [S06, S07, S14]
