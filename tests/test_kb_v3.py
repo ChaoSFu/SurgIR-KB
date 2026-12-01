@@ -36,6 +36,12 @@ def test_unified_registry_is_append_only_and_grouped():
     need = {"source_id", "source_type", "source_domain", "source_url", "document_title", "authors", "publisher", "publication_year", "isbn", "doi",
             "local_path", "content_hash", "page_count", "selected_sections", "access_status", "license_status", "permission_basis", "extraction_status"}
     assert all(need <= set(r) for r in rows) and {r["source_id"] for r in rows} >= {"M01", "M02", "M03", "T10", "S15"}
+    for mid in ("M01", "M02", "M03"):                       # audited terms: copyright only, no licence -> never sent to a third party
+        m = REG["manufacturers"][mid]
+        assert m["licence"]["basis"] and m["licence"]["evidence"] and m["terms_urls"]
+        assert not permissions.decide(mid, m, "third_party", {})["allowed"] and permissions.decide(mid, m, "self_hosted", {})["allowed"]
+        row = next(r for r in rows if r["source_id"] == mid)
+        assert row["permissions"]["third_party_llm"] == "unclear" and row["permissions"]["redistribution"] == "not_allowed"
 
 
 def test_permission_isolation():

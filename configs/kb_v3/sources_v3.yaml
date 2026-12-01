@@ -34,9 +34,30 @@ storage:
 local_dir: data/kb_v2/textbooks          # where the user keeps the local PDFs (relative to the repository root)
 
 manufacturers:
-  M01: {source_name: Aesculap / B. Braun, source_type: manufacturer_catalog, origin: KB v1 (data/), reuse: facts + products + images}
-  M02: {source_name: Sklar, source_type: manufacturer_catalog, origin: KB v1 (data/), reuse: facts + products + images}
-  M03: {source_name: KLS Martin, source_type: manufacturer_catalog, origin: KB v1 (data/), reuse: facts + products + images}
+  M01:
+    {source_name: Aesculap / B. Braun, source_type: manufacturer_catalog, origin: KB v1 (data/), reuse: facts + products + images,
+     allowed_hosts: [www.bbraun.com],
+     terms_urls: [https://www.bbraun.com/en/terms-of-use.html, https://www.bbraun.com/en/imprint.html],   # footer of the stored pages
+     licence: {local_research: unclear, third_party_llm: unclear, public_redistribution: not_allowed, image_reuse: local_only,
+               image_modification: not_allowed,
+               basis: "B. Braun Terms of Use (read 2026-12-01), section Intellectual property rights: all images and information are protected by copyright; use and reproduction for commercial purposes need B. Braun's prior written approval. Non-commercial use, automated access, data mining and AI are not addressed. The My B. Braun extranet terms apply only to logged-in users (never logged in). robots.txt (www, ecatalog, surgical-instruments): no AI-crawler rules; no TDM reservation in page meta. Page footers: copyright notice.",
+               evidence: ["https://www.bbraun.com/en/terms-of-use.html (sha256 18734b5b4dabc329...)", "https://www.bbraun.com/en/imprint.html (sha256 cba1cb0da2b4f4d2...)"]}}
+  M02:
+    {source_name: Sklar, source_type: manufacturer_catalog, origin: KB v1 (data/), reuse: facts + products + images,
+     allowed_hosts: [www.sklarcorp.com],
+     terms_urls: [https://www.sklarcorp.com/terms-and-conditions],
+     licence: {local_research: unclear, third_party_llm: unclear, public_redistribution: not_allowed, image_reuse: local_only,
+               image_modification: not_allowed,
+               basis: "Sklar Terms & Conditions (read 2026-12-01) are sales terms only (pricing, warranty, credit, returns); no terms of use for website content, nothing on copying, data mining or AI. Page footers: copyright, all rights reserved. robots.txt: no AI-crawler rules; no TDM reservation in page meta.",
+               evidence: ["https://www.sklarcorp.com/terms-and-conditions (sha256 4f73d26f2dbb8c89...)"]}}
+  M03:
+    {source_name: KLS Martin, source_type: manufacturer_catalog, origin: KB v1 (data/), reuse: facts + products + images,
+     allowed_hosts: [www.klsmartin.com],
+     terms_urls: [https://www.klsmartin.com/en/imprint/],
+     licence: {local_research: unclear, third_party_llm: unclear, public_redistribution: not_allowed, image_reuse: local_only,
+               image_modification: not_allowed,
+               basis: "KLS Martin Imprint (read 2026-12-01): company information only; no terms of use is linked. Page footers: copyright KLS Martin Group, all rights reserved. Catalog PDF 90-100-48-07 (last page): copyright KLS Martin SE & Co. KG, all rights reserved. Nothing on data mining or AI; no robots.txt (HTTP 404); no TDM reservation in page meta.",
+               evidence: ["https://www.klsmartin.com/en/imprint/ (sha256 277535f269560682...)", "https://www.klsmartin.com/mediathek/90-100-48-07_General_Surgery.pdf (p. 872)"]}}
 
 chapter_urls:                            # official chapter links, read from each course's own index page
   S08:                                   # wcvm.usask.ca/vsac205/Lab1/index.php: Lab 1 Parts 1-6 (+ glossary)

@@ -97,6 +97,15 @@ def web_urls(src: dict) -> list[str]:
     return list(dict.fromkeys(u for u in urls if u))
 
 
+def _manufacturer_fetcher(reg: dict, sid: str, m: dict):
+    """The polite fetcher (robots, rate limit, raw snapshots under data/kb_v2/raw) allowed only on the manufacturer's
+    own hosts, for reading its terms pages."""
+    from ..common.fetcher import PoliteFetcher
+    cfg = registry.fetch_config(reg)
+    cfg["sources"] = dict(cfg["sources"], **{f"edu_{sid}": {"manufacturer": m["source_name"], "allowed_hosts": list(m.get("allowed_hosts") or [])}})
+    return PoliteFetcher(cfg, f"edu_{sid}")
+
+
 def audit_web(reg: dict, sids: list[str], log=print) -> list[dict]:
     from ..common.fetcher import BotChallenge, PolicyBlocked
     from ..kb_v2 import audit_sources
@@ -107,11 +116,17 @@ def audit_web(reg: dict, sids: list[str], log=print) -> list[dict]:
         if sid in BLOCKED_EARLIER:
             log(f"{sid}: blocked in an earlier audit; not requested again")
             continue
-        s = reg["sources"][sid]
-        f = registry.make_fetcher(reg, sid)
-        urls = web_urls(s) + ([s["terms_url"]] if s.get("terms_url") else [])
+        if sid in (reg.get("manufacturers") or {}):              # KB v1 manufacturers: only their terms / legal pages
+            s = reg["manufacturers"][sid]
+            f = _manufacturer_fetcher(reg, sid, s)
+            urls, terms = list(s.get("terms_urls") or []), set(s.get("terms_urls") or [])
+        else:
+            s = reg["sources"][sid]
+            f = registry.make_fetcher(reg, sid)
+            urls = web_urls(s) + ([s["terms_url"]] if s.get("terms_url") else [])
+            terms = {s.get("terms_url")}
         for url in urls:
-            rec = {"source_id": sid, "url": url, "role": "terms" if url == s.get("terms_url") else "content", "checked_at": utc_now()}
+            rec = {"source_id": sid, "url": url, "role": "terms" if url in terms else "content", "checked_at": utc_now()}
             try:
                 r = f.fetch(url, kind="html")
                 rec.update(http_status=r.status, final_url=r.final_url, bytes=len(r.content), sha256=r.sha256, fetched_at=r.fetched_at,
@@ -145,7 +160,7 @@ def latest_audit(reg: dict) -> dict[tuple[str, str], dict]:
 
 def permission_summary(reg: dict, sid: str, manifest: dict) -> dict:
     """The six permissions of one source, each with its basis (registry licence or a confirmed manifest entry)."""
-    s = reg["sources"][sid]
+    s = reg["sources"].get(sid) or reg["manufacturers"][sid]
     lic = s.get("licence") or {}
     e = manifest.get(sid) or {}
     out = {}
@@ -174,12 +189,15 @@ def unified_rows(reg: dict, manifest: dict) -> list[dict]:
     books = {r["source_id"]: r for r in (read_jsonl(local_books.REG) if local_books.REG.exists() else [])}
     rows = []
     for mid, m in (reg.get("manufacturers") or {}).items():
+        p = permission_summary(reg, mid, manifest)
+        terms = [audit.get((mid, u), {}).get("access_status") for u in m.get("terms_urls") or []]
         rows.append({"source_id": mid, "source_name": m["source_name"], "source_type": "manufacturer_catalog", "source_group": "kb_v1_base",
                      "source_domain": "human", "source_url": None, "document_title": f"{m['source_name']} official catalogs (KB v1)", "authors": [],
                      "publisher": m["source_name"], "publication_year": None, "isbn": None, "doi": None, "local_path": "data/ (KB v1)",
                      "content_hash": registry.kb_v1_hash()["sha256"][:16], "page_count": None, "selected_sections": ["all KB v1 products"],
-                     "access_status": "reused_from_kb_v1", "license_status": "KB v1 terms (unchanged)", "permissions": None,
-                     "permission_basis": "KB v1 acquisition (official catalogs, robots-compliant)", "extraction_status": "kb_v1_base (not re-extracted)"})
+                     "access_status": "reused_from_kb_v1", "terms_audit": dict(zip(m.get("terms_urls") or [], terms)),
+                     "license_status": (m.get("licence") or {}).get("evidence"), "permissions": {k: v for k, v in p.items() if k != "basis"},
+                     "permission_basis": p.get("basis"), "extraction_status": "kb_v1_base (not re-extracted)"})
     for sid, s in reg["sources"].items():
         doc = s.get("document")
         if doc:
