@@ -106,7 +106,7 @@ def main() -> int:
     path = resolve_path(a.csv)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(out_rows[0]))
+        w = csv.DictWriter(f, fieldnames=list(out_rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(out_rows)
     summary = {"created_at": utc_now(), "types": len(types), "rows": len(out_rows), "by_issue": dict(Counter(r["issue"] for r in out_rows)),

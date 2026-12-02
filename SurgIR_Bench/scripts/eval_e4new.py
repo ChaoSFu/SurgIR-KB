@@ -5,7 +5,9 @@
   python scripts/eval_e4new.py --backend mock --model mock-e4new --exp A=E4NewMockA ...     # pipeline check only
 
 Picks, per condition, the latest completed run under results/<experiment id>/<backend>/<model>/ whose method_params
-match (condition, generator): A, B, C with B0 (R14), and C with B1 (R14-TopText). Optionally the dev_v2 subset of an
+match (condition, generator): A, B, C with B0 (R14), and C with B1 (R14-TopText). Only runs made in the required Python
+environment (--env-kind / --env-name, recorded by the runner) are used, and all selected runs must share the same torch
+and transformers versions (greedy outputs can change with library versions); every other run is listed as excluded. Optionally the dev_v2 subset of an
 E1 zero-shot run of the same model as a no-candidate reference. Per run, on 124 records and on the 94 unique image
 pairs: L1 / L2 accuracy, L3 strict accuracy on evaluable labels, hierarchical exact match; GT in the top 5; L2 accuracy
 when the GT is / is not in the top 5; GT in the top 5 but L2 wrong; which candidate the answer names (or outside the
@@ -40,17 +42,37 @@ def norm(s) -> str:
     return re.sub(r"[^a-z0-9]+", " ", str(s or "").lower()).strip()
 
 
-def find_run(root: Path, cond: str, gen: str) -> Path | None:
-    best = None
+def run_env(meta: dict) -> dict:
+    rt = meta.get("runtime") or {}
+    pe, pk = rt.get("python_env") or {}, rt.get("packages") or {}
+    return {"kind": pe.get("kind"), "name": pe.get("name"), "prefix_hash": pe.get("prefix_hash"), "python": rt.get("python"),
+            "torch": pk.get("torch"), "transformers": pk.get("transformers")}
+
+
+def find_run(root: Path, cond: str, gen: str, env_kind: str | None, env_name: str | None) -> tuple[Path | None, list[dict]]:
+    """-> (latest completed matching run in the required environment, the other runs of this condition with the reason)."""
+    best, seen = None, []
     for d in sorted(root.glob("*")) if root.exists() else []:
         m = d / "experiment_metadata.json"
-        if not (m.exists() and (d / "evaluated_results.jsonl").exists()):
+        if not m.exists():
             continue
         meta = read_json(m)
         p = meta.get("method_params") or {}
-        if meta.get("status") == "completed" and p.get("condition") == cond and p.get("generator") == gen:
+        if p.get("condition") != cond or p.get("generator") != gen:
+            continue
+        env = run_env(meta)
+        why = None
+        if meta.get("status") != "completed" or not (d / "evaluated_results.jsonl").exists():
+            why = f"status {meta.get('status')}"
+        elif (env_kind and env["kind"] != env_kind) or (env_name and env["name"] != env_name):
+            why = f"python environment {env['kind']}:{env['name']} (torch {env['torch']}, transformers {env['transformers']})"
+        seen.append({"run": rel_to_bench(d), "env": env, "excluded_because": why})
+        if why is None:
             best = d
-    return best
+    for x in seen:
+        if x["excluded_because"] is None and best is not None and x["run"] != rel_to_bench(best):
+            x["excluded_because"] = "an older completed run of the same condition"
+    return best, [x for x in seen if x["excluded_because"]]
 
 
 def main() -> int:
@@ -60,6 +82,9 @@ def main() -> int:
     ap.add_argument("--model", default="Qwen3.5-9B")
     ap.add_argument("--exp", nargs="*", default=["A=E4NewA", "B=E4NewB", "C=E4NewC"], help="condition=experiment id")
     ap.add_argument("--e1-run", help="E1 zero-shot run dir of the same model (its dev_v2 subset is a no-candidate reference)")
+    ap.add_argument("--env-kind", default="venv", help="required Python environment kind of the runs (runtime.python_env.kind)")
+    ap.add_argument("--env-name", default=".venv", help="required Python environment name (runtime.python_env.name)")
+    ap.add_argument("--allow-mixed-versions", action="store_true", help="accept selected runs whose torch / transformers versions differ")
     ap.add_argument("--sample-list", default="benchmark/splits/dev_v2_seed42.json")
     ap.add_argument("--candidates", default="retrieval/candidates_p2_dev_v2")
     ap.add_argument("--candidate-kb", default="knowledge/candidate_kb_v1")
@@ -76,15 +101,23 @@ def main() -> int:
     ids = sorted(sl["sample_ids"])
     exp = dict(x.split("=", 1) for x in a.exp)
     base = resolve_path(a.results_root)
-    runs = {}
+    runs, excluded = {}, []
+    env_req = (a.env_kind, a.env_name) if a.backend != "mock" else (None, None)
     for key, cond, gen, _ in ROWS:
-        d = find_run(base / exp[cond] / a.backend / a.model, cond, gen)
+        d, ex = find_run(base / exp[cond] / a.backend / a.model, cond, gen, *env_req)
+        excluded += [dict(x, condition=key) for x in ex]
         if d is not None:
             runs[key] = d
+    if not runs:
+        raise SystemExit("no completed E4-New runs found in the required environment")
+    envs = {k: run_env(read_json(d / "experiment_metadata.json")) for k, d in runs.items()}
+    versions = {(e["torch"], e["transformers"]) for e in envs.values()}
+    if len(versions) > 1 and not a.allow_mixed_versions:
+        raise SystemExit(f"the selected runs use different library versions: {envs}")
     if a.e1_run:
         runs["E1"] = resolve_path(a.e1_run)
-    if not runs:
-        raise SystemExit("no completed E4-New runs found")
+        envs["E1"] = run_env(read_json(runs["E1"] / "experiment_metadata.json"))
+        envs["E1"]["matches_e4new_versions"] = (envs["E1"]["torch"], envs["E1"]["transformers"]) in versions
     ev = {k: {r["sample_id"]: r for r in read_jsonl(d / "evaluated_results.jsonl") if r["sample_id"] in set(ids)} for k, d in runs.items()}
     pred = {k: {r["sample_id"]: r for r in read_jsonl(d / "predictions.jsonl")} for k, d in runs.items()}
     for k, e in ev.items():
@@ -189,6 +222,27 @@ def main() -> int:
                       **{u: paired_bootstrap(r_, n_, [cluster_key(gt[s], u) for s in ids], n_resamples=a.n_resamples) for u in ("duplicate_group", "class")}}
         comps[f"{new} vs {ref}"] = c
 
+    # reference without a VLM: the generator's own top-1 type equals the GT type (type space, not benchmark L2 names)
+    top1 = {g: [cand[g][s][0] == gtt[s] for s in ids] for g in ("B0", "B1")}
+    retrieval_top1 = {}
+    for k, g in (("A-B0", "B0"), ("B-B0", "B0"), ("C-B0", "B0"), ("C-B1", "B1")):
+        if k not in runs:
+            continue
+        n_ = [correct(k, s, "L2") for s in ids]
+        gg = sum(1 for x, y in zip(top1[g], n_) if y and not x)
+        lo = sum(1 for x, y in zip(top1[g], n_) if x and not y)
+        retrieval_top1[k] = {"generator": g, "top1_type_accuracy": round(float(np.mean(top1[g])), 4), "L2": res[k]["all"]["L2"],
+                             "gained": gg, "lost": lo, "mcnemar_p": round(mcnemar_exact(lo, gg), 4),
+                             "bootstrap_dup": paired_bootstrap(top1[g], n_, [cluster_key(gt[s], "duplicate_group") for s in ids], n_resamples=a.n_resamples)}
+    named_but_unscored = {}
+    for k in runs:
+        c_ = Counter()
+        for s in ids:
+            t = gtt[s]
+            names = {norm(n) for n in [kbt[t]["canonical_name"], *kbt[t]["verified_aliases"]]} if t in kbt else set()
+            if norm((ev[k][s].get("prediction") or {}).get("L2")) in names and not correct(k, s, "L2"):
+                c_[f"{gt[s]['L2']} <- {ev[k][s]['prediction']['L2']}"] += 1
+        named_but_unscored[k] = dict(c_)
     attribution = {}
     if all(k in runs for k in ("A-B0", "B-B0", "C-B0")):
         cat = Counter()
@@ -204,7 +258,9 @@ def main() -> int:
                 cat["GT in top 5, wrong in A, B and C (VLM cannot disambiguate)"] += 1
         attribution["C-B0"] = dict(cat)
     rep = {"n_samples": len(ids), "n_unique_pairs": len(uniq), "protocol": "candidate-assisted open recognition (open-ended E1 task)",
-           "results": res, "comparisons": comps, "attribution": attribution, "evaluator_git": {k: v for k, v in git_info().items() if k != "dirty_files"},
+           "environment_required": {"kind": env_req[0], "name": env_req[1]}, "run_environments": envs, "excluded_runs": excluded,
+           "results": res, "comparisons": comps, "attribution": attribution, "retrieval_top1_reference": retrieval_top1,
+           "gt_type_named_but_not_scored": named_but_unscored, "evaluator_git": {k: v for k, v in git_info().items() if k != "dirty_files"},
            "bootstrap": {"n_resamples": a.n_resamples, "seed": 0}, "backend": a.backend, "model": a.model}
     out = resolve_path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -224,7 +280,10 @@ def markdown(rep: dict) -> str:
     ci = lambda d: f"{100 * d['diff']:+.1f} [{100 * d['ci_low']:+.1f}, {100 * d['ci_high']:+.1f}]"  # noqa: E731
     labels = {k: lbl for k, _, _, lbl in ROWS} | {"E1": "E1 zero-shot (no candidates)"}
     L = [f"# E4-New candidate-assisted recognition ({rep['n_samples']} dev_v2 records, {rep['n_unique_pairs']} unique image pairs)", "",
-         f"* protocol: {rep['protocol']}; backend {rep['backend']}, model {rep['model']}" + ("  **(mock: not model predictions)**" if rep["backend"] == "mock" else ""), ""]
+         f"* protocol: {rep['protocol']}; backend {rep['backend']}, model {rep['model']}" + ("  **(mock: not model predictions)**" if rep["backend"] == "mock" else ""),
+         f"* required environment: {rep['environment_required']}"]
+    L += [f"* used {k}: {res[k]['run']} - {rep['run_environments'][k]}" for k in res]
+    L += [f"* excluded {x['condition']}: {x['run']} - {x['excluded_because']}" for x in rep["excluded_runs"]] + [""]
     for subset in ("all", "unique_pairs"):
         L += [f"## {'124 records' if subset == 'all' else '94 unique image pairs'}", "",
               "| run | L1 | L2 | L3 strict (evaluable) | HEM | GT in top 5 | L2 given GT in top 5 | L2 given GT not in top 5 | GT in top 5 but L2 wrong | L2 Unknown | invalid |",
@@ -244,6 +303,13 @@ def markdown(rep: dict) -> str:
         L.append(f"* {labels[k]}: answers {r['answer_vs_candidates']}; L2 per family {r['L2_per_family']}")
         if r.get("cost"):
             L.append(f"  - cost {r['cost']}; knowledge {r['knowledge_coverage']}")
+    if rep.get("retrieval_top1_reference"):
+        L += ["", "## Against the generator's own top-1 (no VLM; type match)", ""]
+        for k, x in rep["retrieval_top1_reference"].items():
+            b = x["bootstrap_dup"]
+            L.append(f"* {labels[k]}: top-1 {pct(x['top1_type_accuracy'])} vs L2 {pct(x['L2'])}; +{x['gained']} / -{x['lost']} (p={x['mcnemar_p']:.3g}); "
+                     f"diff {100 * b['diff']:+.1f} [{100 * b['ci_low']:+.1f}, {100 * b['ci_high']:+.1f}]")
+        L += ["", f"* answers naming the GT KB type that the benchmark aliases do not score: {rep['gt_type_named_but_not_scored']}"]
     if rep["attribution"]:
         L += ["", "## Error attribution (C with R14 top 5, paired A / B / C)", ""] + [f"* {k}: {v}" for k, v in rep["attribution"]["C-B0"].items()]
     return "\n".join(L) + "\n"

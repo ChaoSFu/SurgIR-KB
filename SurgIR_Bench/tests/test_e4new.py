@@ -181,3 +181,25 @@ def test_integrity_and_isolation(built, tmp_path):
     assert "ground_truth" not in src.replace("ground_truth_read", "") and "evaluated_results" not in src and "test_v2" not in src
     assert hashlib.sha256((BENCH / "prompts/e4new_candidates_v1.yaml").read_bytes()).hexdigest()
     assert json.dumps(KNOWLEDGE) == '{"names": "A", "names_text": "B", "names_text_image": "C"}'
+
+
+def test_evaluator_uses_only_runs_from_the_required_environment(tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("eval_e4new", BENCH / "scripts/eval_e4new.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    root = tmp_path / "E4NewC/local/m"
+    for name, kind, env, torch_v, status in (("20261202-1_a", "venv", ".venv", "2.15.0", "completed"),
+                                             ("20261202-2_b", "conda", "base", "2.10.0", "completed"),
+                                             ("20261202-3_c", "venv", ".venv", "2.15.0", "interrupted")):
+        d = root / name
+        d.mkdir(parents=True)
+        write_json(d / "experiment_metadata.json", {"status": status, "method_params": {"condition": "C", "generator": "B0"},
+                                                    "runtime": {"python": "3.13", "python_env": {"kind": kind, "name": env},
+                                                                "packages": {"torch": torch_v, "transformers": "5"}}})
+        (d / "evaluated_results.jsonl").write_text("")
+    best, excluded = mod.find_run(root, "C", "B0", "venv", ".venv")
+    assert best.name == "20261202-1_a"                                         # the later conda run and the unfinished run are not used
+    why = {x["run"].rsplit("/", 1)[-1]: x["excluded_because"] for x in excluded}
+    assert why["20261202-2_b"].startswith("python environment conda:base") and why["20261202-3_c"] == "status interrupted"
+    assert mod.find_run(root, "C", "B1", "venv", ".venv")[0] is None
