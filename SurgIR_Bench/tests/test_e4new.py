@@ -286,3 +286,26 @@ def test_reference_selection_rule():
     assert out[1]["t1"]["reference_image_id"] == "a"                           # all tied -> lowest rank_in_type
     assert out[0]["t2"]["n_references_of_type"] == 1 and not out[0]["t2"]["differs_from_fixed"]
     assert out[0]["t3"] == {"fallback": "no FineG reference of this type"}
+
+
+def test_phase3_evaluator_devices_and_attribution():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("eval_p3", BENCH / "scripts/eval_p3.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    multi = {"model": {"runtime": {"device": "cuda:0", "hf_device_map": {"a": 0, "b": 1, "c": 2}}}, "gpu": [{"name": "A100"}] * 4}
+    one = {"model": {"runtime": {"device": "cuda:0", "hf_device_map": None}}, "gpu": [{"name": "A100"}]}
+    assert not mod.devices(multi)["single_device"] and mod.devices(multi)["devices"] == ["0", "1", "2"]
+    assert mod.devices(one) == {"devices": ["cuda:0"], "single_device": True, "gpus_visible": 1, "gpu_names": ["A100"]}
+    ids = ["s1", "s2", "s3", "s4", "s5", "s6"]
+    gtt = {s: "t:gt" for s in ids}
+    cand = {"s1": ["t:x"], "s2": ["t:gt", "t:x"], "s3": ["t:gt", "t:x"], "s4": ["t:gt", "t:x"], "s5": ["t:gt", "t:x"], "s6": ["t:gt"]}
+    right = {("D1", "s6"), ("A1", "s4")}
+    ptype = {"s2": "t:gt", "s3": None, "s4": "t:x", "s5": "t:x", "s1": "t:x"}
+    att = mod.attribute("D1", ids, gtt, lambda k, s: cand[s], lambda k, s, lvl: (k, s) in right, lambda k, s: ptype.get(s),
+                        lambda k, s: s == "s2", {"A1": 1, "D1": 1})
+    assert att == {"candidate recall: GT not among the candidates": 1,
+                   "output expression: names the GT type, not accepted by the benchmark aliases": 1,
+                   "output expression: generic or unresolvable name": 1,
+                   "visual knowledge mismatch: names-only A1 right, the image misled": 1,
+                   "VLM discrimination: another candidate chosen (also wrong in A1)": 1}
