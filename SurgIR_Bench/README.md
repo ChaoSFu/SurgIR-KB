@@ -853,6 +853,57 @@ python scripts/adr_run.py --config configs/adr_qwen35_9b_local.server.yaml --sam
 python scripts/eval_adr.py --run-dir results/ADR/dev_v2/local_Qwen3.5-9B/<run_id>
 ```
 
+## 10h. Multimodal retrieval study, phase 1: multi-granular text (dev_v2 only)
+
+This phase asks whether splitting the R13 type text into semantic groups, and matching each camera view to its own
+groups, ranks types better than one mean text embedding. Everything else stays fixed:
+
+* frozen SigLIP2 (model, revision, preprocessing and text length from `configs/retrieval_stage3.yaml`);
+* KB v1 with exactly the R13 knowledge inventory;
+* the 94-type space;
+* dev_v2 only;
+* no training, no VLM call.
+
+Code: `src/surgir_bench/retrieval/multigranular.py`; fixed rules: `configs/retrieval_mg.yaml`.
+
+* **Groups.** identity (name, verified aliases, family), global morphology (curvature, angle, jaw-to-shank ratio),
+  handle / joint / locking, and working end. Structure texts carry no instrument name.
+* **T0** is R13, reused. Recomputed here, it matches R13 sample for sample, and its RRF with R12b reproduces R14.
+* **T1 / T2** use names only / structure only.
+* **T3** encodes each group on its own and fuses the z-scored group channels with equal weights. A missing group takes
+  the T0 channel.
+* **T4** matches the top view to identity + global + handle and the side view to the working end.
+
+| Method | R@1 | R@5 | R@20 | MRR |
+|---|---:|---:|---:|---:|
+| T0 = R13 | 27.4% | 66.9% | 82.3% | 0.445 |
+| T1 names only | 19.4% | 63.7% | 82.3% | 0.368 |
+| T2 structure only (no names) | 6.5% | 11.3% | 45.2% | 0.128 |
+| T3 multi-granular | 9.7% | 22.6% | 64.5% | 0.184 |
+| T4 view-aware | 9.7% | 16.1% | 61.3% | 0.164 |
+| R14 = R12b + T0 (RRF k=60) | 34.7% | 69.4% | 96.0% | 0.509 |
+| R12b + T3 (best multi-granular by the pre-set rule) | 29.0% | 61.3% | 91.1% | 0.424 |
+| R12b + R13 top-view text only | 36.3% | 71.0% | 100.0% | 0.517 |
+| R12b + T1 | 37.1% | 71.0% | 97.6% | 0.526 |
+
+* R13's gain comes mainly from instrument names. The KB v1 structure texts barely separate types: the 30 handle-group
+  types share 3 distinct texts.
+* Multi-granular and view-aware text are clearly worse than T0, both alone and fused with R12b.
+* With the T0 fallback, the 30 types without structure knowledge take most top-1 places: 81 of 124 under T3. A neutral
+  fallback (post-hoc diagnostic) flips the bias.
+* Using only the top-view text channel in the fusion keeps R@1 and R@5 and lifts R@20 to 100% (+5 / -0, p=0.06). This
+  is a dev observation, not a result.
+
+* Write-up with the step-1 text audit and the answers to the five questions: `docs/retrieval_mg_phase1_dev_v2.md`.
+* Per-type texts and per-sample results stay local: `reports/type_text_audit.*`, `reports/retrieval_mg_dev_v2.*`,
+  `retrieval/mg_dev_v2/`.
+
+```bash
+python scripts/type_text_audit.py
+python scripts/retrieval_mg.py --sample-list benchmark/splits/dev_v2_seed42.json
+python scripts/eval_retrieval_mg.py --out reports/retrieval_mg_dev_v2.md
+```
+
 ## 11. Status and known issues
 
 | item | status |
@@ -866,6 +917,7 @@ python scripts/eval_adr.py --run-dir results/ADR/dev_v2/local_Qwen3.5-9B/<run_id
 | E4 AD-VRAG (evidence package, recall, trigger, observe, part retrieval, answer, controls, diagnostics) | implemented and tested (mock end to end on the real KBs, real DINOv2 self-check on the Mac); **VLM runs pending on the server** |
 | retrieval diagnostics, stages 1-3 (§10d-10f) | implemented, tested and run on dev_v2 only; **not run on test_v2** |
 | ADR, Phase 4 (§10g) | run on dev_v2: adr_v1 and adr_v2 pilots, full dev_v2 with adr_v2. ADR lowers R@1 (A2 34.7% -> 25.0%, p=0.02) through wrong fine-detail observations; see `docs/adr_phase4_dev_v2.md` §13-14; **not run on test_v2** |
+| multi-granular text retrieval, phase 1 (§10h) | implemented, tested and run on dev_v2 only: multi-granular and view-aware text do worse than R13; see `docs/retrieval_mg_phase1_dev_v2.md`; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
