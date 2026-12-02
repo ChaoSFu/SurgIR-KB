@@ -904,6 +904,41 @@ python scripts/retrieval_mg.py --sample-list benchmark/splits/dev_v2_seed42.json
 python scripts/eval_retrieval_mg.py --out reports/retrieval_mg_dev_v2.md
 ```
 
+## 10i. Multimodal retrieval study, phase 2: knowledge effectiveness and recognition (dev_v2 only)
+
+Phase 2 asks two questions: does professional morphology add information beyond instrument names, and does a strong
+candidate generator improve final recognition? It keeps frozen SigLIP2, the 94-type space, KB v1 unchanged and dev_v2
+only.
+
+* **Candidate generators.** `scripts/freeze_candidates_p2.py` freezes three generators from the stored rankings, each
+  re-derived and checked: B0 R14, B1 R14-TopText (exploratory) and B2 R14-Name (exploratory).
+* **Knowledge controls.** `retrieval/knowledge_controls.py` and `scripts/retrieval_p2_text.py` build K0 names, N (name
+  repetition matched to R13), S (split encoding), K1 = R13, K3 (same-family shuffled values, diagnostic only) and
+  K2 = K1 + checked KB v3 visual claims.
+* **E4-New** (method `candidate_rec`, `configs/e4new_*.yaml`) shows Qwen3.5-9B the R14 top 5. The conditions add
+  knowledge one layer at a time: A names, B + KB v1 text, C + one catalogue image per candidate. The task stays the
+  open-ended E1 task, so this is candidate-assisted open recognition, not closed-set.
+
+| Recognition (124 records) | L1 | L2 | HEM | L2 when GT in top 5 |
+|---|---:|---:|---:|---:|
+| E1 zero-shot (no candidates) | 35.5% | 2.4% | 1.6% | 3.5% |
+| A names (R14 top 5) | 81.5% | 40.3% | 8.9% | 58.1% |
+| B + KB v1 text | 77.4% | 23.4% | 2.4% | 33.7% |
+| C + text + image | 83.1% | 37.1% | 6.5% | 51.2% |
+| C with R14-TopText top 5 | 81.5% | 37.9% | 6.5% | 52.3% |
+
+* **Names carry most of the gain.** R12b + names alone (MRR 0.526) matches R14 (0.509). The rest of R13's text gain
+  comes from the "name + attribute" sentence form: true morphology values are no better than same-family shuffled ones.
+  KB v3 additions slightly lower retrieval.
+* **KB v1 text hurts recognition.** It lowers L2 by 16.9 points (+6 / -27, p=0.0003). Adding images recovers to A's
+  level but not beyond. R14-TopText leaves L2 unchanged (+7 / -6).
+* **Remaining C errors.** Of C's 78 wrong L2 answers: 46% candidate recall, 37% VLM disambiguation, 17% misled by
+  knowledge or image.
+* Only `.venv` server runs are evaluated; three runs made by mistake in another environment are listed and excluded.
+
+* Write-up with the six answers: `docs/retrieval_p2_dev_v2.md`.
+* KB v1 quality review list for the KB v3 audit: `docs/kb_quality_review_p2.csv`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -918,6 +953,7 @@ python scripts/eval_retrieval_mg.py --out reports/retrieval_mg_dev_v2.md
 | retrieval diagnostics, stages 1-3 (§10d-10f) | implemented, tested and run on dev_v2 only; **not run on test_v2** |
 | ADR, Phase 4 (§10g) | run on dev_v2: adr_v1 and adr_v2 pilots, full dev_v2 with adr_v2. ADR lowers R@1 (A2 34.7% -> 25.0%, p=0.02) through wrong fine-detail observations; see `docs/adr_phase4_dev_v2.md` §13-14; **not run on test_v2** |
 | multi-granular text retrieval, phase 1 (§10h) | implemented, tested and run on dev_v2 only: multi-granular and view-aware text do worse than R13; see `docs/retrieval_mg_phase1_dev_v2.md`; **not run on test_v2** |
+| knowledge effectiveness and E4-New recognition, phase 2 (§10i) | implemented, tested and run on dev_v2 only (Qwen3.5-9B on the server): names carry the gain, KB v1 text lowers L2; see `docs/retrieval_p2_dev_v2.md`; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
