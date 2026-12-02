@@ -19,7 +19,8 @@ Fusion rules:
   * text-valued attributes never count as a difference between two types (kept as statements, flagged for review).
   * nothing becomes human_verified unless a reviewer's decision in data/kb_v2/reviews/review_log.jsonl says so.
   * configs/kb_v3/release_guards.yaml is applied to the bundle first: type mapping guards on the entity's own label
-    (the taxonomy rules also read the heading path) and source errata held at pending_review (apply_guards).
+    (the taxonomy rules also read the heading path), source errata held at pending_review, and scope rules for a source
+    whose statements are about listed products (apply_guards).
 """
 from __future__ import annotations
 
@@ -49,13 +50,22 @@ def text_attributes() -> set[str]:
     return out
 
 
+# Values the KB v3 schema (configs/kb_v3/llm_schema_v2.yaml) added to an enum that name what an existing value names in
+# KB v1 / KB v2, so they never count as a difference or a conflict: KB v1 codes the working end of hooks (Graefe muscle
+# hook, iris hook) and rakes as 'prong', the LLM says 'hook' / 'tine'; a 'cutting_edge' is the edge of a blade or of
+# cutting jaws (rongeur); a rongeur 'beak' is its jaws; serrations on 'half_of_jaw' are 'partial' ones (one claim at two
+# granularities). Groups: any two values of one group are compatible.
+COMPATIBLE_V3 = {"working_end_type": [{"hook", "prong", "tine"}, {"cutting_edge", "blade"}, {"cutting_edge", "jaws"}, {"beak", "jaws"}],
+                 "serration_coverage": [{"half_of_jaw", "partial"}]}
+
+
 def lexicon_v3() -> dict:
     lx = extract.load_lexicon()
     attrs = dict(lx.get("attributes") or {})
     for path in (llm_extract.SCHEMA_PATH, SCHEMA_V2):
         for a, m in load_yaml(path)["attributes"].items():
             attrs.setdefault(a, {"granularity": m["granularity"], "part": m["part"]})
-    return dict(lx, attributes=attrs)
+    return dict(lx, attributes=attrs, compatible=COMPATIBLE_V3)
 
 
 # ------------------------------------------------------------------------------------------------ structured parses
@@ -87,7 +97,7 @@ def catalog_bundle(reg: dict, ti) -> dict:
         by[(f["instrument_type_ids"][0], f["attribute"])][str(f["value"])].add(f["product_id"])
     for f in facts:
         vals = by[(f["instrument_type_ids"][0], f["attribute"])]
-        if len(vals) >= 2 and sum(len(v) for v in vals.values()) >= 2 and not all(build.compatible(f["attribute"], a, b) for a in vals for b in vals):
+        if len(vals) >= 2 and sum(len(v) for v in vals.values()) >= 2 and not all(build.compatible(f["attribute"], a, b, COMPATIBLE_V3) for a in vals for b in vals):
             f["attribute_scope"] = "variant_specific"
             f["scope_basis"] = f"catalog lists {len(vals)} values over {sum(len(v) for v in vals.values())} products of this type"
     return {"products": products, "facts": facts}
@@ -224,7 +234,8 @@ def apply_guards(b: dict, path: Path = GUARDS) -> dict:
     """configs/kb_v3/release_guards.yaml on the bundle of this release (copies read from the stored outputs, which stay
     as produced). A type mapping guard checks the entity's own label (only where a label is present) and removes the
     type id, keeping the original in `mapping_guard`; a record left without a type becomes unmapped. A source erratum
-    holds the facts of the named segments at pending_review (`source_erratum`)."""
+    holds the facts of the named segments at pending_review (`source_erratum`). A scope rule lowers the attribute scope
+    of a source's facts (`scope_guard` keeps the original)."""
     if not path.exists():
         return {}
     g = load_yaml(path)
@@ -265,6 +276,12 @@ def apply_guards(b: dict, path: Path = GUARDS) -> dict:
                     x["evidence_status"] = "pending_review"
                     x["source_erratum"] = " ".join(e["reason"].split())
                     n[f"erratum_{kind}"] += 1
+    for s in g.get("scope") or []:
+        for f in b.get("facts", []):
+            if f.get("source_id") == s["source_id"] and f.get("attribute_scope") in s["from"]:
+                f["scope_guard"] = {"from": f["attribute_scope"], "reason": " ".join(s["reason"].split())}
+                f["attribute_scope"] = s["to"]
+                n["scope_facts"] += 1
     return {"config": str(path.relative_to(PROJECT_ROOT)), "version": g.get("version"), "sha256": sha256_text(path.read_text(encoding="utf-8")),
             "applied": dict(sorted(n.items()))}
 

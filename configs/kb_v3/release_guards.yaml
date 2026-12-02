@@ -9,8 +9,11 @@
 #
 # A source erratum holds facts from named segments at pending_review (recorded in `source_erratum`): nothing is
 # deleted, a reviewer can still accept them.
-version: kb_v3_release_guards_v1
-decided: "2026-12-02, KB v3 quality review of the qwen4-max run"
+#
+# A scope rule lowers the attribute scope of a source's facts (recorded in `scope_guard`); type-level metrics count
+# only type_invariant / type_typical / variant_specific values, so a product value no longer counts as a type value.
+version: kb_v3_release_guards_v2
+decided: "2026-12-02, KB v3 quality review of the qwen4-max run (v2: after the retry of the 25 cut-off chunks)"
 
 type_mapping:
   - type: periosteal_elevator
@@ -27,8 +30,19 @@ type_mapping:
       'require: scissors' was met by the S15 tray heading; "Spatula, cyclodialysis, double-ended Castroviejo" is a
       spatula, not scissors.
   - type: surgical_probe
-    exclude_label: 'scissor'
-    reason: '"Scissor, eye angular probe points" (S15): probe points name the tip style of scissors.'
+    exclude_label: 'scissor|probe points?\b|bowman|lach?rymal'
+    reason: >-
+      "Scissor, eye angular probe points" and "Utility (Eye Angled Blades Probe Points)" (S15, under a Scissors heading):
+      probe points name the tip style of scissors. Bowman probes are lacrimal probes, which the taxonomy rule excludes
+      ('lacrimal'); S15 spells it "Lachrymal".
+  - type: bone_holding_forceps
+    exclude_label: 'tissue'
+    reason: >-
+      The taxonomy matches 'lane ... forceps'; "Lane's tissue forceps" (T02: "have teeth and are useful for holding a
+      large piece of tissue you are going to excise") are toothed tissue forceps, not Lane's bone holding forceps.
+  - type: osteotome
+    exclude_label: 'periost'
+    reason: '"Dean Periosteotome" (S15) is a periosteal elevator; "osteotome" only matches inside the word.'
 
 source_errata:
   - source_id: S08
@@ -38,3 +52,14 @@ source_errata:
       heading (raw snapshot data/kb_v2/raw/edu_S08/html/b1/b1f39cd5a0d14e1108d5ccbf__f5cb16fc460010cc.html);
       "wider grasping surface covered by multiple blunted teeth" and "provide secure hold without perforating drape"
       contradict the Backhaus clamp's penetrating points.
+
+scope:
+  - source_id: S15
+    from: [type_invariant, type_typical]
+    to: product_specific
+    reason: >-
+      S15 (EyeRounds instrument trays) lists tray instruments, each one product with a catalog number (e.g. "Scissor,
+      Stevens tenotomy curved ... Catalog: Storz E3562"); most segments are only the item name. A value read from one
+      listed product ("19 Gage Curved Lacrymal Cannula" -> curved) is not a type-level fact, the same rule as for a
+      manufacturer catalog (src/surgir_kb/kb_v2/llm_extract.py). Several listed variants of one instrument keep
+      variant_specific.

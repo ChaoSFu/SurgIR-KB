@@ -11,7 +11,8 @@ Evidence tiers (a value counts in a tier and in every looser one):
   pending          everything else (incl. uncorroborated veterinary / commercial statements)
 Views: `v1` (KB v1 values only), `supported` (kb_v1 + human_confirmed + llm_verified + source_supported), `all`.
 Differences between two types: categorical attributes (enum / count / number), plus text attributes only when both
-values are KB v1's normalised catalog codes; free-text values (LLM or rules) never decide a difference.
+values are KB v1's normalised catalog codes; free-text values (LLM or rules) never decide a difference. Values that
+name the same thing in the KB v1 and KB v3 vocabularies (fusion.COMPATIBLE_V3, e.g. 'hook' / 'prong') never differ.
 7 (derived contrast) = same-family pairs with at least one such difference, computed the same way for every version.
 """
 from __future__ import annotations
@@ -24,6 +25,7 @@ from pathlib import Path
 from ..common.core import read_jsonl
 from ..kb_v2.build import differ
 from ..kb_v2.versions import RELATIVE
+from .fusion import COMPATIBLE_V3
 
 GRANS = ("macro", "meso", "fine", "micro")
 SUPPORTED = ("kb_v1", "human_confirmed", "llm_verified", "source_supported")
@@ -79,7 +81,7 @@ def metrics(rel: Path, gallery: list[str], family_of: dict, mode: str, text_attr
         for attr in set(v.get(a, {})) & set(v.get(b, {})):
             ga, _, da = v[a][attr]
             db = v[b][attr][2]
-            if da and db and differ(attr, da, db):
+            if da and db and differ(attr, da, db, COMPATIBLE_V3):
                 grans.add(ga)
                 relative |= attr in RELATIVE_V3
         sep_any += bool(grans)

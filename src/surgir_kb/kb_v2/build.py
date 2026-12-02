@@ -61,12 +61,13 @@ def _norm_val(v) -> str:
     return str(v).strip().lower().replace(" ", "_").replace("/", "_")
 
 
-def compatible(attr: str, a: str, b: str) -> bool:
-    return a == b or any({a, b} <= g for g in COMPATIBLE.get(attr, []))
+def compatible(attr: str, a: str, b: str, extra: dict | None = None) -> bool:
+    """`extra`: more compatible value groups (KB v3 passes the ones for its extended enums; KB v2 passes none)."""
+    return a == b or any({a, b} <= g for g in COMPATIBLE.get(attr, []) + (extra or {}).get(attr, []))
 
 
-def differ(attr: str, va: set, vb: set) -> bool:
-    return bool(va) and bool(vb) and not any(compatible(attr, x, y) for x in va for y in vb)
+def differ(attr: str, va: set, vb: set, extra: dict | None = None) -> bool:
+    return bool(va) and bool(vb) and not any(compatible(attr, x, y, extra) for x in va for y in vb)
 
 
 # ------------------------------------------------------------------------------------------------ KB v1 in the text-KB space
@@ -105,6 +106,7 @@ def v1_records(kb_root=PROJECT_ROOT) -> dict[tuple[str, str], dict]:
 # ------------------------------------------------------------------------------------------------ merge
 def build(derived: dict, kb_root=PROJECT_ROOT, lexicon: dict | None = None) -> dict:
     lex_attrs = (lexicon or {}).get("attributes") or {}
+    extra = (lexicon or {}).get("compatible")             # KB v3 lexicon: compatible groups for its extended enums
     gran = dict(DEFAULT_GRANULARITY, **{a: m["granularity"] for a, m in lex_attrs.items()})
     tax = load_yaml(kb_root / "configs" / "taxonomy.yaml")
     family_of = {t["id"]: t.get("family") for t in tax["types"]}
@@ -147,7 +149,7 @@ def build(derived: dict, kb_root=PROJECT_ROOT, lexicon: dict | None = None) -> d
         has_variant = any(y["scope"] == "variant_specific" for y in x["values"])
         absent = {y["value"] for y in x["values"] if y["polarity"] == "absent" and y["scope"] != "variant_specific"}
         present = {y["value"] for y in x["values"] if y["polarity"] == "present"}
-        clash = [(a, b) for a, b in combinations(typical, 2) if not compatible(x["attribute"], a["value"], b["value"])
+        clash = [(a, b) for a, b in combinations(typical, 2) if not compatible(x["attribute"], a["value"], b["value"], extra)
                  and set(a["source_ids"]) != set(b["source_ids"])]
         neg = {(p, n) for p in present for n in absent if p.replace("non_", "") == n.replace("non_", "") or n == f"non_{p}"}
         if x["attribute"] in MULTI_VALUED:
@@ -198,7 +200,7 @@ def build(derived: dict, kb_root=PROJECT_ROOT, lexicon: dict | None = None) -> d
         dist, shared = [], []
         for a in sorted(set(by_type[ta]) & set(by_type[tb])):
             va, vb = set(by_type[ta][a]["usable_values"]), set(by_type[tb][a]["usable_values"])
-            if differ(a, va, vb):
+            if differ(a, va, vb, extra):
                 src = sorted(set(by_type[ta][a]["sources"]) | set(by_type[tb][a]["sources"]))
                 dist.append({"attribute": a, "type_a_values": sorted(va), "type_b_values": sorted(vb), "visual_granularity": by_type[ta][a]["visual_granularity"],
                              "contrast_origin": "derived", "sources": src, "uses_education": any(s != "KBv1" for s in src),

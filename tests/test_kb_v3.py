@@ -415,7 +415,13 @@ def test_release_guards_fix_mappings_and_hold_errata():
                    fact("Spatula, cyclodialysis, double-ended Castroviejo", "castroviejo_scissors", "S15"),
                    fact("Castroviejo corneal scissors", "castroviejo_scissors", "S15"),
                    fact("Scissor, eye angular probe points", "surgical_probe", "S15"),
-                   fact("Backhaus Towel Clamps", "backhaus_towel_clamp", "S08", "seg:S08:b1f39c:0018:aa406616")],
+                   fact("Backhaus Towel Clamps", "backhaus_towel_clamp", "S08", "seg:S08:b1f39c:0018:aa406616"),
+                   fact('Utility (Eye Angled Blades Probe Points) 4-1/2"', "surgical_probe", "S15"), fact("Bowman Probes", "surgical_probe", "S15"),
+                   fact("Lane's tissue forceps", "bone_holding_forceps", "T02"), fact("Lane bone holding forceps", "bone_holding_forceps", "S09"),
+                   dict(fact("Dean Periosteotome", "osteotome", "S15"), instrument_type_ids=["osteotome", "periosteal_elevator"], mapping_status="ambiguous"),
+                   dict(fact("19 Gage Curved Lacrymal Cannula", "ophthalmic_cannula", "S15"), attribute_scope="type_typical"),
+                   dict(fact("Moria Tying Curved", "ophthalmic_tying_forceps_other", "S15"), attribute_scope="variant_specific"),
+                   dict(fact("Curved cannula", "ophthalmic_cannula", "S11"), attribute_scope="type_typical")],
          "contrasts": [{"source_id": "T06", "subject_label": "Cryer elevator", "subject_type_ids": ["periosteal_elevator"],
                         "compared_labels": ["Cross Bar elevator"], "compared_type_ids": ["periosteal_elevator"]},
                        {"source_id": "S03", "subject_label": None, "subject_type_ids": ["castroviejo_scissors"], "compared_type_ids": []}],
@@ -429,3 +435,19 @@ def test_release_guards_fix_mappings_and_hold_errata():
     c = b["contrasts"]
     assert c[0]["subject_type_ids"] == [] and c[0]["compared_type_ids"] == [] and c[1]["subject_type_ids"] == ["castroviejo_scissors"]   # no label: unjudged
     assert b["entities"][0]["status"] == "unmapped" and res["applied"]["erratum_facts"] == 1
+    assert f[7]["instrument_type_ids"] == [] and f[8]["instrument_type_ids"] == []
+    assert f[9]["instrument_type_ids"] == [] and f[10]["instrument_type_ids"] == ["bone_holding_forceps"]
+    assert f[11]["instrument_type_ids"] == ["periosteal_elevator"] and f[11]["mapping_status"] == "ambiguous"   # still for review
+    assert f[12]["attribute_scope"] == "product_specific" and f[12]["scope_guard"]["from"] == "type_typical"
+    assert f[13]["attribute_scope"] == "variant_specific" and f[14]["attribute_scope"] == "type_typical"   # listed variants / other sources
+    assert res["applied"]["scope_facts"] == 1
+
+
+def test_v3_value_compatibility_never_decides_or_conflicts():
+    from surgir_kb.kb_v2 import build
+    ext = fusion.COMPATIBLE_V3
+    assert not build.differ("working_end_type", {"prong"}, {"hook"}, ext) and build.differ("working_end_type", {"prong"}, {"hook"})
+    assert not build.differ("working_end_type", {"cutting_edge"}, {"blade"}, ext) and not build.differ("working_end_type", {"cutting_edge"}, {"jaws"}, ext)
+    assert build.differ("working_end_type", {"blade"}, {"prong"}, ext) and build.differ("working_end_type", {"ring"}, {"jaws"}, ext)
+    assert not build.differ("serration_coverage", {"partial"}, {"half_of_jaw"}, ext) and build.differ("serration_coverage", {"partial"}, {"full_jaw"}, ext)
+    assert fusion.lexicon_v3()["compatible"] is ext

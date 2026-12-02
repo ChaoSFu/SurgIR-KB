@@ -16,15 +16,20 @@
   - 9 份本地 PDF 全部完成登记、章节筛选和分块；
   - S08/S09 补齐了官方课程章节，EyeRounds（S15）完成许可审计，并解析了 13 个器械托盘专题；
   - T10（*101 of Surgical Instruments*）没有合法获取的本地文件，记为 `awaiting_local_file`，不影响其他来源。
-- **LLM 抽取已在服务器上运行（qwen4-max，DashScope，2026-12-01），以下为初步结果。**
-  - 183 个分块中 158 个抽取成功。另外 25 个的推理 token 占满了 `max_output_tokens`（8192），输出不完整，需要用更大的上限重跑（第 4 节、第 8 节）。凡是依赖 LLM 的数字，都按这 158 个分块计算，标为"初步"。
-  - 来源支持口径：
-    - 有宏观结构知识的类型：36 → 41；
-    - 有直接对比的类型：3 → 14，其中库内类型对：0 → 6；
-    - 可区分的同家族对：36 → 39，新增的 3 对只能靠细节或微观区分；
-    - 可由宏观或中等粒度区分的对：仍为 18。
-  - 含待审核口径：可区分对从 40 降为 38，原因见第 6 节。
-  - 质量核查发现 3 类类型映射错误和 1 处来源本身的错误，已在生成发布版本时修正（`configs/kb_v3/release_guards.yaml`）。
+- **LLM 抽取已完成（qwen4-max，DashScope，2026-12-01 至 12-02），发布版本为 `kb_v3_qwen4max`。**
+  - 183 个分块全部抽取成功。首轮成功 158 个；另外 25 个因推理 token 占满 `max_output_tokens`（8192）而输出不完整，已用 32,768 的上限重跑成功（第 4 节）。
+  - 来源支持口径（KB v3 pre-LLM → qwen4-max）：
+    - 有宏观结构知识的类型：36 → 46；
+    - 有直接对比的类型：3 → 23，其中库内类型对：0 → 11；
+    - 可区分的同家族对：36 → 42；
+    - 可由宏观或中等粒度区分的对：18 → 22。
+  - 含待审核口径：可区分对 40 → 47，其中宏观或中等粒度 18 → 30。
+  - 新增知识都还没有人工确认：LLM 核验通过 332 条 claim，待审核 419 条。
+  - 质量核查发现并在生成发布版本时修正了以下问题（`configs/kb_v3/release_guards.yaml`、`fusion.COMPATIBLE_V3`）：
+    - 涉及 5 个库内类型的类型映射错误；
+    - 1 处来源本身的错误；
+    - S15 托盘清单的产品规格被记成了类型典型值；
+    - KB v3 新增的取值名称（如 hook）与 KB v1（prong）不一致。
 - **已经完成、不依赖 LLM 的部分：**
   - 统一来源登记和许可审计；
   - PDF 章节筛选，结果和理由逐条记录；
@@ -35,7 +40,7 @@
   - KB v3 融合代码（claim 去重、佐证、变体、冲突、manifest）、15 项指标、统一审核页、测试。
 - **LLM 前的覆盖情况：** 在 LLM 之前，KB v3 没有增加类型级判别知识。
   - pre-LLM 版本：可区分的同家族类型对与 KB v2 规则版相同，来源支持 36/313，含待审核 40/313；其中可由宏观或中等粒度区分的有 18 对。
-  - 用 KB v2 规则词表处理新来源（只作基线，不作为 KB v3）：含待审核的可区分对变为 42/313，宏观或中等粒度为 20 对，有视觉属性的类型从 66 增加到 69（含待审核 72）。
+  - 用 KB v2 规则词表处理新来源（只作基线，不作为 KB v3）：含待审核的可区分对变为 42/313，宏观或中等粒度为 20 对；来源支持口径没有变化。
 
   这说明新资料的形态知识规则几乎抽不出来，需要 LLM。
 - **未改动的内容：**
@@ -228,24 +233,30 @@
   - pre-LLM 版本完全不变。
   - 规则基线多出 2 条事实（1 条 pending claim）：T03 "Smooth forceps are used to hold viscera …"（standard_dressing_forceps，holding），以及 T01 的 "Blade no. 11 can also be used to incise …"。94 类和 313 对的指标没有变化。
 
-**qwen4-max 全量运行（2026-12-01，DashScope 第三方端点，版本 `v3_<group>_qwen4max`）：**
+**qwen4-max 全量运行（DashScope 第三方端点）：**
+- **首轮：** 版本 `v3_<group>_qwen4max`，2026-12-01，`max_output_tokens` 8,192。
+- **重跑：** 版本 `v3_<group>_qwen4max_r1`，2026-12-02，上限 32,768，只含首轮没有成功的 25 个分块。
 
-| 来源组 | 分块 | 成功 | 输出不完整 | 事实 | 拒绝 | 核验 supported / unclear / not_supported |
-|---|---|---|---|---|---|---|
-| existing_web | 27 | 23 | 4 | 317 | 14 | 251 / 66 / 11 |
-| additional_web | 38 | 34 | 4 | 425 | 12 | 326 / 99 / 10 |
-| textbook | 72 | 65 | 7 | 462 | 26 | 385 / 77 / 22 |
-| manufacturer_catalog | 33 | 32 | 1 | 158 | 10 | 146 / 12 / 9 |
-| ophthalmic_education | 13 | 4 | 9 | 74 | 6 | 70 / 4 / 6 |
-| 合计 | 183 | 158 | 25 | 1,436 | 68 | 1,178 / 258 / 58 |
+下表为两轮合计，括号内为重跑部分。
 
-- **调用量：** 共 1,610 次，其中抽取 183 次，其余为逐条核验。输入约 79.3 万 token，输出约 87.5 万 token，其中推理 token 58.8 万（占输出的 67%）。
-- **输出不完整的原因：** qwen4-max 是推理模型，推理 token 也计入 `max_output_tokens`。
+| 来源组 | 分块 | 成功 | 事实 | 拒绝 | 核验 supported / unclear / not_supported |
+|---|---|---|---|---|---|
+| existing_web | 27 | 27（4） | 527（210） | 20（6） | 396 / 131 / 17 |
+| additional_web | 38 | 38（4） | 604（179） | 19（7） | 476 / 128 / 17 |
+| textbook | 72 | 72（7） | 861（399） | 38（12） | 731 / 130 / 34 |
+| manufacturer_catalog | 33 | 33（1） | 181（23） | 11（1） | 168 / 13 / 10 |
+| ophthalmic_education | 13 | 13（9） | 518（444） | 24（18） | 500 / 18 / 24 |
+| 合计 | 183 | 183（25） | 2,691（1,255） | 112（44） | 2,271 / 420 / 102 |
+
+- **调用量：**
+  - 首轮 1,610 次（抽取 183 次，其余为逐条核验）：输入约 79.3 万 token，输出约 87.5 万 token，其中推理 58.8 万；
+  - 重跑 1,324 次：输入约 37.0 万 token，输出约 57.3 万 token，其中推理 35.5 万。
+- **首轮输出不完整的原因：** qwen4-max 是推理模型，推理 token 也计入 `max_output_tokens`。
   - 25 个失败分块的输出都正好是 8,192 token：20 个答案在 JSON 中途被截断，5 个推理就用完了上限，答案为空。
-  - 另有 11 个成功分块用了 7,000 token 以上。
   - 眼科组 13 块中 9 块失败。这一组是 EyeRounds 的托盘清单，每个托盘有几十件器械。
-  - **处理：** 新增 `--retry-failed-from <版本>`，只重跑该版本中没有抽取成功的分块，写入新版本（如 `v3_<group>_qwen4max_r1`），上限调到 32,768。已完成的版本不变，发布时两个版本一起列入（第 8 节）。
-- **质量核查：** 人工阅读了两部分：每组随机 9 条已映射到库内类型的视觉事实（共 45 条），以及全部 129 个"实体 → 类型"映射。
+  - **处理：** 新增 `--retry-failed-from <版本>`，只重跑该版本中没有抽取成功的分块，写入新版本 `_r1`。已完成的版本不变，发布时两个版本一起列入（第 8 节）。
+  - **重跑结果：** 25 个分块全部成功。单次抽取输出 7,590–26,496 token，其中 6 个超过 16,384，所以上限需要 32,768。
+- **质量核查（首轮）：** 人工阅读了两部分：每组随机 9 条已映射到库内类型的视觉事实（共 45 条），以及全部 129 个"实体 → 类型"映射。
   - **事实与原句是否一致：**
     - 39/45 完全一致；
     - 1 条把 "longitudinal grooves" 记为 serrated（核验结果为 unclear，已是待审核）；
@@ -257,29 +268,57 @@
     - S15 的 "Scissor, eye angular probe points" 被映射为 `surgical_probe`。
     - 以下映射符合分类表本身的定义（规则里写明了 wire twist、rongeur、mcpherson），保持不变："wire twisters" → `wire_cutting_pliers`、"Kerrison rongeurs" → `bone_rongeur`、"Pierse tying forceps with McPherson handle" → `mcpherson_tying_forceps`。
   - **来源本身的错误：** S08（WCVM 毛巾钳页面）在 Backhaus 标题下逐字重复了 Edna / Lorna 毛巾钳的四条要点，例如 "multiple blunted teeth"、"without perforating drape"，与 Backhaus 的穿透性尖端相反。原始 HTML 本身就是这样，不是解析错误。
-  - **修正方式：** 新增 `configs/kb_v3/release_guards.yaml`，在生成发布版本时应用。已存储的抽取结果和 `configs/taxonomy.yaml`（benchmark 使用）都不改动。
-    - **类型映射守卫：** 按实体自己的名称判断。
+- **质量核查（重跑部分）：** 随机抽取 40 条视觉事实（教材 10 条、S15 12 条、两个网页组各 9 条），并阅读了重跑中新出现的全部"实体 → 类型"映射（涉及约 75 个类型）。
+  - **事实与原句是否一致：** 40 条都一致。
+  - **适用范围：** S15 的 12 条中有 9 条把单件托盘器械名称中的规格记成了类型典型值，例如 "19 Gage Curved Lacrymal Cannula" → 弯。
+    - S15 是 EyeRounds 的托盘清单：每个条目是一件带目录号的产品，396 个分段中只有 41 个在器械名之外还有说明。
+    - T02 的设备清单行后面大多跟着描述性句子，属于教材的类型描述，问题不大。个别只有规格的产品行（如 Volkmann 耙 "sharp, 4 prong, 220mm"）留给审核。
+  - **类型映射：** 新发现 3 处错误：
+    - T02 的 "Lane's tissue forceps"（有齿组织钳）被映射为 `bone_holding_forceps`，因为分类表按 "lane … forceps" 匹配；
+    - S15 的 "Utility (Eye Angled Blades Probe Points)" 和 "Bowman Probes" 被映射为 `surgical_probe`。前者是 Scissors 标题下的探针头剪，名称里没有 scissors；后者是泪道探针，分类表排除了 lacrimal，但 S15 拼作 "Lachrymal"；
+    - S15 的 "Dean Periosteotome" 同时匹配到 `osteotome`。它的状态为 ambiguous，本来就不进入类型记录。
+    - 核对后正确的映射：S03 的 "Kelly"（Kelly 拉钩）、"St Mark's hospital"（St Mark's 拉钩），T02 的 "malleable copper"（可塑铜拉钩）。
+  - **取值名称不一致：** KB v3 schema（`configs/kb_v3/llm_schema_v2.yaml`）给 working_end_type 新增了 hook、tine、cutting_edge、beak 等取值，而 KB v1 把 Graefe 肌肉钩、虹膜钩的工作端记为 prong。
+    - 按原有比较规则，这些取值会被当成差异或冲突。Graefe 肌肉钩与皮肤钩、虹膜钩与皮肤钩（prong 与 hook）、骨咬钳与骨凿（cutting_edge 与 blade）因此被误判为可区分，骨咬钳还多出 1 处冲突。
+    - 首轮结果中新增的"骨咬钳与骨凿"也属于这种情况。
+    - serration_coverage 的 partial 与 half_of_jaw 也一样，只是粗细不同，此前在 Kelly 上被判为冲突。
+- **修正方式：** 都在生成发布版本时处理。已存储的抽取结果和 `configs/taxonomy.yaml`（benchmark 使用）不改动。
+  - **发布守卫 `configs/kb_v3/release_guards.yaml`（v2）：**
+    - **类型映射守卫：** 按实体自己的名称判断，原映射记在 `mapping_guard`；去掉后没有类型的实体进入未解决列表。
       - T06 的挺子名称不含 periost / raspator 时，去掉 `periosteal_elevator`；
       - `castroviejo_scissors` 要求名称含 scissor；
-      - 名称含 scissor 时，去掉 `surgical_probe`。
-      - 原映射记在 `mapping_guard`；去掉后没有类型的实体进入未解决列表。
+      - 名称含 scissor、probe point、Bowman 或 lachrymal 时，去掉 `surgical_probe`；
+      - 名称含 tissue 时，去掉 `bone_holding_forceps`；
+      - 名称含 periost 时，去掉 `osteotome`。
     - **来源勘误：** 上述 4 个 S08 分块的事实保持待审核，原因记在 `source_erratum`，不删除。
-    - **作用范围：**
-      - qwen4max 发布版本：44 条事实、8 条对比、15 个实体、2 个产品，勘误 5 条事实；
-      - 规则基线：6 条事实、14 个实体；
-      - pre-LLM 版本：6 个 EyeRounds 实体，claim 数不变。
-  - **冲突：** 17 处（pre-LLM 为 2 处）。
-    - 约一半是真正的来源分歧：
-      - Mixter 的锯齿方向：KB v1 为纵向，S09 为横向；
-      - Babcock 有齿与无齿；
-      - DeBakey 的纵向与横向纹：S08 同一句里两种都写了；
-      - Kelly/Crile 的 "heavier"：S08 是相对说法，模型记成了绝对值，核验为 unclear，已是待审核。
-    - 其余是自由文本的措辞不同，例如 Mosquito 的 "a small length forceps" 与 "the smallest clamps"。自由文本不参与类型区分，只会增加审核量。冲突判断沿用 KB v2 的 `build.py`，没有改动。
-  - **审核页：** 共 2,280 个任务（pre-LLM 为 1,472 个）。没有 SKU 的 LLM 产品（例如 S01 中只提到商品名的能量器械）此前会导致审核页生成失败，已修正。
-  - **服务器上的 KB v1 哈希：**
-    - 运行记录中的 KB v1 哈希来自服务器副本：128 个文件，`602e32f7…`；Mac 上是 133 个文件，`7ffc2306…`。
-    - KB v1 数据不在 git 中，服务器副本少 5 个文件。
-    - LLM 抽取只读 `configs/` 中的分类表和词表，不读 KB v1，所以不影响抽取结果。
+    - **适用范围规则：** S15 的类型典型（或类型不变）值改为 product_specific，原值记在 `scope_guard`。这与厂商图册的规则相同：单个产品的属性不升为类型属性。同一器械列出多个规格时，保持 variant_specific。
+  - **取值兼容：** `fusion.COMPATIBLE_V3` 规定以下取值互相兼容：
+    - working_end_type：hook、prong、tine 互相兼容；cutting_edge 与 blade、cutting_edge 与 jaws、beak 与 jaws 兼容；
+    - serration_coverage：partial 与 half_of_jaw 兼容。
+    - 兼容的取值既不算类型差异，也不算冲突。这张表通过 `kb_v2.build` 的可选参数传入，KB v2 的默认行为不变。
+  - **作用范围：**
+    - qwen4max 发布版本：
+      - 类型映射：65 条事实、8 条对比、25 个实体、4 个产品；
+      - 勘误：5 条事实；
+      - 适用范围：414 条事实。
+    - 规则基线：
+      - 类型映射：8 条事实、20 个实体；
+      - 适用范围：237 条事实（规则词表处理 S15 时同样记成了类型典型）。
+    - pre-LLM 版本：9 个 EyeRounds 实体，claim 数不变。
+- **冲突：** 30 处（pre-LLM 为 2 处）。
+  - 11 处是取值不同的来源分歧，例如：
+    - Mixter 的锯齿方向：KB v1 为纵向，S09 为横向；
+    - Babcock 有齿与无齿：KB v1 为有齿，S11、T02 为无齿；
+    - Bonney 有齿与无齿：T02 写 "without teeth"；
+    - Kelly/Crile 的 "heavier"：S08 是相对说法，模型记成了绝对值；
+    - 海绵钳有无棘轮：T02 器械包清单写 "without ratchets"。
+  - 18 处是自由文本的措辞不同，例如 Mosquito 的 "a small length forceps" 与 "the smallest clamps"。自由文本不参与类型区分，只会增加审核量。
+  - 1 处是产品级取值：S15 同时列了带锁和不带锁的 Castroviejo 缝合镊。KB v2 的 `build.py` 在判断"有/无"冲突时不区分适用范围，这里没有改动。
+- **审核页：** 共 2,975 个任务（pre-LLM 为 1,472 个），任务类型见第 7 节。没有 SKU 的 LLM 产品（例如 S01 中只提到商品名的能量器械）此前会导致审核页生成失败，已修正。
+- **服务器上的 KB v1 哈希：**
+  - 运行记录中的 KB v1 哈希来自服务器副本：128 个文件，`602e32f7…`；Mac 上是 133 个文件，`7ffc2306…`。
+  - KB v1 数据不在 git 中，服务器副本少 5 个文件。
+  - LLM 抽取只读 `configs/` 中的分类表和词表，不读 KB v1，所以不影响抽取结果。
 
 ## 5. 知识融合（`src/surgir_kb/kb_v3/fusion.py`）
 
