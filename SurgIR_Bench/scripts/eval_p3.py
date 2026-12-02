@@ -341,7 +341,7 @@ def attribute(k, ids, gtt, cands, correct, ptype, named_gt, runs) -> dict:
             c["answer outside the candidates"] += 1
         elif k != "A1" and "A1" in runs and correct("A1", s, "L2"):
             if k == "A20":
-                c["candidate interference: A1 (top 5) right, A20 now names a " + ("rank 6-20 candidate" if cands(k, s).index(t) >= 5 else "another top-5 candidate")] += 1
+                c["candidate interference: A1 (top 5) right, A20 now names " + ("a rank 6-20 candidate" if cands(k, s).index(t) >= 5 else "another top-5 candidate")] += 1
             elif k in ("D0", "D1"):
                 c["visual knowledge mismatch: names-only A1 right, the image misled"] += 1
             else:
