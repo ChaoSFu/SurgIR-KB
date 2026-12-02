@@ -939,6 +939,36 @@ only.
 * Write-up with the six answers: `docs/retrieval_p2_dev_v2.md`.
 * KB v1 quality review list for the KB v3 audit: `docs/kb_quality_review_p2.csv`.
 
+## 10j. Phase 3: visual evidence effectiveness (dev_v2 only)
+
+Phase 3 completes the 2 x 2 text x image ablation of E4-New and tests two things: query-conditioned reference images,
+and more candidate names. Everything else stays frozen: R14 ranking, KB v1 / v2 / v3, the 373 FineG representatives,
+SigLIP2 and Qwen3.5-9B. All four new runs used one A100 and the `.venv` environment.
+
+* **D0** gives names plus one fixed rank-0 catalogue image per candidate, with no feature text.
+* **D1** is D0, but each candidate's image is the type's representative with the best mean of its rotation-aware
+  top-view and side-view SigLIP2 similarity to the query (`retrieval/refsel.py`, `scripts/build_refsel_p3.py`).
+* **A20** gives the R14 top-20 names.
+
+| Method (124 records) | candidates | knowledge | L1 | L2 | HEM |
+|---|---:|---|---:|---:|---:|
+| E1 | 0 | none | 35.5% | 2.4% | 1.6% |
+| A (re-run on one A100) | 5 | names | 81.5% | 40.3% | 8.9% |
+| B | 5 | names + text | 77.4% | 23.4% | 2.4% |
+| C | 5 | names + text + fixed images | 83.1% | 37.1% | 6.5% |
+| D0 | 5 | names + fixed images | 82.3% | 37.1% | 9.7% |
+| D1 | 5 | names + query-conditioned images | 83.1% | 41.1% | 8.1% |
+| A20 | 20 | names | 72.6% | 21.8% | 8.9% |
+
+* **Reproduction.** The one-GPU re-run of A reproduces the original 3-GPU run response for response.
+* **Images do not help on their own.** D0 vs A: -3.2 points. They only undo the damage of the feature text: the
+  interaction (C - B) - (D0 - A) is +16.9 [+6.2, +28.0].
+* **Query-conditioned images: positive direction, not established.** D1 vs D0: +4.0 [-1.6, +10.4], +8 / -3, p=0.23.
+  They mostly swap line drawings for photos, and match the GT curvature no better than the fixed images.
+* **More candidates make recognition much worse.** GT coverage rises from 69.4% to 96.0%, but L2 falls by 18.5 points
+  (+2 / -25). Only 1 of the 33 newly recalled samples is answered correctly.
+* Write-up: `docs/retrieval_p3_dev_v2.md`. Local case page with images: `reports/p3_cases_dev_v2.html` (git-ignored).
+
 ## 11. Status and known issues
 
 | item | status |
@@ -954,6 +984,7 @@ only.
 | ADR, Phase 4 (§10g) | run on dev_v2: adr_v1 and adr_v2 pilots, full dev_v2 with adr_v2. ADR lowers R@1 (A2 34.7% -> 25.0%, p=0.02) through wrong fine-detail observations; see `docs/adr_phase4_dev_v2.md` §13-14; **not run on test_v2** |
 | multi-granular text retrieval, phase 1 (§10h) | implemented, tested and run on dev_v2 only: multi-granular and view-aware text do worse than R13; see `docs/retrieval_mg_phase1_dev_v2.md`; **not run on test_v2** |
 | knowledge effectiveness and E4-New recognition, phase 2 (§10i) | implemented, tested and run on dev_v2 only (Qwen3.5-9B on the server): names carry the gain, KB v1 text lowers L2; see `docs/retrieval_p2_dev_v2.md`; **not run on test_v2** |
+| visual evidence effectiveness, phase 3 (§10j) | implemented, tested and run on dev_v2 only (one A100): images alone do not help, top-20 names hurt; see `docs/retrieval_p3_dev_v2.md`; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
