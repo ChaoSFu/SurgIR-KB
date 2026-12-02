@@ -1,0 +1,27 @@
+# Multimodal retrieval study, phase 1 (scripts/retrieval_mg.py): multi-granular and view-aware text retrieval with the
+# frozen SigLIP2 of stage 3, then RRF with the R12b image ranking. Fixed before running, not tuned. dev_v2 only.
+encoder_settings: configs/retrieval_stage3.yaml   # SigLIP2 model, revision, image preprocessing, text length 64: unchanged
+knowledge: kb_v1                                  # the R13 inventory only (KB v1 type cards + name dictionary, type_text_v1)
+groups: retrieval/multigranular.py                # identity / global_morphology / handle_joint_locking / working_end (mg_text_v1)
+text:
+  lowercase: true                                 # the model's own preprocessing (as R13)
+  within_group: mean                              # mean of the L2-normalised text embeddings, L2-normalised again (as R13)
+  within_group_diagnostic: best                   # T3-best only: best single text, variant alternatives as separate texts
+  across_groups: zmean_t0_fallback                # per-query z-scores, equal weights; a missing group takes the T0 channel
+  across_views: mean                              # (top view + side view) / 2 (as R13)
+view_aware:                                       # T4
+  topCam: [identity, global_morphology, handle_joint_locking]
+  sideView: [working_end]
+fusion:                                           # same rule as R14
+  rule: rrf
+  k: 60
+  visual: R12b
+  texts: [R13-top_text, T0, T1, T2, T3, T4]       # T0 reproduces R14 (check), R13-top_text = R13 top view only
+selection:                                        # evaluation side, on the text-only results (fusions do not enter)
+  candidates: [T3, T4]                            # the multi-granular methods
+  metric: mrr
+  tie_break: R@5
+  clear_gain: mrr_ci_low_above_0                  # duplicate-group bootstrap interval of the MRR difference to T0
+post_hoc_diagnostics:                             # added after the first dev run (T3 / T4 top-1 mostly on types without
+  - T3-neutral                                    # morphology knowledge): a missing group scores 0 instead of the T0
+  - T4-neutral                                    # channel. Diagnostics only: never fused, never selected.
