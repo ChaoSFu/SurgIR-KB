@@ -8,7 +8,8 @@ Runs (latest completed run per experiment id in the required Python environment;
   B    names + KB v1 text   C   names + text + fixed image   C-B1   C with R14-TopText (phase 2, one A100)
   D0   names + fixed image (rank 0)   D1   names + query-conditioned image   A20   names, R14 top 20
   E1   zero-shot, no candidates (reference)
-Reports on 124 records and 94 unique image pairs: L1 / L2 / L3 strict / HEM, L2 given the GT in / not in the candidate
+Sensitivity (not the protocol): L2T also counts an answer that names the GT KB type (canonical name or verified alias)
+but is not accepted by the benchmark aliases. Reports on 124 records and 94 unique image pairs: L1 / L2 / L3 strict / HEM, L2 given the GT in / not in the candidate
 set, correct answers outside the candidates, how many answers resolve to one KB type, Unknown / invalid outputs, the
 candidate rank the answer names, recall per family, cost; the A1-vs-A reproduction; paired comparisons (McNemar on records
 and on unique pairs; cluster bootstrap over duplicate groups and over GT classes) incl. the 2 x 2 text x image interaction;
@@ -130,6 +131,8 @@ def main() -> int:
 
     def correct(k, s, lvl):
         r = ev[k][s]
+        if lvl == "L2T":                       # sensitivity only: an answer naming the GT KB type also counts
+            return bool(r["L2"]["correct"]) or named_gt(k, s)
         if lvl == "HEM":
             return bool(r["hierarchical_exact"])
         if lvl == "L3":
@@ -162,6 +165,7 @@ def main() -> int:
             cs = {s: cands(k, s) for s in keep}
             inn = [s for s in keep if gtt[s] in cs[s]]
             out_ = [s for s in keep if gtt[s] not in cs[s]]
+            m["L2_type_level"] = round(float(np.mean([correct(k, s, "L2T") for s in keep])), 4)
             m.update({"candidates": topk[k] if k != "E1" else 0, "gt_in_set": round(len(inn) / len(keep), 4), "n_in": len(inn), "n_out": len(out_),
                       "L2_given_in": round(float(np.mean([correct(k, s, "L2") for s in inn])), 4) if inn else None,
                       "L2_given_out": round(float(np.mean([correct(k, s, "L2") for s in out_])), 4) if out_ else None,
@@ -212,7 +216,7 @@ def main() -> int:
     comps = {}
     for new, ref, what in PAIRS + ([("A1", "E1", "names vs no candidates")] if "E1" in runs else []):
         if new in runs and ref in runs:
-            comps[f"{new} vs {ref}"] = {"what": what, **{lvl: compare(new, ref, lvl) for lvl in ("L1", "L2", "HEM")}}
+            comps[f"{new} vs {ref}"] = {"what": what, **{lvl: compare(new, ref, lvl) for lvl in ("L1", "L2", "HEM", "L2T")}}
     interaction = None
     if all(k in runs for k in ("A1", "B", "C", "D0")):
         d = [(int(correct("C", s, "L2")) - int(correct("B", s, "L2"))) - (int(correct("D0", s, "L2")) - int(correct("A1", s, "L2"))) for s in ids]
@@ -358,20 +362,21 @@ def markdown(rep: dict) -> str:
     L += [f"* excluded {x['run_key']}: {x['run']} - {x['excluded_because']}" for x in rep["excluded_runs"]] + [""]
     for subset in ("all", "unique_pairs"):
         L += [f"## {'124 records' if subset == 'all' else '94 unique image pairs'}", "",
-              "| run | cands | L1 | L2 | L3 strict | HEM | GT in set | L2 given in | L2 given out | correct outside cands | resolvable | Unknown | invalid |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+              "| run | cands | L1 | L2 | L3 strict | HEM | GT in set | L2 given in | L2 given out | correct outside cands | resolvable | Unknown | invalid | L2T (sensitivity) |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for k, r in res.items():
             m = r[subset]
             L.append(f"| {r['label']} | {m['candidates']} | {pct(m['L1'])} | {pct(m['L2'])} | {pct(m['L3'])} (n={m['L3_n']}) | {pct(m['HEM'])} | {pct(m['gt_in_set'])} | "
                      f"{pct(m['L2_given_in'])} (n={m['n_in']}) | {pct(m['L2_given_out'])} (n={m['n_out']}) | {m['correct_outside_candidates']} | {pct(m['resolvable'])} | "
-                     f"{pct(m['unknown'])} | {pct(m['invalid'])} |")
+                     f"{pct(m['unknown'])} | {pct(m['invalid'])} | {pct(m['L2_type_level'])} |")
         L.append("")
     L += ["## Paired comparisons (L2 unless stated; bootstrap over duplicate groups / GT classes; McNemar on records / unique pairs)", "",
-          "| comparison | what | ΔL2 dup | ΔL2 class | +/- records (p) | +/- unique (p) | ΔL1 dup | ΔHEM dup |", "|---|---|---|---|---|---|---|---|"]
+          "| comparison | what | ΔL2 dup | ΔL2 class | +/- records (p) | +/- unique (p) | ΔL1 dup | ΔHEM dup | L2T +/- (p) |", "|---|---|---|---|---|---|---|---|---|"]
     for k, c in rep["comparisons"].items():
         x = c["L2"]
         L.append(f"| {k} | {c['what']} | {ci(x['duplicate_group'])} | {ci(x['class'])} | +{x['gained']}/-{x['lost']} (p={x['mcnemar_p_records']:.3g}) | "
-                 f"+{x['gained_unique']}/-{x['lost_unique']} (p={x['mcnemar_p_unique_pairs']:.3g}) | {ci(c['L1']['duplicate_group'])} | {ci(c['HEM']['duplicate_group'])} |")
+                 f"+{x['gained_unique']}/-{x['lost_unique']} (p={x['mcnemar_p_unique_pairs']:.3g}) | {ci(c['L1']['duplicate_group'])} | {ci(c['HEM']['duplicate_group'])} | "
+                 f"+{c['L2T']['gained']}/-{c['L2T']['lost']} (p={c['L2T']['mcnemar_p_records']:.3g}) |")
     if rep["interaction"]:
         i = rep["interaction"]
         L += ["", f"* interaction {i['definition']}: {ci(i['duplicate_group'])} (dup groups), {ci(i['class'])} (classes); cells {i['cells']}"]
