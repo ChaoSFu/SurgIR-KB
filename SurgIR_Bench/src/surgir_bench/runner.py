@@ -46,7 +46,7 @@ DEFAULTS = {
     "evaluation": {"aliases": "configs/answer_aliases.json", "run_after_inference": True},
     "knowledge_base_root": "..",
 }
-METHODS = {"zero_shot": "vlm_zero_shot", "fineg_rag": "fineg_rag", "text_rag": "text_rag", "ad_vrag": "ad_vrag"}
+METHODS = {"zero_shot": "vlm_zero_shot", "fineg_rag": "fineg_rag", "text_rag": "text_rag", "ad_vrag": "ad_vrag", "candidate_rec": "candidate_rec"}
 # generation keys that cannot change model outputs (excluded from the resume fingerprint)
 _NON_OUTPUT_KEYS = {"timeout", "max_retries", "concurrency"}
 
@@ -216,6 +216,8 @@ class Runner:
             return self._make_text_rag(common)
         if exp["method"] == "ad_vrag":
             return self._make_ad_vrag(common)
+        if exp["method"] == "candidate_rec":
+            return self._make_candidate_rec(common)
         from .methods.fineg_rag import FineGRAGMethod
         from .retrieval.visual import load_fineg_kb, load_retrieval
         fc = self.cfg.get("fineg") or {}
@@ -270,6 +272,51 @@ class Runner:
         params = {k: v for k, v in ac.items() if k not in ("fineg_knowledge_root", "query_vectors", "e4_knowledge_root", "observe_prompt", "part_encoder")}
         return ADVRAGMethod(self.client, self.prompt_path, ad_cfg=params, fineg_kb=fkb, query_vectors=qv, qv_index=qidx, qv_info=qinfo, e4kb=e4,
                             observe_path=opath, observe_sha256=sha256_file(opath), part_encoder=enc, encoder_info=enc_info, **common)
+
+    def _make_candidate_rec(self, common: dict):
+        """E4-New (phase 2): frozen candidate generator + candidate knowledge package (KB v1) + FineG images; read-only."""
+        from .methods.candidate_rec import CandidateRecMethod
+        cc = dict(self.cfg.get("candidate_rec") or {})
+        for k in ("candidates_root", "generator", "candidate_kb_root", "fineg_knowledge_root"):
+            if not cc.get(k):
+                raise ValueError(f"method candidate_rec needs candidate_rec.{k} in the config")
+        croot, g = resolve_path(cc["candidates_root"]), str(cc["generator"])
+        man = read_json(croot / "manifest.json")
+        if g not in man["generators"]:
+            raise SystemExit(f"generator {g} is not in {rel_to_bench(croot / 'manifest.json')} ({sorted(man['generators'])})")
+        if not str(man["sample_list"].get("name", "")).startswith("dev"):
+            raise SystemExit("frozen candidates must come from a dev split")
+        cpath = croot / g / "candidates.jsonl"
+        csha = sha256_file(cpath)
+        if csha != man["generators"][g]["output"]["sha256"]:
+            raise SystemExit(f"{rel_to_bench(cpath)} does not match its manifest - re-copy the frozen candidates")
+        cands = {r["sample_id"]: r["ranking"] for r in read_jsonl(cpath)}
+        missing = [q["sample_id"] for q in self.samples if q["sample_id"] not in cands]
+        if missing:
+            raise SystemExit(f"{len(missing)} selected samples have no frozen candidates (e.g. {missing[:3]}); only {man['sample_list'].get('name')} is frozen")
+        kroot = resolve_path(cc["candidate_kb_root"])
+        kman = read_json(kroot / "manifest.json")
+        if sha256_file(kroot / "types.jsonl") != kman["files"]["types.jsonl"]:
+            raise SystemExit("candidate knowledge package does not match its manifest - rebuild or re-copy it")
+        kb = {r["type_id"]: r for r in read_jsonl(kroot / "types.jsonl")}
+        froot = resolve_path(cc["fineg_knowledge_root"])
+        fman = read_json(froot / "fineg_kb_manifest.json")
+        if fman["content_hash"] != kman["inputs"]["fineg_kb"]["content_hash"]:
+            raise SystemExit("FineG knowledge database differs from the one the candidate package was built on")
+        if cc.get("knowledge") == "names_text_image":
+            for r in kb.values():
+                if r.get("reference") and sha256_file(froot / r["reference"]["file"]) != r["reference"]["sha256"]:
+                    raise SystemExit(f"reference image of {r['type_id']} does not match the candidate package")
+        gen = {"id": g, "name": man["generators"][g]["name"], "sha256": csha, "exploratory": man["generators"][g]["exploratory"]}
+        cache = cc.get("inference_cache", "results/_vlm_input_cache")
+        self.candidate_rec_info = {"generator": {**gen, "rule": man["generators"][g]["rule"], "origin": man["generators"][g]["origin"]},
+                                   "candidates_manifest_sha256": sha256_file(croot / "manifest.json"), "shared": man.get("shared"),
+                                   "candidate_kb": {k: kman.get(k) for k in ("candidate_kb_version", "content_hash", "kb_v1_hash", "reference_rule", "coverage")},
+                                   "fineg_kb_content_hash": fman["content_hash"], "inference_cache": cache,
+                                   "protocol": "candidate-assisted open recognition (open-ended E1 task; answers outside the candidates allowed)"}
+        params = {k: v for k, v in cc.items() if k in ("knowledge", "top_k", "reference_max_side")}
+        return CandidateRecMethod(self.client, self.prompt_path, cr_cfg=params, candidates=cands, generator=gen, kb_types=kb, kb_manifest=kman,
+                                  fineg_root=froot, cache_root=resolve_path(cache) if cache else None, **common)
 
     def _make_text_rag(self, common: dict):
         """E2: load the released SurgIR-KB Text Knowledge Base (read-only) and its BM25 / dense retriever."""
@@ -393,6 +440,7 @@ class Runner:
             "method": self.method.method_id, "input_mode": self.cfg["experiment"]["input_mode"],
             "method_params": self.method.fingerprint_params() or None, "fineg": getattr(self, "fineg_info", None),
             "text_kb": getattr(self, "text_kb_info", None), "ad_vrag": getattr(self, "ad_vrag_info", None),
+            "candidate_rec": getattr(self, "candidate_rec_info", None),
             "started_at": started, "ended_at": ended, "git": git_info(),
             "benchmark": {"benchmark_id": mf["benchmark_id"], "benchmark_version": mf["benchmark_version"],
                           "content_hash": mf["content_hash"], "questions_sha256": mf["files"]["questions.jsonl"]["sha256"],
@@ -423,6 +471,9 @@ class Runner:
         if self.method.method_id == "ad_vrag":                 # upper bound per call: answer call (2 + K + part images)
             ac = self.cfg.get("ad_vrag") or {}
             n_img = 2 + int(ac.get("candidates_k", 5)) + int(ac.get("max_part_images", 4))
+        if self.method.method_id == "candidate_rec":
+            cc = self.cfg.get("candidate_rec") or {}
+            n_img = 2 + (int(cc.get("top_k", 5)) if cc.get("knowledge") == "names_text_image" else 0)
         calls = 2 if self.method.method_id in ("text_rag", "ad_vrag") else 1     # ad_vrag: upper bound (observe + answer)
         raise SystemExit(f"API run of {pending} samples ({calls * pending} calls, ~{calls * n_img * pending} images) exceeds run.api_confirm_threshold="
                          f"{self.cfg['run']['api_confirm_threshold']}. Estimated cost: {est}. Re-run with --yes after authorising the spend.")

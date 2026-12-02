@@ -1,0 +1,65 @@
+# E4-New candidate-assisted recognition (phase 2) - local Qwen3.5-9B on a GPU server, the model and decoding of E1/E3/ADR.
+# Copy to configs/e4new_qwen35_9b_local.server.yaml (git-ignored) and fill in the two paths.
+# Needs on the server (rsync from the Mac): retrieval/candidates_p2_dev_v2, knowledge/candidate_kb_v1, knowledge/fineg_kb_v1.
+# One config for all runs; the condition and the generator are set on the command line:
+#   --set experiment.id=E4NewA --set candidate_rec.knowledge=names
+#   --set experiment.id=E4NewB --set candidate_rec.knowledge=names_text
+#   --set experiment.id=E4NewC --set candidate_rec.knowledge=names_text_image                (generator B0 = R14)
+#   --set experiment.id=E4NewC --set candidate_rec.knowledge=names_text_image --set candidate_rec.generator=B1
+experiment:
+  id: E4New
+  method: candidate_rec
+  input_mode: dual_view
+  prompt: prompts/e4new_candidates_v1.yaml
+  prompt_version: e4new_candidates_v1
+  seed: 42
+
+dataset:
+  root: /path/to/UFG-SIC           # folder holding eye/major/minor_tray_images_fgvc12
+  benchmark_root: benchmark
+  verify_images: true
+
+image:
+  max_side: null                   # original resolution (1000x1000), as E1-E4
+  max_pixels: null
+
+model:
+  backend: local
+  name: Qwen3.5-9B
+  model_path: /path/to/Qwen3.5-9B  # local snapshot (never downloaded by this code)
+  device: cuda
+  device_map: auto
+  torch_dtype: bfloat16
+  local_files_only: true
+  enable_thinking: false
+  attn_implementation: null
+  processor_min_pixels: null
+  processor_max_pixels: null
+
+generation:
+  do_sample: false                 # greedy, as E1 / E3 / ADR
+  max_new_tokens: 512
+  batch_size: 1
+
+candidate_rec:
+  candidates_root: retrieval/candidates_p2_dev_v2
+  generator: B0                    # B0 R14 | B1 R14-TopText (exploratory) | B2 R14-Name (exploratory)
+  candidate_kb_root: knowledge/candidate_kb_v1
+  fineg_knowledge_root: knowledge/fineg_kb_v1
+  knowledge: names                 # names (A) | names_text (B) | names_text_image (C)
+  top_k: 5
+  reference_max_side: 512          # as E3 / E4
+  inference_cache: results/_vlm_input_cache   # identical inputs (model, decoding, texts, pixels) reuse the stored response
+
+knowledge_base_root: ..
+
+output:
+  root: results
+
+run:
+  abort_after_consecutive_errors: 10
+  progress_every: 10
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true

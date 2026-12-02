@@ -1,0 +1,53 @@
+# E4-New candidate-assisted recognition prompt (phase 2), version e4new_candidates_v1.
+# Layout (text and images interleaved in this order): query top view, query side view, the top-K candidates of a
+# frozen candidate generator in its ranking order, the instruction and the E1 task. The candidate lines differ by
+# condition only: A names (canonical name, verified aliases, family); B adds the documented visual features (KB v1);
+# C adds one catalogue image per candidate. Every other word is identical across A / B / C and across generators.
+# Protocol: the existing open-ended benchmark task (E1 task, as in E3 / E4 with "images" -> "query images"); the model
+# may answer outside the candidates or "Unknown", so this is candidate-assisted open recognition, not closed-set.
+version: e4new_candidates_v1
+intro: "You are a surgical instrument recognition assistant."
+query_intro: "Query images: the following two images show the same surgical instrument from different viewpoints."
+query_image_labels:
+  - "Query Image 1: Top view."
+  - "Query Image 2: Side view."
+candidates_intro: "Candidate instrument types from a knowledge base built from official manufacturer catalogues. They may or may not include the query instrument:"
+candidate_label: "Candidate {i}: {name} (family: {family})."
+aliases: " Also called: {aliases}."
+features: " Documented visual features (catalogue facts, not reviewed): {features}."
+no_features: " Documented visual features: none in the knowledge base."
+image_label: " Catalogue image:"
+instruction: |-
+  Compare the query instrument with the candidates. Use a candidate only if it is consistent with the query images.
+  If no candidate matches, give your own answer or "Unknown".
+  For L3, state only features that are visible in the query images; state sizes only if a scale is visible.
+  Answer directly: do not describe the images, compare the candidates or explain your reasoning.
+task: |-
+  What surgical instrument is shown in the query images?
+
+  Identify the instrument at three hierarchical levels:
+
+  L1 (Instrument Family):
+  The general family of the surgical instrument.
+
+  L2 (Instrument Type):
+  The specific instrument name or type.
+
+  L3 (Instrument Variant):
+  The specific shape, structural characteristics, size, or other distinguishing specifications.
+
+  Use standard English surgical instrument terminology.
+
+  Identify the instrument as precisely as the available visual evidence permits.
+
+  Do not invent instrument specifications.
+
+  If a level cannot be determined reliably, return "Unknown" for that level.
+
+  Return only a valid JSON object:
+
+  {
+    "L1": "...",
+    "L2": "...",
+    "L3": "..."
+  }

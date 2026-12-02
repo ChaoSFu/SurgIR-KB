@@ -1,0 +1,53 @@
+# Offline pipeline test of E4-New (phase 2; no GPU, no API). Outputs are configured strings, NOT model predictions;
+# reports of mock runs are marked as such. Choose the condition with --set candidate_rec.knowledge=... and the
+# generator with --set candidate_rec.generator=B0|B1|B2.
+experiment:
+  id: E4New
+  method: candidate_rec
+  input_mode: dual_view
+  prompt: prompts/e4new_candidates_v1.yaml
+  prompt_version: e4new_candidates_v1
+  seed: 42
+
+dataset:
+  root: FGVC12_CVPR2025_Datasets
+  benchmark_root: benchmark
+  verify_images: true
+
+image:
+  max_side: null
+  max_pixels: null
+
+model:
+  backend: mock
+  name: mock-e4new
+  mode: hash_cycle
+  responses:
+    - '{"L1": "Clamps", "L2": "Kelly Clamp", "L3": "Curved"}'
+    - '{"L1": "Scissors", "L2": "Metzenbaum Scissors", "L3": "Curved, 7 inch"}'
+    - '{"L1": "Unknown", "L2": "Unknown", "L3": "Unknown"}'
+
+generation:
+  max_new_tokens: 64
+  batch_size: 1
+
+candidate_rec:
+  candidates_root: retrieval/candidates_p2_dev_v2   # scripts/freeze_candidates_p2.py (B0 R14, B1 R14-TopText, B2 R14-Name)
+  generator: B0
+  candidate_kb_root: knowledge/candidate_kb_v1      # scripts/build_candidate_kb.py (KB v1)
+  fineg_knowledge_root: knowledge/fineg_kb_v1       # reference images
+  knowledge: names                                  # names (A) | names_text (B) | names_text_image (C)
+  top_k: 5
+  reference_max_side: 512
+  inference_cache: results/_vlm_input_cache_mock    # identical inputs reuse the stored response
+
+output:
+  root: results
+
+run:
+  abort_after_consecutive_errors: 10
+  progress_every: 20
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true
