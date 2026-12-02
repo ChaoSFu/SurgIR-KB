@@ -271,7 +271,9 @@ def make_client(cfg: dict, out_dir: Path, responder=None):
 
 
 def run(cfg: dict, reg: dict, segs: list[dict], source_ids: list[str], execute: bool = False, limit: int | None = None,
-        responder=None, log=print, out_root: Path | None = None) -> dict:
+        responder=None, log=print, out_root: Path | None = None, only_chunks: set[str] | None = None) -> dict:
+    """only_chunks: run just these chunk ids (a retry of the chunks a finished version could not extract, e.g. output
+    cut off at max_output_tokens); every id must still be a chunk of the current segments."""
     version = str(cfg.get("output_version") or "llm_v1")
     if version in ("rules", "rules_v1", "rules_plus_new"):
         raise ValueError("output_version must not reuse a rule-extraction version name")
@@ -286,6 +288,12 @@ def run(cfg: dict, reg: dict, segs: list[dict], source_ids: list[str], execute: 
     sys_verify = (PROJECT_ROOT / "prompts" / f"{cfg.get('verify_prompt') or 'kb_v2_llm_verify_v1'}.txt").read_text(encoding="utf-8")
     sel = [s for s in segs if s["source_id"] in allowed]
     cks = chunks(sel, int(cfg.get("max_chunk_chars", 6000)))
+    if only_chunks is not None:
+        missing = sorted(set(only_chunks) - {c["chunk_id"] for c in cks})
+        if missing:
+            raise SystemExit(f"{len(missing)} chunk(s) to retry are not chunks of the current segments (segments changed "
+                             f"since that run?): {missing[:5]}")
+        cks = [c for c in cks if c["chunk_id"] in only_chunks]
     if limit:
         cks = cks[:limit]
     plan = {"endpoint_class": endpoint, "endpoint_reason": why, "decisions": decisions, "chunks": len(cks),
@@ -359,6 +367,7 @@ def run(cfg: dict, reg: dict, segs: list[dict], source_ids: list[str], execute: 
            "rejected": dict(Counter(r["reason"].split(":")[0] for r in res["rejected"])),
            "model_config": {k: cfg["llm"].get(k) for k in ("provider", "model_name", "temperature", "max_output_tokens", "response_format", "extra_body")},
            "verification": dict(Counter(v["verdict"] for v in verification)), "kb_v1_hash": registry.kb_v1_hash(),
+           **({"retry_of": cfg["retry_of"]} if cfg.get("retry_of") else {}),
            "usage": {"input_tokens": sum((e["usage"] or {}).get("input_tokens") or 0 for e in ext_log),
                      "output_tokens": sum((e["usage"] or {}).get("output_tokens") or 0 for e in ext_log)}}
     (out / "run_manifest.json").write_text(json.dumps(man, indent=2, ensure_ascii=False), encoding="utf-8")

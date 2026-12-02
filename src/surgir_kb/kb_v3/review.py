@@ -83,10 +83,10 @@ def items(rel: Path, gallery: set, names: dict) -> list[dict]:
             {"values": "; ".join(f"{y['value']} [{y['scope']}; {', '.join(y['source_ids'])}]" for y in r["values"])})
     groups = defaultdict(list)
     for p in read_jsonl(rel / "products.jsonl") if (rel / "products.jsonl").exists() else []:
-        groups[(p.get("manufacturer") or p["source_id"], p.get("description"))].append(p)
+        groups[(p.get("manufacturer") or p["source_id"], p.get("description") or p.get("product_name"))].append(p)   # LLM products: name, maybe no SKU
     for (m, d), ps in groups.items():
         add(f"pgroup:{m}|{d}", "product_group", 60 if not ps[0].get("instrument_type_ids") else 45,
-            f"{m} · {d} -> {ps[0].get('instrument_type_ids')} ({len(ps)} SKUs)", {"SKUs": ", ".join(p["sku"] for p in ps[:12]), "locator": ps[0].get("locator")})
+            f"{m} · {d} -> {ps[0].get('instrument_type_ids')} ({len(ps)} SKUs)", {"SKUs": ", ".join(p.get("sku") or "(no SKU)" for p in ps[:12]), "locator": ps[0].get("locator") or ps[0].get("source_locator")})
     seen = set()
     for i in read_jsonl(rel / "image_manifest.jsonl") if (rel / "image_manifest.jsonl").exists() else []:
         if i.get("origin") not in ("local_document", "web_metadata_only", "commons_open_licence") or i.get("duplicate_of"):

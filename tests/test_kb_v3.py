@@ -404,3 +404,28 @@ def test_no_benchmark_gt_or_test_v2_access():
         for i, line in enumerate(f.read_text().splitlines(), 1):
             if bad.search(line) and "No benchmark image" not in line and "never a benchmark" not in line:
                 raise AssertionError(f"{f.name}:{i}: {line.strip()}")
+
+
+def test_release_guards_fix_mappings_and_hold_errata():
+    def fact(label, tid, sid, seg="seg:x"):
+        return {"entity_label": label, "instrument_type_ids": [tid], "mapping_status": "mapped_by_taxonomy_rule", "family": "f",
+                "source_id": sid, "segment_id": seg, "evidence_status": "directly_supported"}
+    b = {"facts": [fact("Coupland elevator", "periosteal_elevator", "T06"), fact("Molt periosteal elevator", "periosteal_elevator", "T06"),
+                   fact("Elevator", "periosteal_elevator", "S01"),                                  # the T06 guard leaves other sources alone
+                   fact("Spatula, cyclodialysis, double-ended Castroviejo", "castroviejo_scissors", "S15"),
+                   fact("Castroviejo corneal scissors", "castroviejo_scissors", "S15"),
+                   fact("Scissor, eye angular probe points", "surgical_probe", "S15"),
+                   fact("Backhaus Towel Clamps", "backhaus_towel_clamp", "S08", "seg:S08:b1f39c:0018:aa406616")],
+         "contrasts": [{"source_id": "T06", "subject_label": "Cryer elevator", "subject_type_ids": ["periosteal_elevator"],
+                        "compared_labels": ["Cross Bar elevator"], "compared_type_ids": ["periosteal_elevator"]},
+                       {"source_id": "S03", "subject_label": None, "subject_type_ids": ["castroviejo_scissors"], "compared_type_ids": []}],
+         "entities": [{"label": "Apexo elevator", "type_ids": ["periosteal_elevator"], "status": "mapped_by_taxonomy_rule", "source_id": "T06", "family": "x"}]}
+    res = fusion.apply_guards(b)
+    f = b["facts"]
+    assert f[0]["instrument_type_ids"] == [] and f[0]["mapping_status"] == "unmapped" and f[0]["mapping_guard"][0]["type"] == "periosteal_elevator"
+    assert f[1]["instrument_type_ids"] == ["periosteal_elevator"] and f[2]["instrument_type_ids"] == ["periosteal_elevator"]
+    assert f[3]["instrument_type_ids"] == [] and f[4]["instrument_type_ids"] == ["castroviejo_scissors"] and f[5]["instrument_type_ids"] == []
+    assert f[6]["instrument_type_ids"] == ["backhaus_towel_clamp"] and f[6]["evidence_status"] == "pending_review" and "Edna" in f[6]["source_erratum"]
+    c = b["contrasts"]
+    assert c[0]["subject_type_ids"] == [] and c[0]["compared_type_ids"] == [] and c[1]["subject_type_ids"] == ["castroviejo_scissors"]   # no label: unjudged
+    assert b["entities"][0]["status"] == "unmapped" and res["applied"]["erratum_facts"] == 1

@@ -49,6 +49,16 @@ def v3_segments(reg: dict, ids: list[str]) -> list[dict]:
     return [s for s in segs if s["source_id"] in ids]
 
 
+def failed_chunks(version: str, output_version: str) -> set[str]:
+    """Chunk ids a finished LLM version could not extract (invalid_json: e.g. the answer cut off at max_output_tokens)."""
+    prev = KB2 / "llm" / version
+    if not (prev / "run_manifest.json").exists():
+        raise SystemExit(f"{prev} holds no finished run")
+    if output_version == version:
+        raise SystemExit("--output-version must be a new version, not the one being retried")
+    return {e["chunk_id"] for e in read_jsonl(prev / "extractions.jsonl") if e["status"] != "success"}
+
+
 def gallery_and_families(tax: dict) -> tuple[list[str], dict]:
     rep = PROJECT_ROOT / "SurgIR_Bench/knowledge/fineg_kb_v1/representatives.jsonl"
     if not rep.exists():
@@ -113,6 +123,8 @@ def main() -> int:
     ap.add_argument("--limit", type=int, help="llm-extract: first N chunks (pilot)")
     ap.add_argument("--execute", action="store_true", help="llm-extract: call the endpoint (default: dry run)")
     ap.add_argument("--output-version", help="llm-extract: default v3_<group>")
+    ap.add_argument("--retry-failed-from", help="llm-extract: run only the chunks this finished version could not extract "
+                                                "(status other than success); the output version must be a new one")
     ap.add_argument("--name", default="kb_v3", help="release / review-queue: release name")
     ap.add_argument("--llm", default="", help="release: comma-separated LLM versions (e.g. v3_existing_web,v3_textbook)")
     ap.add_argument("--no-rules", action="store_true")
@@ -153,8 +165,15 @@ def main() -> int:
         cfg.setdefault("schema", V3_SCHEMA)
         cfg["output_version"] = a.output_version or f"v3_{a.group}"
         cfg.setdefault("source_permission_manifest", a.manifest)
-        res = llm_extract.run(cfg, reg, v3_segments(reg, ids), ids, execute=a.execute, limit=a.limit)
-        print(json.dumps(res, indent=1, ensure_ascii=False, default=str)[:6000])
+        only = None
+        if a.retry_failed_from:
+            only = failed_chunks(a.retry_failed_from, cfg["output_version"])
+            cfg["retry_of"] = {"version": a.retry_failed_from, "chunks": sorted(only)}
+        if only == set():
+            print(f"{a.retry_failed_from}: every chunk was extracted, nothing to retry")
+        else:
+            res = llm_extract.run(cfg, reg, v3_segments(reg, ids), ids, execute=a.execute, limit=a.limit, only_chunks=only)
+            print(json.dumps(res, indent=1, ensure_ascii=False, default=str)[:6000])
     elif a.stage == "release":
         new_ids = [x for g in ("additional_web", "textbook", "manufacturer_catalog", "ophthalmic_education") for x in reg["groups"][g]
                    if x not in ("S10", "S11")]                      # S10 / S11 are already in the KB v2 rule facts

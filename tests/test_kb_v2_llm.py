@@ -109,6 +109,15 @@ def test_mock_run_end_to_end(tmp_path, monkeypatch):
     assert man["endpoint_class"] == "mock" and man["decisions"]["S03"]["allowed"]
     with pytest.raises(SystemExit):                                                        # a finished version is never overwritten
         llm_extract.run(cfg, REG, _segs()[:2], ["S03"], execute=True, responder=_responder, out_root=tmp_path, log=lambda *_: None)
+    cid = llm_extract.chunks(_segs()[:2], 6000)[0]["chunk_id"]                             # retry: only the named chunks
+    retry = dict(cfg, output_version="test_llm_r1", retry_of={"version": "test_llm", "chunks": [cid]})
+    assert llm_extract.run(retry, REG, _segs()[:2], ["S03"], execute=False, out_root=tmp_path, only_chunks={cid})["chunks"] == 1
+    assert llm_extract.run(retry, REG, _segs()[:2], ["S03"], execute=False, out_root=tmp_path, only_chunks=set())["chunks"] == 0
+    with pytest.raises(SystemExit):                                                        # a chunk the segments no longer have
+        llm_extract.run(retry, REG, _segs()[:2], ["S03"], execute=False, out_root=tmp_path, only_chunks={"chunk:S03:gone"})
+    m2 = llm_extract.run(retry, REG, _segs()[:2], ["S03"], execute=True, responder=_responder, out_root=tmp_path, log=lambda *_: None,
+                         only_chunks={cid})
+    assert m2["chunks"] == 1 and m2["retry_of"]["version"] == "test_llm"
 
 
 def test_local_textbook_needs_confirmed_permission(tmp_path, monkeypatch):

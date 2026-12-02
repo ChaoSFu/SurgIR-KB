@@ -1,0 +1,40 @@
+# KB v3 release guards - applied when a KB v3 release is built (src/surgir_kb/kb_v3/fusion.py), never to the stored
+# extraction outputs (data/kb_v2/llm/<version>/ and the KB v2 rule facts stay as they were produced).
+#
+# configs/taxonomy.yaml is NOT changed: the benchmark uses it. Its rules check require / exclude against
+# "entity label + heading path", so a heading can satisfy a rule for an entity the rule was not meant for. A type
+# mapping guard checks the entity's OWN label (optionally only for some sources); a guarded type id is removed from
+# the record (the original mapping is kept in `mapping_guard`), and an entity left without a type becomes unmapped
+# (it then appears in the unresolved list of the review page).
+#
+# A source erratum holds facts from named segments at pending_review (recorded in `source_erratum`): nothing is
+# deleted, a reviewer can still accept them.
+version: kb_v3_release_guards_v1
+decided: "2026-12-02, KB v3 quality review of the qwen4-max run"
+
+type_mapping:
+  - type: periosteal_elevator
+    sources: [T06]
+    require_label: 'periost|raspator'
+    reason: >-
+      T06 (Oral and Maxillofacial Surgery for the Clinician) describes tooth-extraction elevators (Coupland, Cryer,
+      Warwick James, Apexo, cross bar, straight elevator: "Luxation of maxillary and mandibular teeth"). The taxonomy
+      maps 'elevator' to periosteal_elevator and excludes tooth / dental / root elevators, but these labels and their
+      headings do not say "dental".
+  - type: castroviejo_scissors
+    require_label: 'scissor'
+    reason: >-
+      'require: scissors' was met by the S15 tray heading; "Spatula, cyclodialysis, double-ended Castroviejo" is a
+      spatula, not scissors.
+  - type: surgical_probe
+    exclude_label: 'scissor'
+    reason: '"Scissor, eye angular probe points" (S15): probe points name the tip style of scissors.'
+
+source_errata:
+  - source_id: S08
+    segment_ids: [seg:S08:b1f39c:0016:ceeaadbe, seg:S08:b1f39c:0017:52ba5dbe, seg:S08:b1f39c:0018:aa406616, seg:S08:b1f39c:0019:190dee65]
+    reason: >-
+      The WCVM towel clamp page lists the Edna / Lorna towel clamp bullets verbatim under the Backhaus Towel Clamps
+      heading (raw snapshot data/kb_v2/raw/edu_S08/html/b1/b1f39cd5a0d14e1108d5ccbf__f5cb16fc460010cc.html);
+      "wider grasping surface covered by multiple blunted teeth" and "provide secure hold without perforating drape"
+      contradict the Backhaus clamp's penetrating points.

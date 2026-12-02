@@ -18,6 +18,8 @@ Fusion rules:
   * conflicts keep both sides with their sources (kb_v2.build); no last-write-wins, no majority vote.
   * text-valued attributes never count as a difference between two types (kept as statements, flagged for review).
   * nothing becomes human_verified unless a reviewer's decision in data/kb_v2/reviews/review_log.jsonl says so.
+  * configs/kb_v3/release_guards.yaml is applied to the bundle first: type mapping guards on the entity's own label
+    (the taxonomy rules also read the heading path) and source errata held at pending_review (apply_guards).
 """
 from __future__ import annotations
 
@@ -37,6 +39,7 @@ CATALOG_ATTR = {"working_end_curvature": ("working_end_curvature", None), "tip_c
                 "overall_length_mm": ("overall_length", None), "working_end_angle_deg": ("angle", None),
                 "working_end_length_mm": ("working_end_length", None)}
 HUMAN_PRO = ("professional_education", "manufacturer", "open_textbook", None)
+GUARDS = PROJECT_ROOT / "configs" / "kb_v3" / "release_guards.yaml"
 
 
 def text_attributes() -> set[str]:
@@ -210,10 +213,60 @@ def load_components(reg: dict, ti, llm_versions: list[str], with_rules: bool = T
         b["aliases"] += eye["aliases"]
         comps["structured"] = {"catalog_facts": len(cat["facts"]), "catalog_products": len(cat["products"]),
                                "eyerounds_entities": len(eye["entities"]), "eyerounds_aliases": len(eye["aliases"]), "eyerounds_products": len(eye["products"])}
+    comps["release_guards"] = apply_guards(b)
     for f in b["facts"]:
         f["source_group"] = sources.group_of(reg, f["source_id"])
         f["method_family"] = f["extraction_method"].split(":")[0]
     return {"bundle": b, "components": comps}
+
+
+def apply_guards(b: dict, path: Path = GUARDS) -> dict:
+    """configs/kb_v3/release_guards.yaml on the bundle of this release (copies read from the stored outputs, which stay
+    as produced). A type mapping guard checks the entity's own label (only where a label is present) and removes the
+    type id, keeping the original in `mapping_guard`; a record left without a type becomes unmapped. A source erratum
+    holds the facts of the named segments at pending_review (`source_erratum`)."""
+    if not path.exists():
+        return {}
+    g = load_yaml(path)
+    rules = [dict(r, req=re.compile(r["require_label"], re.I) if r.get("require_label") else None,
+                  exc=re.compile(r["exclude_label"], re.I) if r.get("exclude_label") else None) for r in g.get("type_mapping") or []]
+    n = Counter()
+
+    def split(tids: list | None, label: str | None, sid: str | None) -> tuple[list, list]:
+        keep, why = [], []
+        for t in tids or []:
+            r = next((r for r in rules if label and r["type"] == t and (not r.get("sources") or sid in r["sources"])
+                      and ((r["req"] and not r["req"].search(label)) or (r["exc"] and r["exc"].search(label)))), None)
+            (why.append({"type": t, "label": label, "reason": " ".join(r["reason"].split())}) if r else keep.append(t))
+        return keep, why
+
+    for kind, lab, ids in (("facts", "entity_label", "instrument_type_ids"), ("products", "label", "instrument_type_ids"),
+                           ("entities", "label", "type_ids"), ("guidance", "entity_label", "instrument_type_ids"),
+                           ("contrasts", "subject_label", "subject_type_ids"), ("contrasts", "compared_labels", "compared_type_ids")):
+        for x in b.get(kind, []):
+            label = " | ".join(x[lab]) if isinstance(x.get(lab), list) else x.get(lab)
+            keep, why = split(x.get(ids), label, x.get("source_id"))
+            if not why:
+                continue
+            x[ids] = keep
+            x.setdefault("mapping_guard", []).extend(why)
+            if not keep and ids in ("instrument_type_ids", "type_ids"):
+                for k in ("mapping_status", "status"):
+                    if k in x:
+                        x[k] = "unmapped"
+                if "family" in x:
+                    x["family"] = None
+            n[f"type_guard_{kind}"] += 1
+    for e in g.get("source_errata") or []:
+        segs = set(e["segment_ids"])
+        for kind in ("facts", "contrasts", "guidance", "aliases", "products"):
+            for x in b.get(kind, []):
+                if x.get("source_id") == e["source_id"] and x.get("segment_id") in segs:
+                    x["evidence_status"] = "pending_review"
+                    x["source_erratum"] = " ".join(e["reason"].split())
+                    n[f"erratum_{kind}"] += 1
+    return {"config": str(path.relative_to(PROJECT_ROOT)), "version": g.get("version"), "sha256": sha256_text(path.read_text(encoding="utf-8")),
+            "applied": dict(sorted(n.items()))}
 
 
 def corroborate(facts: list[dict], v1: dict) -> None:
