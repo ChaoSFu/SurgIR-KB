@@ -339,10 +339,13 @@ def attribute(k, ids, gtt, cands, correct, ptype, named_gt, runs) -> dict:
             c["output expression: generic or unresolvable name"] += 1
         elif t not in cands(k, s):
             c["answer outside the candidates"] += 1
-        elif k == "A20" and cands(k, s).index(t) >= 5 and correct("A1", s, "L2"):
-            c["candidate interference: top-5 answer was right, now a rank 6-20 candidate"] += 1
-        elif k in ("D0", "D1") and "A1" in runs and correct("A1", s, "L2"):
-            c["visual knowledge mismatch: names-only A1 right, the image misled"] += 1
+        elif k != "A1" and "A1" in runs and correct("A1", s, "L2"):
+            if k == "A20":
+                c["candidate interference: A1 (top 5) right, A20 now names a " + ("rank 6-20 candidate" if cands(k, s).index(t) >= 5 else "another top-5 candidate")] += 1
+            elif k in ("D0", "D1"):
+                c["visual knowledge mismatch: names-only A1 right, the image misled"] += 1
+            else:
+                c["another candidate chosen where names-only A1 was right"] += 1
         else:
             c["VLM discrimination: another candidate chosen" + (" (also wrong in A1)" if k != "A1" and "A1" in runs else "")] += 1
     return dict(c.most_common())

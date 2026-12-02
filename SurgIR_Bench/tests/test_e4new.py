@@ -309,3 +309,8 @@ def test_phase3_evaluator_devices_and_attribution():
                    "output expression: generic or unresolvable name": 1,
                    "visual knowledge mismatch: names-only A1 right, the image misled": 1,
                    "VLM discrimination: another candidate chosen (also wrong in A1)": 1}
+
+    att20 = mod.attribute("A20", ["s1", "s2"], {"s1": "t:gt", "s2": "t:gt"}, lambda k, s: ["t:gt", "t:a", "t:b", "t:c", "t:d", "t:e"],
+                          lambda k, s, lvl: k == "A1", lambda k, s: {"s1": "t:e", "s2": "t:a"}[s], lambda k, s: False, {"A1": 1, "A20": 1})
+    assert att20 == {"candidate interference: A1 (top 5) right, A20 now names a rank 6-20 candidate": 1,
+                     "candidate interference: A1 (top 5) right, A20 now names another top-5 candidate": 1}
