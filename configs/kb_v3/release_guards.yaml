@@ -58,8 +58,8 @@ scope:
     from: [type_invariant, type_typical]
     to: product_specific
     reason: >-
-      S15 (EyeRounds instrument trays) lists tray instruments, each one product with a catalog number (e.g. "Scissor,
-      Stevens tenotomy curved ... Catalog: Storz E3562"); most segments are only the item name. A value read from one
+      S15 (EyeRounds instrument trays) lists tray instruments, each one product (item name, catalog number, sometimes
+      typical uses); most segments are only the item name. A value read from one
       listed product ("19 Gage Curved Lacrymal Cannula" -> curved) is not a type-level fact, the same rule as for a
       manufacturer catalog (src/surgir_kb/kb_v2/llm_extract.py). Several listed variants of one instrument keep
       variant_specific.
