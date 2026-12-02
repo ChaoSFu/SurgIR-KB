@@ -16,6 +16,7 @@ from surgir_bench.knowledge import candidate_kb
 from surgir_bench.methods.candidate_rec import KNOWLEDGE, input_key
 from surgir_bench.retrieval import multigranular as mg
 
+P2 = ("names", "names_text", "names_text_image")                               # the phase-2 conditions A, B, C
 TYPES = ["type:kelly", "type:metz", "type:army", "type:plain", "type:crile", "type:mayo"]
 CARDS = [{"instrument_type_id": t, "canonical_name": n, "family_name": f, "family": f.lower(),
           "common_attributes": a, "variable_attributes": v}
@@ -97,7 +98,7 @@ def test_candidate_package_layers():
 
 def test_conditions_differ_only_in_candidate_knowledge(built, tmp_path):
     texts, images = {}, {}
-    for kn in KNOWLEDGE:
+    for kn in P2:
         r = _runner(_cfg(built, tmp_path, knowledge=kn))
         q = r.samples[0]
         parts, roles, shown = r.method.build_parts(q)
@@ -108,7 +109,7 @@ def test_conditions_differ_only_in_candidate_knowledge(built, tmp_path):
     assert "jaw surface: serrated; curvature: curved or straight" in texts["names_text"]
     assert "Documented visual features: none in the knowledge base." in texts["names_text"]        # coverage stays visible
     assert "Catalogue image" not in texts["names_text"] and texts["names_text_image"].count("Catalogue image:") == 5
-    assert [len(images[k]) for k in KNOWLEDGE] == [2, 2, 7]
+    assert [len(images[k]) for k in P2] == [2, 2, 7]
     assert all(r["view"] == "reference" and r["image_id"].endswith(":0") for r in images["names_text_image"][2:])   # rank-0 image
     strip = lambda s: "\n".join(x for x in s.replace("\n" + "Candidate", "\nCandidate").split("\n") if not x.startswith("Candidate "))  # noqa: E731
     assert strip(texts["names"]) == strip(texts["names_text"]) == strip(texts["names_text_image"])
@@ -180,7 +181,7 @@ def test_integrity_and_isolation(built, tmp_path):
                                                      "scripts/freeze_candidates_p2.py", "scripts/build_candidate_kb.py"))
     assert "ground_truth" not in src.replace("ground_truth_read", "") and "evaluated_results" not in src and "test_v2" not in src
     assert hashlib.sha256((BENCH / "prompts/e4new_candidates_v1.yaml").read_bytes()).hexdigest()
-    assert json.dumps(KNOWLEDGE) == '{"names": "A", "names_text": "B", "names_text_image": "C"}'
+    assert json.dumps(KNOWLEDGE) == '{"names": "A", "names_text": "B", "names_text_image": "C", "names_image": "D"}'
 
 
 def test_evaluator_uses_only_runs_from_the_required_environment(tmp_path):
@@ -203,3 +204,85 @@ def test_evaluator_uses_only_runs_from_the_required_environment(tmp_path):
     why = {x["run"].rsplit("/", 1)[-1]: x["excluded_because"] for x in excluded}
     assert why["20261202-2_b"].startswith("python environment conda:base") and why["20261202-3_c"] == "status interrupted"
     assert mod.find_run(root, "C", "B1", "venv", ".venv")[0] is None
+
+
+def _refsel(built, tmp: Path, missing_type: str | None = None):
+    """A frozen query-conditioned selection that picks the rank-1 image of every type (rank 0 is the fixed one)."""
+    from surgir_bench.common import read_json as rj
+    root = tmp / "refsel"
+    rows = []
+    for q in read_jsonl(built.benchmark / "questions.jsonl"):
+        refs = {}
+        for t in TYPES:
+            if t == missing_type:
+                refs[t] = {"fallback": "no FineG reference of this type"}
+                continue
+            f = f"images/{t.split(':')[1]}_1.png"
+            refs[t] = {"reference_image_id": f"img:{t}:1", "file": f, "sha256": sha256_file(tmp / "fineg" / f), "rank_in_type": 1,
+                       "product_ids": [f"p:{t}"], "source_ids": ["p"], "image_type": "photo", "topCam_similarity": 0.5,
+                       "sideView_similarity": 0.4, "matched_rotation": 90, "reference_score": 0.45, "differs_from_fixed": True}
+        rows.append({"sample_id": q["sample_id"], "references": refs})
+    write_jsonl(root / "refsel.jsonl", rows)
+    write_json(root / "manifest.json", {"version": "refsel_v1", "rule": "test", "sample_list": {"name": "dev_v2"},
+                                        "fineg_kb": {"content_hash": rj(tmp / "fineg" / "fineg_kb_manifest.json")["content_hash"]},
+                                        "files": {"refsel.jsonl": sha256_file(root / "refsel.jsonl")}})
+    return root
+
+
+def test_d0_d1_and_top_k(built, tmp_path):
+    texts, roles, params = {}, {}, {}
+    for name, extra in (("A", {"knowledge": "names"}), ("D0", {"knowledge": "names_image"}),
+                        ("D1", {"knowledge": "names_image", "reference_selection": "query"})):
+        cfg = _cfg(built, tmp_path)
+        if name == "D1":
+            cfg["candidate_rec"]["reference_selection_root"] = str(_refsel(built, tmp_path, missing_type="type:metz"))
+        cfg["candidate_rec"].update(extra)
+        r = _runner(cfg)
+        parts, rl, shown = r.method.build_parts(r.samples[0])
+        texts[name] = "\n".join(p for p in parts if isinstance(p, str))
+        roles[name], params[name] = rl, r.fingerprint["method_params"]
+        if name == "D1":
+            sel = {s["type_id"]: s["reference_selection"] for s in shown}
+            assert sel["type:metz"].startswith("fixed_fallback") and sel["type:kelly"] == "query"
+            assert next(s for s in shown if s["type_id"] == "type:kelly")["reference_scores"]["matched_rotation"] == 90
+    assert "Documented visual features" not in texts["D0"] and texts["D0"].count("Catalogue image:") == 5
+    assert texts["D0"] == texts["D1"]                                           # D1 changes only the pixels of the catalogue images
+    assert texts["D0"].replace(" Catalogue image:", "") == texts["A"]           # D0 = A + images, nothing else
+    assert [x.get("image_id") for x in roles["D0"][2:]] == [f"img:{t}:0" for t in TYPES[:5]]
+    assert [x.get("image_id") for x in roles["D1"][2:]] == [f"img:{t}:1" if t != "type:metz" else "img:type:metz:0" for t in TYPES[:5]]
+    assert params["D0"]["condition"] == "D0" and "reference_selection" not in params["D0"]
+    assert params["D1"]["condition"] == "D1" and params["D1"]["reference_selection"] == "query" and params["D1"]["refsel_sha256"]
+    assert "reference_selection" not in params["A"] and params["A"]["condition"] == "A"
+    cfg = _cfg(built, tmp_path, top_k=6)
+    r = _runner(cfg)
+    assert len(r.method.build_parts(r.samples[0])[2]) == 6 and r.fingerprint["method_params"]["top_k"] == 6
+    bad = _cfg(built, tmp_path, knowledge="names_image")
+    bad["candidate_rec"].update(reference_selection="query", reference_selection_root=str(tmp_path / "refsel"))
+    (tmp_path / "refsel" / "refsel.jsonl").write_text((tmp_path / "refsel" / "refsel.jsonl").read_text() + "\n")
+    with pytest.raises(SystemExit, match="does not match its manifest"):
+        _runner(bad)
+
+
+def test_reference_selection_rule():
+    import numpy as np
+
+    from surgir_bench.retrieval import refsel
+    refs = [{"type_id": "t1", "image_id": "a", "rank_in_type": 0, "file": "a", "sha256": "1", "product_ids": ["x:1"], "modality": "illustration"},
+            {"type_id": "t1", "image_id": "b", "rank_in_type": 1, "file": "b", "sha256": "2", "product_ids": ["y:2"], "modality": "photo"},
+            {"type_id": "t1", "image_id": "c", "rank_in_type": 2, "file": "c", "sha256": "3", "product_ids": [], "modality": "photo"},
+            {"type_id": "t2", "image_id": "d", "rank_in_type": 0, "file": "d", "sha256": "4", "product_ids": [], "modality": "photo"}]
+    # query 0: b has the best top view only at 90 degrees, c the best side view; b wins on the same-reference mean
+    S_rot = np.zeros((2, 4, 4))
+    S_rot[0, 0] = [0.5, 0.5, 0.5, 0.5]
+    S_rot[0, 1] = [0.1, 0.9, 0.2, 0.2]
+    S_rot[0, 2] = [0.3, 0.3, 0.3, 0.3]
+    S_side = np.array([[0.4, 0.5, 0.8, 0.1], [0.5, 0.5, 0.5, 0.5]])
+    sc = refsel.reference_scores(S_rot, S_side, [0, 90, 180, 270])
+    out = refsel.select_all(sc, refs, ["t1", "t2", "t3"])
+    s = out[0]["t1"]
+    assert s["reference_image_id"] == "b" and s["matched_rotation"] == 90 and s["reference_score"] == pytest.approx(0.7)
+    assert s["topCam_similarity"] == pytest.approx(0.9) and s["sideView_similarity"] == pytest.approx(0.5) and s["source_ids"] == ["y"]
+    assert s["fixed_reference_image_id"] == "a" and s["differs_from_fixed"] and s["image_type"] == "photo"
+    assert out[1]["t1"]["reference_image_id"] == "a"                           # all tied -> lowest rank_in_type
+    assert out[0]["t2"]["n_references_of_type"] == 1 and not out[0]["t2"]["differs_from_fixed"]
+    assert out[0]["t3"] == {"fallback": "no FineG reference of this type"}

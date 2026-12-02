@@ -6,6 +6,9 @@ open-ended E1 task (prompts/e4new_candidates_v1.yaml). The conditions change onl
   names             A  canonical name, verified aliases, family
   names_text        B  + the documented visual features of KB v1 (the R13 attribute inventory)
   names_text_image  C  + one fixed whole-instrument catalogue image per candidate (FineG representative rank 0)
+  names_image       D0 names + one fixed catalogue image (no feature text)              phase 3
+                    D1 the same with the query-conditioned image (reference_selection: query, retrieval/refsel.py)
+top_k sets the number of candidates (5; phase 3 A20: 20 names).
 Model, query images, output format, candidate order and decoding stay identical. No ADR observations, no evidence
 scores, no second call. The task is open-ended: the model may answer outside the candidates (candidate-assisted open
 recognition, not closed-set). Inference never reads ground truth.
@@ -24,7 +27,8 @@ from ..common import load_yaml, read_json, utc_now, write_json
 from ..models.base import PreparedImage, VLMResult, prepare_image
 from .zero_shot import ZeroShotMethod
 
-KNOWLEDGE = {"names": "A", "names_text": "B", "names_text_image": "C"}
+KNOWLEDGE = {"names": "A", "names_text": "B", "names_text_image": "C", "names_image": "D"}
+SELECTIONS = ("fixed", "query")
 NON_OUTPUT_GENERATION = {"timeout", "max_retries", "concurrency", "batch_size"}
 
 
@@ -64,30 +68,61 @@ class CandidateRecMethod(ZeroShotMethod):
 
     def __init__(self, client, prompt_path: Path, prompt_version: str, prompt_sha256: str, input_mode: str, dataset_root: Path,
                  image_cfg: dict, experiment_id: str, run_id: str, cr_cfg: dict, candidates: dict[str, list[str]], generator: dict,
-                 kb_types: dict[str, dict], kb_manifest: dict, fineg_root: Path, cache_root: Path | None):
+                 kb_types: dict[str, dict], kb_manifest: dict, fineg_root: Path, cache_root: Path | None,
+                 refsel: dict[str, dict] | None = None, refsel_info: dict | None = None):
         if input_mode != "dual_view":
             raise NotImplementedError("E4-New is implemented for dual_view input")
         self.tpl = load_yaml(prompt_path)
         super().__init__(client, "", prompt_version, prompt_sha256, input_mode, dataset_root, image_cfg, experiment_id, run_id)
-        self.cfg = {"knowledge": "names", "top_k": 5, "reference_max_side": 512, **(cr_cfg or {})}
+        self.cfg = {"knowledge": "names", "top_k": 5, "reference_max_side": 512, "reference_selection": "fixed", **(cr_cfg or {})}
         if self.cfg["knowledge"] not in KNOWLEDGE:
             raise ValueError(f"candidate_rec.knowledge must be one of {sorted(KNOWLEDGE)}")
+        if self.cfg["reference_selection"] not in SELECTIONS:
+            raise ValueError(f"candidate_rec.reference_selection must be one of {SELECTIONS}")
+        if self.cfg["reference_selection"] == "query" and not refsel:
+            raise ValueError("reference_selection: query needs a frozen query-conditioned selection (scripts/build_refsel_p3.py)")
+        self.refsel, self.refsel_info = refsel or {}, refsel_info
         if int(self.cfg["top_k"]) < 1:
             raise ValueError("candidate_rec.top_k must be >= 1")
         self.candidates, self.generator, self.kb, self.kb_manifest = candidates, generator, kb_types, kb_manifest
         self.fineg_root, self.cache = fineg_root, InferenceCache(cache_root)
         self._ref_cache: dict[str, PreparedImage] = {}
 
+    @property
+    def condition(self) -> str:
+        c = KNOWLEDGE[self.cfg["knowledge"]]
+        if c == "D":
+            c = "D1" if self.cfg["reference_selection"] == "query" else "D0"
+        return c
+
     def fingerprint_params(self) -> dict:
-        return {"generator": self.generator["id"], "generator_name": self.generator["name"], "candidates_sha256": self.generator["sha256"],
-                "candidate_kb": self.kb_manifest["content_hash"], "condition": KNOWLEDGE[self.cfg["knowledge"]],
-                **{k: self.cfg[k] for k in ("knowledge", "top_k", "reference_max_side")}}
+        out = {"generator": self.generator["id"], "generator_name": self.generator["name"], "candidates_sha256": self.generator["sha256"],
+               "candidate_kb": self.kb_manifest["content_hash"], "condition": self.condition,
+               **{k: self.cfg[k] for k in ("knowledge", "top_k", "reference_max_side")}}
+        if self.cfg["reference_selection"] != "fixed":                 # phase-2 fingerprints stay unchanged
+            out.update(reference_selection=self.cfg["reference_selection"], refsel_sha256=(self.refsel_info or {}).get("sha256"))
+        return out
 
     def _ref_image(self, rel: str) -> PreparedImage:
         if rel not in self._ref_cache:
             self._ref_cache[rel] = prepare_image(self.fineg_root / rel, max_side=self.cfg["reference_max_side"],
                                                  encode_png=self.client.needs_png_bytes())
         return self._ref_cache[rel]
+
+    def reference_for(self, sample_id: str, type_id: str) -> dict | None:
+        """The catalogue image shown for one candidate: the fixed rank-0 representative, or the query-conditioned one
+        (falling back to the fixed one, with the reason, when no reference-level score exists)."""
+        fixed = self.kb[type_id].get("reference")
+        if self.cfg["reference_selection"] == "query":
+            s = (self.refsel.get(sample_id) or {}).get(type_id) or {}
+            if s.get("reference_image_id"):
+                return {"image_id": s["reference_image_id"], "file": s["file"], "selection": "query",
+                        "scores": {k: s.get(k) for k in ("topCam_similarity", "sideView_similarity", "matched_rotation", "reference_score",
+                                                         "image_type", "product_ids", "source_ids", "rank_in_type", "differs_from_fixed")}}
+            if fixed:
+                return {"image_id": fixed["image_id"], "file": fixed["file"], "selection": f"fixed_fallback: {s.get('fallback', 'no query-conditioned score')}"}
+            return None
+        return {"image_id": fixed["image_id"], "file": fixed["file"], "selection": "fixed"} if fixed else None
 
     def candidate_list(self, sample_id: str) -> list[str]:
         if sample_id not in self.candidates:
@@ -111,11 +146,15 @@ class CandidateRecMethod(ZeroShotMethod):
                 feats = [m["text"] for m in k["morphology"]]
                 line += t["features"].format(features="; ".join(feats)) if feats else t["no_features"]
                 info["n_features"] = len(feats)
-            if kn == "names_text_image" and k.get("reference"):
+            ref = self.reference_for(q["sample_id"], tid) if kn in ("names_text_image", "names_image") else None
+            if ref is not None:
                 parts.append(line + t["image_label"])
-                parts.append(self._ref_image(k["reference"]["file"]))
-                roles.append({"view": "reference", "type_id": tid, "image_id": k["reference"]["image_id"]})
-                info["reference"] = k["reference"]["image_id"]
+                parts.append(self._ref_image(ref["file"]))
+                roles.append({"view": "reference", "type_id": tid, "image_id": ref["image_id"], "selection": ref["selection"]})
+                info["reference"] = ref["image_id"]
+                info["reference_selection"] = ref["selection"]
+                if ref.get("scores"):
+                    info["reference_scores"] = ref["scores"]
             else:
                 parts.append(line)
             shown.append(info)
@@ -169,7 +208,8 @@ class CandidateRecMethod(ZeroShotMethod):
             images = [p for p in parts if not isinstance(p, str)]
             rec = self._record(q, images, res, roles=roles)
             rec["candidates"] = {"generator": self.generator["id"], "generator_name": self.generator["name"],
-                                 "condition": KNOWLEDGE[self.cfg["knowledge"]], "knowledge": self.cfg["knowledge"],
+                                 "condition": self.condition, "knowledge": self.cfg["knowledge"],
+                                 "reference_selection": self.cfg["reference_selection"],
                                  "top_k": int(self.cfg["top_k"]), "types": [s["type_id"] for s in shown], "shown": shown,
                                  "protocol": "candidate-assisted open recognition (answers outside the candidates allowed)"}
             rec["inference_cache"] = {"key": key, **cache}

@@ -36,7 +36,9 @@ candidate_rec:
   generator: B0
   candidate_kb_root: knowledge/candidate_kb_v1      # scripts/build_candidate_kb.py (KB v1)
   fineg_knowledge_root: knowledge/fineg_kb_v1       # reference images
-  knowledge: names                                  # names (A) | names_text (B) | names_text_image (C)
+  knowledge: names                                  # names (A) | names_text (B) | names_text_image (C) | names_image (D0 / D1)
+  reference_selection: fixed                     # fixed (rank-0 image) | query (D1: per-sample best image, phase 3)
+  reference_selection_root: retrieval/refsel_p3_dev_v2  # scripts/build_refsel_p3.py (used only with query)
   top_k: 5
   reference_max_side: 512
   inference_cache: results/_vlm_input_cache_mock    # identical inputs reuse the stored response

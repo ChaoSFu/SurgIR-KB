@@ -303,20 +303,39 @@ class Runner:
         fman = read_json(froot / "fineg_kb_manifest.json")
         if fman["content_hash"] != kman["inputs"]["fineg_kb"]["content_hash"]:
             raise SystemExit("FineG knowledge database differs from the one the candidate package was built on")
-        if cc.get("knowledge") == "names_text_image":
+        if cc.get("knowledge") in ("names_text_image", "names_image"):
             for r in kb.values():
                 if r.get("reference") and sha256_file(froot / r["reference"]["file"]) != r["reference"]["sha256"]:
                     raise SystemExit(f"reference image of {r['type_id']} does not match the candidate package")
         gen = {"id": g, "name": man["generators"][g]["name"], "sha256": csha, "exploratory": man["generators"][g]["exploratory"]}
+        refsel, refsel_info = None, None
+        if cc.get("reference_selection", "fixed") == "query":
+            if not cc.get("reference_selection_root"):
+                raise ValueError("reference_selection: query needs candidate_rec.reference_selection_root")
+            rroot = resolve_path(cc["reference_selection_root"])
+            rman = read_json(rroot / "manifest.json")
+            rsha = sha256_file(rroot / "refsel.jsonl")
+            if rsha != rman["files"]["refsel.jsonl"]:
+                raise SystemExit(f"{rel_to_bench(rroot / 'refsel.jsonl')} does not match its manifest - re-copy the reference selection")
+            if not str(rman["sample_list"].get("name", "")).startswith("dev"):
+                raise SystemExit("the reference selection must come from a dev split")
+            if rman["fineg_kb"]["content_hash"] != fman["content_hash"]:
+                raise SystemExit("the reference selection was made on another FineG knowledge database")
+            refsel = {r["sample_id"]: r["references"] for r in read_jsonl(rroot / "refsel.jsonl")}
+            for row in refsel.values():
+                for x in row.values():
+                    if x.get("reference_image_id") and sha256_file(froot / x["file"]) != x["sha256"]:
+                        raise SystemExit(f"query-conditioned reference {x['reference_image_id']} does not match its sha256")
+            refsel_info = {"sha256": rsha, "version": rman.get("version"), "rule": rman.get("rule"), "manifest_sha256": sha256_file(rroot / "manifest.json")}
         cache = cc.get("inference_cache", "results/_vlm_input_cache")
         self.candidate_rec_info = {"generator": {**gen, "rule": man["generators"][g]["rule"], "origin": man["generators"][g]["origin"]},
                                    "candidates_manifest_sha256": sha256_file(croot / "manifest.json"), "shared": man.get("shared"),
                                    "candidate_kb": {k: kman.get(k) for k in ("candidate_kb_version", "content_hash", "kb_v1_hash", "reference_rule", "coverage")},
-                                   "fineg_kb_content_hash": fman["content_hash"], "inference_cache": cache,
+                                   "fineg_kb_content_hash": fman["content_hash"], "inference_cache": cache, "reference_selection": refsel_info,
                                    "protocol": "candidate-assisted open recognition (open-ended E1 task; answers outside the candidates allowed)"}
-        params = {k: v for k, v in cc.items() if k in ("knowledge", "top_k", "reference_max_side")}
+        params = {k: v for k, v in cc.items() if k in ("knowledge", "top_k", "reference_max_side", "reference_selection")}
         return CandidateRecMethod(self.client, self.prompt_path, cr_cfg=params, candidates=cands, generator=gen, kb_types=kb, kb_manifest=kman,
-                                  fineg_root=froot, cache_root=resolve_path(cache) if cache else None, **common)
+                                  fineg_root=froot, cache_root=resolve_path(cache) if cache else None, refsel=refsel, refsel_info=refsel_info, **common)
 
     def _make_text_rag(self, common: dict):
         """E2: load the released SurgIR-KB Text Knowledge Base (read-only) and its BM25 / dense retriever."""
@@ -473,7 +492,7 @@ class Runner:
             n_img = 2 + int(ac.get("candidates_k", 5)) + int(ac.get("max_part_images", 4))
         if self.method.method_id == "candidate_rec":
             cc = self.cfg.get("candidate_rec") or {}
-            n_img = 2 + (int(cc.get("top_k", 5)) if cc.get("knowledge") == "names_text_image" else 0)
+            n_img = 2 + (int(cc.get("top_k", 5)) if cc.get("knowledge") in ("names_text_image", "names_image") else 0)
         calls = 2 if self.method.method_id in ("text_rag", "ad_vrag") else 1     # ad_vrag: upper bound (observe + answer)
         raise SystemExit(f"API run of {pending} samples ({calls * pending} calls, ~{calls * n_img * pending} images) exceeds run.api_confirm_threshold="
                          f"{self.cfg['run']['api_confirm_threshold']}. Estimated cost: {est}. Re-run with --yes after authorising the spend.")
