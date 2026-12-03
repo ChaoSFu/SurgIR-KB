@@ -336,7 +336,7 @@ class Runner:
                                    "candidates_manifest_sha256": sha256_file(croot / "manifest.json"), "shared": man.get("shared"),
                                    "candidate_kb": {k: kman.get(k) for k in ("candidate_kb_version", "content_hash", "kb_v1_hash", "reference_rule", "coverage")},
                                    "fineg_kb_content_hash": fman["content_hash"], "inference_cache": cache, "reference_selection": refsel_info,
-                                   "protocol": proto, "split": man["sample_list"].get("name"),
+                                   "test_protocol": proto, "split": man["sample_list"].get("name"),
                                    "protocol": "candidate-assisted open recognition (open-ended E1 task; answers outside the candidates allowed)"}
         params = {k: v for k, v in cc.items() if k in ("knowledge", "top_k", "reference_max_side", "reference_selection")}
         return CandidateRecMethod(self.client, self.prompt_path, cr_cfg=params, candidates=cands, generator=gen, kb_types=kb, kb_manifest=kman,

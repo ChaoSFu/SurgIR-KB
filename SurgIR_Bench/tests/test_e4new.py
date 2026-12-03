@@ -314,3 +314,15 @@ def test_phase3_evaluator_devices_and_attribution():
                           lambda k, s, lvl: k == "A1", lambda k, s: {"s1": "t:e", "s2": "t:a"}[s], lambda k, s: False, {"A1": 1, "A20": 1})
     assert att20 == {"candidate interference: A1 (top 5) right, A20 now names a rank 6-20 candidate": 1,
                      "candidate interference: A1 (top 5) right, A20 now names another top-5 candidate": 1}
+
+
+def test_runner_records_the_test_protocol(built, tmp_path):
+    from surgir_bench import protocol
+    v = protocol.verify("docs/test_v2_confirmation_plan.md")
+    cfg = _cfg(built, tmp_path, split="test_v2")
+    man = json.loads((tmp_path / "cands" / "manifest.json").read_text())
+    man["protocol"] = {"path": v["path"], "sha256": v["sha256"]}
+    (tmp_path / "cands" / "manifest.json").write_text(json.dumps(man))
+    r = _runner(cfg)
+    assert r.candidate_rec_info["test_protocol"] == v and r.candidate_rec_info["split"] == "test_v2"
+    assert r.candidate_rec_info["protocol"].startswith("candidate-assisted open recognition")
