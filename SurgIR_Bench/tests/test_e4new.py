@@ -169,7 +169,7 @@ def test_integrity_and_isolation(built, tmp_path):
         _runner(cfg)
     test_dir = tmp_path / "t"
     test_dir.mkdir()
-    with pytest.raises(SystemExit, match="dev split"):
+    with pytest.raises(SystemExit, match="records no approved protocol"):
         _runner(_cfg(built, test_dir, split="test_v2"))
     other = tmp_path / "u"
     other.mkdir()

@@ -284,8 +284,10 @@ class Runner:
         man = read_json(croot / "manifest.json")
         if g not in man["generators"]:
             raise SystemExit(f"generator {g} is not in {rel_to_bench(croot / 'manifest.json')} ({sorted(man['generators'])})")
-        if not str(man["sample_list"].get("name", "")).startswith("dev"):
-            raise SystemExit("frozen candidates must come from a dev split")
+        proto = None
+        if not str(man["sample_list"].get("name", "")).startswith("dev"):     # a test split only under the approved protocol
+            from .protocol import check_recorded
+            proto = check_recorded(man.get("protocol"), "the frozen candidates")
         cpath = croot / g / "candidates.jsonl"
         csha = sha256_file(cpath)
         if csha != man["generators"][g]["output"]["sha256"]:
@@ -318,7 +320,9 @@ class Runner:
             if rsha != rman["files"]["refsel.jsonl"]:
                 raise SystemExit(f"{rel_to_bench(rroot / 'refsel.jsonl')} does not match its manifest - re-copy the reference selection")
             if not str(rman["sample_list"].get("name", "")).startswith("dev"):
-                raise SystemExit("the reference selection must come from a dev split")
+                from .protocol import check_recorded
+                if check_recorded(rman.get("protocol"), "the reference selection")["sha256"] != (proto or {}).get("sha256"):
+                    raise SystemExit("the reference selection and the candidates were made under different protocols")
             if rman["fineg_kb"]["content_hash"] != fman["content_hash"]:
                 raise SystemExit("the reference selection was made on another FineG knowledge database")
             refsel = {r["sample_id"]: r["references"] for r in read_jsonl(rroot / "refsel.jsonl")}
@@ -332,6 +336,7 @@ class Runner:
                                    "candidates_manifest_sha256": sha256_file(croot / "manifest.json"), "shared": man.get("shared"),
                                    "candidate_kb": {k: kman.get(k) for k in ("candidate_kb_version", "content_hash", "kb_v1_hash", "reference_rule", "coverage")},
                                    "fineg_kb_content_hash": fman["content_hash"], "inference_cache": cache, "reference_selection": refsel_info,
+                                   "protocol": proto, "split": man["sample_list"].get("name"),
                                    "protocol": "candidate-assisted open recognition (open-ended E1 task; answers outside the candidates allowed)"}
         params = {k: v for k, v in cc.items() if k in ("knowledge", "top_k", "reference_max_side", "reference_selection")}
         return CandidateRecMethod(self.client, self.prompt_path, cr_cfg=params, candidates=cands, generator=gen, kb_types=kb, kb_manifest=kman,
