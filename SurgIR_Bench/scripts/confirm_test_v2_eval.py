@@ -5,7 +5,9 @@
 
 Runs once. Refuses to overwrite an existing report unless --rerun-reason is given (the reason is recorded). Checks that
 every run belongs to the approved protocol (frozen candidates of retrieval/confirm_test_v2 with the protocol hash, the
-.venv environment with transformers 5.24.1, one GPU), then reports:
+.venv environment with transformers 5.24.1, one GPU). Runs made with --no-eval (as the plan prescribes) are scored first,
+by the runner's own scorer (evaluate_run, frozen parser and aliases). Stops without writing anything if an arm has no
+completed run. Then reports:
   * retrieval arms (R12b, R13, R14 = B0, B1, B2, T1, text controls) - Recall@1/3/5/10/20, macro R@5, MRR;
   * recognition arms (E1, E2, E3, qwen4-max reference, A, B, C, D0, D1, A20, C-B1) - L1 / L2 / L3 strict / HEM, GT in the
     candidates, conditional L2, Unknown / invalid, per family, cost; on 516 records and 394 unique image pairs;
@@ -29,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from surgir_bench import protocol  # noqa: E402
 from surgir_bench.common import ENV_OVERRIDES, git_info, read_json, read_jsonl, rel_to_bench, resolve_path, utc_now, write_json  # noqa: E402
+from surgir_bench.evaluation.evaluate import evaluate_run  # noqa: E402
 from surgir_bench.evaluation.ground_truth import load_ground_truth  # noqa: E402
 from surgir_bench.evaluation.paired import cluster_key, mcnemar_exact, paired_bootstrap  # noqa: E402
 
@@ -84,6 +87,7 @@ def main() -> int:
     ap.add_argument("--candidate-kb", default="knowledge/candidate_kb_v1")
     ap.add_argument("--benchmark-root", default=os.environ.get(ENV_OVERRIDES["benchmark_root"], "benchmark"))
     ap.add_argument("--kb-root", default=os.environ.get(ENV_OVERRIDES["knowledge_base_root"], ".."))
+    ap.add_argument("--aliases", default="configs/answer_aliases.json")
     ap.add_argument("--n-resamples", type=int, default=10000)
     ap.add_argument("--out", default="reports/confirm_test_v2.md")
     ap.add_argument("--rerun-reason", help="required to overwrite an existing report; recorded in it")
@@ -110,6 +114,14 @@ def main() -> int:
     # ---- runs
     exp = {k: e for k, e, *_ in ARMS} | dict(x.split("=", 1) for x in a.exp)
     env_req = (a.env_kind, a.env_name) if a.backend != "mock" else (None, None)
+    # the plan runs inference with --no-eval: such runs are scored here, by the runner's own scorer with the frozen parser and aliases
+    scored = []
+    for root in sorted({resolve_path(a.results_root) / exp[key] / a.backend / a.model for key, *_ in ARMS}):
+        for d in sorted(root.glob("*")) if root.exists() else []:
+            m = d / "experiment_metadata.json"
+            if m.exists() and read_json(m).get("status") == "completed" and not (d / "evaluated_results.jsonl").exists():
+                evaluate_run(d, resolve_path(a.benchmark_root), resolve_path(a.aliases))
+                scored.append(rel_to_bench(d))
     runs, excluded, issues = {}, [], []
     for key, _e, cond, gen, k in ARMS:
         d, ex = e4.find_run(resolve_path(a.results_root) / exp[key] / a.backend / a.model, cond, gen, *env_req)
@@ -127,6 +139,8 @@ def main() -> int:
             if e4.run_env(meta)["transformers"] != a.transformers:
                 raise SystemExit(f"{key}: {rel_to_bench(d)} used transformers {e4.run_env(meta)['transformers']}")
         runs[key] = d
+    if issues:
+        raise SystemExit("not evaluated, every arm needs a completed run: " + "; ".join(issues))
     for key, path in (EXISTING | dict(x.split("=", 1) for x in a.existing)).items():
         d = resolve_path(path)
         env = e4.run_env(read_json(d / "experiment_metadata.json"))
@@ -286,7 +300,7 @@ def main() -> int:
 
     rep = {"protocol": proto, "split": {"name": sl.get("name"), "n": len(ids), "unique_pairs": len(uniq)}, "evaluated_at": utc_now(),
            "evaluator_git": {k: v for k, v in git_info().items() if k != "dirty_files"}, "runs": {k: rel_to_bench(d) for k, d in runs.items()},
-           "excluded_runs": excluded, "missing": issues, "results": res, "primary": hyp, "H4": h4, "secondary": secondary,
+           "excluded_runs": excluded, "scored_here": scored, "results": res, "primary": hyp, "H4": h4, "secondary": secondary,
            "sensitivity_L2T": sens, "decisions": dec, "retrieval": rmet, "bootstrap": {"n_resamples": a.n_resamples, "seed": 0},
            "evaluations": (previous or []) + [{"at": utc_now(), "reason": a.rerun_reason or "first evaluation",
                                                 "git": (git_info() or {}).get("commit_sha")}]}
@@ -305,7 +319,7 @@ def pct(x):
 def markdown(rep: dict) -> str:
     ci = lambda d: f"{100 * d['diff']:+.1f} [{100 * d['ci_low']:+.1f}, {100 * d['ci_high']:+.1f}]"  # noqa: E731
     L = [f"# Confirmation on {rep['split']['name']} ({rep['split']['n']} records, {rep['split']['unique_pairs']} unique image pairs)", "",
-         f"* protocol {rep['protocol']}", f"* evaluations {rep['evaluations']}", f"* missing {rep['missing']}", ""]
+         f"* protocol {rep['protocol']}", f"* evaluations {rep['evaluations']}", f"* scored here (runs made with --no-eval) {rep['scored_here']}", ""]
     L += ["## Primary family (Holm)", "", "| id | hypothesis | estimate (records) | 95% CI dup groups | unique +/- | p | p Holm | significant |", "|---|---|---|---|---|---|---|---|"]
     for h, x in rep["primary"].items():
         if h == "H5":

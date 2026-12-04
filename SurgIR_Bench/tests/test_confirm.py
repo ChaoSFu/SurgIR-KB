@@ -53,3 +53,23 @@ def test_confirmation_scripts_isolation():
     assert "ground_truth" not in src.replace("ground_truth_read", "") and "evaluated_results" not in src
     assert "protocol.require" in src and "protocol.require" in (BENCH / "scripts/confirm_test_v2_eval.py").read_text()
     assert "rerun_reason" in (BENCH / "scripts/confirm_test_v2_eval.py").read_text()
+
+
+def test_evaluator_stops_without_a_complete_set_of_runs(tmp_path, monkeypatch):
+    """A missing arm stops the evaluation before anything is written (it must not leave a partial, one-shot report)."""
+    import json
+    import sys
+    ev = _script("confirm_test_v2_eval")
+    sl = tmp_path / "dev_tmp.json"
+    sl.write_text(json.dumps({"name": "dev_tmp", "sample_ids": ["s1", "s2"]}))
+    cdir = tmp_path / "confirm"
+    (cdir / "candidates").mkdir(parents=True)
+    for p in (cdir / "manifest.json", cdir / "candidates" / "manifest.json"):
+        p.write_text(json.dumps({"protocol": None, "sample_list": {"name": "dev_tmp"}}))
+    out = tmp_path / "report.md"
+    monkeypatch.setattr(sys, "argv", ["x", "--sample-list", str(sl), "--confirm-dir", str(cdir), "--results-root", str(tmp_path / "results"),
+                                      "--out", str(out)])
+    with pytest.raises(SystemExit, match="not evaluated, every arm needs a completed run"):
+        ev.main()
+    assert not out.exists() and not out.with_suffix(".json").exists()
+    assert "evaluate_run(" in (BENCH / "scripts/confirm_test_v2_eval.py").read_text()
