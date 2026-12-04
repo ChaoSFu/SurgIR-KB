@@ -770,7 +770,8 @@ full 94-type space, rankings written without ground truth). Encoders live in `sr
   duplicate groups resampled whole.
 * All 5 samples outside R14's top 20 are hemostatic forceps, which DINOv2 ranked 1–4 and DINOv3 ranked 3–9.
 
-The R13 fix and the R14 visual branch were chosen after seeing dev results, so these numbers need confirming on test_v2.
+The R13 fix and the R14 visual branch were chosen after seeing dev results, so these numbers need confirming on test_v2
+(done in §10k: R14 beats R12b on test_v2).
 
 * Write-up, including the answers to the eight stage-3 questions: `docs/retrieval_stage3_dev_v2.md`.
 * KB/benchmark alignment audit (read-only), with its review checklist: `docs/kb_alignment_audit.md`,
@@ -969,6 +970,40 @@ SigLIP2 and Qwen3.5-9B. All four new runs used one A100 and the `.venv` environm
   (+2 / -25). Only 1 of the 33 newly recalled samples is answered correctly.
 * Write-up: `docs/retrieval_p3_dev_v2.md`. Local case page with images: `reports/p3_cases_dev_v2.html` (git-ignored).
 
+## 10k. test_v2 confirmation (one-shot, pre-registered)
+
+The dev_v2 conclusions of phases 2 and 3 were checked once on test_v2 (516 records, 394 unique image pairs, the same
+47 classes as dev_v2), following the approved plan `docs/test_v2_confirmation_plan.md` (commit c3e1545). test_v2 is now
+unblinded and must not be used for further method development.
+
+* **Gate.** `src/surgir_bench/protocol.py` accepts a test split only with the approved, committed, unmodified plan, and
+  every output records its hash. `scripts/confirm_test_v2_retrieval.py` (Mac, no ground truth) writes the frozen
+  candidates and reference selections; its `--check-dev` mode reproduced all 25 stored dev outputs exactly.
+* **Runs.** The seven recognition arms ran on one A100 in `.venv` with `--no-eval`.
+  `scripts/confirm_test_v2_eval.py --protocol docs/test_v2_confirmation_plan.md` scores them and evaluates everything
+  once. It refuses to overwrite its report unless `--rerun-reason` is given, and records that reason.
+
+| Hypothesis (L2, Holm over 7) | test_v2 | 95% CI (dup groups) | Holm p | dev_v2 |
+|---|---:|---|---:|---:|
+| H2a-c: A > E1 / E2 / E3 | +25.4 / +24.6 / +19.4 | lower bounds +20.5 / +19.8 / +13.7 | < 1e-9 | +37.9 / +37.1 / +31.5 |
+| H3: B < A (KB v1 text) | -3.1 | [-7.3, +1.0] | 0.135 | -16.9 |
+| H5: (C - B) - (D0 - A) | +0.4 | [-3.5, +4.4] | 0.73 | +16.9 |
+| H6: D1 != D0 | -2.9 | [-5.7, -0.2] | 0.060 | +4.0 |
+| H7: A20 < A | -7.9 | [-11.7, -4.4] | 0.0016 | -18.5 |
+
+* **Confirmed.** Candidate-assisted recognition with names only (A, L2 29.3%) beats E1, E2 and E3. Top-20 candidates
+  hurt.
+* **Not confirmed on test_v2.** KB v1 text harm (H3), the text x image interaction (H5), and D1 vs D0 (H6, which points
+  the other way).
+* **Decisions.** Under the plan's rules, A stays the default (D1 is not adopted), and "more candidates lower
+  recognition" is reported.
+* **H4 (descriptive).** D0 - A is +4.8 [+1.4, +8.4]. The class-resampled interval [-0.6, +10.4] crosses 0.
+* **Retrieval.** R14 beats R12b again (R@5 +16.7, MRR +0.132). B1 adds nothing.
+* **Reference.** qwen4-max zero-shot reaches an L2 of 30.6%.
+* **Deviation (logged).** The first evaluation could not find the `--no-eval` runs and wrote a partial report. The
+  evaluator was fixed (aef253a) and the evaluation re-run with a recorded reason; no analysis or setting changed.
+* Write-up: `docs/test_v2_confirmation_report.md`. Full local report: `reports/confirm_test_v2.{md,json}` (git-ignored).
+
 ## 11. Status and known issues
 
 | item | status |
@@ -980,11 +1015,12 @@ SigLIP2 and Qwen3.5-9B. All four new runs used one A100 and the `.venv` environm
 | E2 text RAG (describe call, text-KB retrieval, answer call, diagnostics) | implemented and tested (mock end to end on the real text KB `text_kb-1.0+17ac6e2f6202`); **VLM runs pending on the server** |
 | E3 FineG-RAG (knowledge DB, retrieval, prompt, method, diagnostics) | implemented and tested; knowledge DB and retrieval run on the real data; **VLM runs pending on the server** |
 | E4 AD-VRAG (evidence package, recall, trigger, observe, part retrieval, answer, controls, diagnostics) | implemented and tested (mock end to end on the real KBs, real DINOv2 self-check on the Mac); **VLM runs pending on the server** |
-| retrieval diagnostics, stages 1-3 (§10d-10f) | implemented, tested and run on dev_v2 only; **not run on test_v2** |
+| retrieval diagnostics, stages 1-3 (§10d-10f) | implemented, tested and run on dev_v2; R12b, R13 and R14 also evaluated once on test_v2 in the confirmation (§10k: R14 beats R12b); the other arms **not run on test_v2** |
 | ADR, Phase 4 (§10g) | run on dev_v2: adr_v1 and adr_v2 pilots, full dev_v2 with adr_v2. ADR lowers R@1 (A2 34.7% -> 25.0%, p=0.02) through wrong fine-detail observations; see `docs/adr_phase4_dev_v2.md` §13-14; **not run on test_v2** |
-| multi-granular text retrieval, phase 1 (§10h) | implemented, tested and run on dev_v2 only: multi-granular and view-aware text do worse than R13; see `docs/retrieval_mg_phase1_dev_v2.md`; **not run on test_v2** |
-| knowledge effectiveness and E4-New recognition, phase 2 (§10i) | implemented, tested and run on dev_v2 only (Qwen3.5-9B on the server): names carry the gain, KB v1 text lowers L2; see `docs/retrieval_p2_dev_v2.md`; **not run on test_v2** |
-| visual evidence effectiveness, phase 3 (§10j) | implemented, tested and run on dev_v2 only (one A100): images alone do not help, top-20 names hurt; see `docs/retrieval_p3_dev_v2.md`; **not run on test_v2** |
+| multi-granular text retrieval, phase 1 (§10h) | implemented, tested and run on dev_v2: multi-granular and view-aware text do worse than R13; see `docs/retrieval_mg_phase1_dev_v2.md`; only T1 (names, = K0) and the B1 / B2 generators were run on test_v2 (§10k); T2-T4 **not run on test_v2** |
+| knowledge effectiveness and E4-New recognition, phase 2 (§10i) | implemented, tested and run on dev_v2 (Qwen3.5-9B on the server): names carry the gain, KB v1 text lowers L2; see `docs/retrieval_p2_dev_v2.md`; on test_v2 (§10k) A > E1 / E2 / E3 is confirmed, the KB v1 text harm is **not confirmed** |
+| visual evidence effectiveness, phase 3 (§10j) | implemented, tested and run on dev_v2 (one A100): images alone do not help, top-20 names hurt; see `docs/retrieval_p3_dev_v2.md`; on test_v2 (§10k) top-20 names hurt (confirmed), D1 vs D0 and the text x image interaction are **not confirmed** |
+| test_v2 confirmation (§10k) | run once under the approved plan (c3e1545); see `docs/test_v2_confirmation_report.md`; test_v2 is now unblinded |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
