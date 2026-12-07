@@ -71,6 +71,8 @@ def main() -> int:
     ap.add_argument("--ng4", default="retrieval/ng4_dev_v2")
     ap.add_argument("--n-resamples", type=int, default=10000)
     ap.add_argument("--out", default="reports/ng4_retrieval_dev_v2.md")
+    ap.add_argument("--page", default="reports/ng4_retrieval_cases_dev_v2.html")
+    ap.add_argument("--dataset-root", default=os.environ.get(ENV_OVERRIDES["dataset_root"], "FGVC12_CVPR2025_Datasets"))
     a = ap.parse_args()
     sl_path = resolve_path(a.sample_list)
     sl = read_json(sl_path)
@@ -166,7 +168,50 @@ def main() -> int:
     write_json(out.with_suffix(".json"), rep)
     out.write_text(markdown(rep), encoding="utf-8")
     print(markdown(rep))
+    page(resolve_path(a.page), a, rep, R, F, ids, gtt, gfam, types, family_of, methods)
     return 0
+
+
+def page(out: Path, a, rep, R, F, ids, gtt, gfam, types, family_of, methods) -> None:
+    """Local page (benchmark images): records whose GT enters or leaves the top 5 under H2 / H3 / H4 against H0."""
+    import base64
+    import html
+    import io
+    from PIL import Image
+    qs = {q["sample_id"]: q for q in read_jsonl(resolve_path(a.benchmark_root) / "questions.jsonl") if q["sample_id"] in set(ids)}
+    root = resolve_path(a.dataset_root)
+
+    def tb(path):
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+        im.thumbnail((170, 170))
+        buf = io.BytesIO()
+        im.save(buf, format="JPEG", quality=70)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+    tags = defaultdict(list)
+    for key, c in rep["comparisons"].items():
+        if key.endswith("vs H0"):
+            for s in c["R@5"]["gained_ids"]:
+                tags[s].append(f"{key.split()[0]} into top 5")
+            for s in c["R@5"]["lost_ids"]:
+                tags[s].append(f"{key.split()[0]} out of top 5")
+    H = ["<!doctype html><meta charset='utf-8'><title>NG phase 4 retrieval cases (dev_v2, local)</title><style>body{font:13px system-ui;margin:16px}"
+         ".c{border:1px solid #ccc;margin:10px 0;padding:6px} td{vertical-align:top;padding:2px 8px} .gt{background:#fff1b8;font-weight:600} img{margin:2px}</style>",
+         "<h1>NG phase 4: family priors over the R14 top 20 (dev_v2) - local file</h1><p>Benchmark images: local research use only. "
+         "Yellow = GT type / GT family. Each prior's first three families are listed under the table.</p>"]
+    for s in sorted(tags):
+        q = qs[s]
+        H.append(f"<div class='c'><b>{html.escape(s)}</b> GT {html.escape(types[gtt[s]]['canonical_name'])} ({html.escape(gfam[s])}) - {html.escape('; '.join(tags[s]))}<br>")
+        H += [f"<img src='{tb(root / im['path'])}'>" for im in q["images"]]
+        H.append("<table><tr>" + "".join(f"<th>{m}</th>" for m in methods) + "</tr>")
+        for i in range(10):
+            H.append("<tr>" + "".join(f"<td class='{'gt' if R[m][s][i] == gtt[s] else ''}'>{i + 1}. {html.escape(types[R[m][s][i]]['canonical_name'])} "
+                                      f"<small>({html.escape(family_of[R[m][s][i]])})</small></td>" for m in methods) + "</tr>")
+        H.append("<tr>" + "".join("<td><small>" + ", ".join(f"<span class='{'gt' if f == gfam[s] else ''}'>{html.escape(f)}</span>" for f in F[m][s][:3])
+                                  + "</small></td>" for m in methods) + "</tr></table></div>")
+    out.write_text("\n".join(H), encoding="utf-8")
+    print(f"written: {out.name} ({len(tags)} records)")
 
 
 def markdown(rep: dict) -> str:
