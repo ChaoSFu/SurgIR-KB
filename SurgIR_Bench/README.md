@@ -1100,7 +1100,7 @@ training and no test_v2.
 
 | 124 records | R@1 | R@5 | R@10 | MRR |
 |---|---:|---:|---:|---:|
-| H0 R14 | 34.7% | 69.3% | 83.1% | 0.509 |
+| H0 R14 | 34.7% | 69.4% | 83.1% | 0.509 |
 | H1 | 34.7% | 70.2% | 87.1% | 0.518 |
 | H2 | 36.3% | **75.8%** | 87.1% | 0.527 |
 | oracle (GT family first; evaluation only) | 57.3% | 89.5% | 96.0% | 0.712 |
@@ -1150,7 +1150,7 @@ training and no test_v2.
 | test_v2 confirmation (§10k) | run once under the approved plan (c3e1545); see `docs/test_v2_confirmation_report.md`; test_v2 is now unblinded |
 | Next Generation phase 1, small-set candidate comparison (§10l) | implemented, tested and run on dev_v2 only (one A100), exploratory: no method beats P0, setwise gains over top 20 come from the top-5 fallback; see `docs/ng1_small_set_dev_v2.md`; **not run on test_v2** (the method refuses test splits) |
 | Next Generation phase 2, structure-aware part matching (§10m) | audit and KB-only matching implemented, tested and run (Mac, no VLM), exploratory: the working end is weaker than the global view (R@1 -12.1), so the 2B gate failed and no dev_v2 rerank was run; see `docs/ng2_structure_matching_dev_v2.md`; **not run on test_v2** |
-| Next Generation phase 3, family priors and domain-reducing matching (§10n) | implemented, tested and run (Mac, no VLM), exploratory: the image-to-family-text prior H2 raises R@5 69.3% -> 75.8% on dev_v2 (small families only, needs confirmation); grayscale / edge maps give no reliable gain and the silhouette route is blocked; see `docs/ng3_hierarchy_domain_dev_v2.md`; **not run on test_v2** |
+| Next Generation phase 3, family priors and domain-reducing matching (§10n) | implemented, tested and run (Mac, no VLM), exploratory: the image-to-family-text prior H2 raises R@5 69.4% -> 75.8% on dev_v2 (small families only, needs confirmation); grayscale / edge maps give no reliable gain and the silhouette route is blocked; see `docs/ng3_hierarchy_domain_dev_v2.md`; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

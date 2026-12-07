@@ -55,7 +55,7 @@ def test_score_family_order_and_oracle_is_family_first():
 def test_hierarchy_evaluator_summary_and_dev_guard(tmp_path):
     ev = load_script("eval_ng3_hierarchy")
     s = ev.summary([1, 4, None, 12])
-    assert s["R@1"] == 0.25 and s["R@5"] == 0.5 and s["R@20"] == 0.75 and s["MRR"] == round((1 + 0.25 + 0 + 1 / 12) / 4, 4)
+    assert s["R@1"] == 0.25 and s["R@5"] == 0.5 and s["R@20"] == 0.75 and s["MRR"] == round((1 + 0.25 + 0 + 1 / 12) / 4, 6)
     with pytest.raises(SystemExit, match="dev_v2 only"):
         ev.refuse_test(tmp_path / "test_v2_seed42.json", {"name": "test_v2"})
     rk = load_script("ng3_hierarchy")

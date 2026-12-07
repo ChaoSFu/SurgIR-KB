@@ -50,8 +50,8 @@ def rank_of(r: list[str], t: str) -> int | None:
 
 
 def summary(ranks: list[int | None]) -> dict:
-    out = {f"R@{k}": round(float(np.mean([x is not None and x <= k for x in ranks])), 4) for k in KS}
-    out["MRR"] = round(float(np.mean([1.0 / x if x else 0.0 for x in ranks])), 4)
+    out = {f"R@{k}": round(float(np.mean([x is not None and x <= k for x in ranks])), 6) for k in KS}
+    out["MRR"] = round(float(np.mean([1.0 / x if x else 0.0 for x in ranks])), 6)
     return out
 
 
