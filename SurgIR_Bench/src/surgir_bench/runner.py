@@ -46,7 +46,8 @@ DEFAULTS = {
     "evaluation": {"aliases": "configs/answer_aliases.json", "run_after_inference": True},
     "knowledge_base_root": "..",
 }
-METHODS = {"zero_shot": "vlm_zero_shot", "fineg_rag": "fineg_rag", "text_rag": "text_rag", "ad_vrag": "ad_vrag", "candidate_rec": "candidate_rec"}
+METHODS = {"zero_shot": "vlm_zero_shot", "fineg_rag": "fineg_rag", "text_rag": "text_rag", "ad_vrag": "ad_vrag", "candidate_rec": "candidate_rec",
+           "candidate_compare": "candidate_compare"}
 # generation keys that cannot change model outputs (excluded from the resume fingerprint)
 _NON_OUTPUT_KEYS = {"timeout", "max_retries", "concurrency"}
 
@@ -218,6 +219,8 @@ class Runner:
             return self._make_ad_vrag(common)
         if exp["method"] == "candidate_rec":
             return self._make_candidate_rec(common)
+        if exp["method"] == "candidate_compare":
+            return self._make_candidate_compare(common)
         from .methods.fineg_rag import FineGRAGMethod
         from .retrieval.visual import load_fineg_kb, load_retrieval
         fc = self.cfg.get("fineg") or {}
@@ -342,6 +345,61 @@ class Runner:
         return CandidateRecMethod(self.client, self.prompt_path, cr_cfg=params, candidates=cands, generator=gen, kb_types=kb, kb_manifest=kman,
                                   fineg_root=froot, cache_root=resolve_path(cache) if cache else None, refsel=refsel, refsel_info=refsel_info, **common)
 
+    def _make_candidate_compare(self, common: dict):
+        """Next Generation phase 1 (dev_v2 only, exploratory): small-set comparisons over the frozen R14 ranking, names only."""
+        from .methods.candidate_compare import MODES, POOL, SWAP_RULE, SWAP_SUBSET, CandidateCompareMethod, swap_subset
+        cc = dict(self.cfg.get("candidate_compare") or {})
+        for k in ("candidates_root", "generator", "candidate_kb_root", "mode", "final_prompt"):
+            if not cc.get(k):
+                raise ValueError(f"method candidate_compare needs candidate_compare.{k} in the config")
+        if cc["mode"] not in MODES:
+            raise ValueError(f"candidate_compare.mode must be one of {sorted(MODES)}")
+        from .protocol import is_test
+        sl = read_json(resolve_path(self.args.sample_list)) if self.args.sample_list else {}
+        croot, g = resolve_path(cc["candidates_root"]), str(cc["generator"])
+        man = read_json(croot / "manifest.json")
+        split = str(man["sample_list"].get("name", ""))
+        if is_test(sl.get("name") if isinstance(sl, dict) else None, self.args.sample_list) or not split.startswith("dev"):
+            raise SystemExit("candidate_compare is an exploratory dev_v2-only method: test splits are never read or run")
+        if g not in man["generators"]:
+            raise SystemExit(f"generator {g} is not in {rel_to_bench(croot / 'manifest.json')} ({sorted(man['generators'])})")
+        cpath = croot / g / "candidates.jsonl"
+        csha = sha256_file(cpath)
+        if csha != man["generators"][g]["output"]["sha256"]:
+            raise SystemExit(f"{rel_to_bench(cpath)} does not match its manifest - re-copy the frozen candidates")
+        cands = {r["sample_id"]: r["ranking"] for r in read_jsonl(cpath)}
+        missing = [q["sample_id"] for q in self.samples if q["sample_id"] not in cands]
+        if missing:
+            raise SystemExit(f"{len(missing)} selected samples have no frozen candidates (e.g. {missing[:3]}); only {split} is frozen")
+        short = [s for s, r in cands.items() if len(r) < POOL[cc["mode"]]]
+        if short:
+            raise SystemExit(f"{len(short)} frozen rankings are shorter than the {POOL[cc['mode']]} candidates mode {cc['mode']} needs")
+        kroot = resolve_path(cc["candidate_kb_root"])
+        kman = read_json(kroot / "manifest.json")
+        if sha256_file(kroot / "types.jsonl") != kman["files"]["types.jsonl"]:
+            raise SystemExit("candidate knowledge package does not match its manifest - rebuild or re-copy it")
+        kb = {r["type_id"]: r for r in read_jsonl(kroot / "types.jsonl")}
+        unknown = sorted({t for r in cands.values() for t in r[: POOL[cc["mode"]]] if t not in kb})
+        if unknown:
+            raise SystemExit(f"candidate types without a knowledge card: {unknown[:5]}")
+        fpath = resolve_path(cc["final_prompt"])
+        final_prompt = {"path": fpath, "sha256": sha256_file(fpath)}
+        swap_keys = swap_subset([q for q in self.questions_all if q["sample_id"] in cands], SWAP_SUBSET)   # fixed, not configurable
+        gen = {"id": g, "name": man["generators"][g]["name"], "sha256": csha, "exploratory": man["generators"][g]["exploratory"]}
+        cache = cc.get("inference_cache", "results/_vlm_input_cache_ng1")
+        self.candidate_compare_info = {
+            "generator": {**gen, "rule": man["generators"][g]["rule"], "origin": man["generators"][g]["origin"]},
+            "candidates_manifest_sha256": sha256_file(croot / "manifest.json"), "split": split, "mode": cc["mode"], "condition": MODES[cc["mode"]],
+            "candidate_kb": {k: kman.get(k) for k in ("candidate_kb_version", "content_hash", "kb_v1_hash")},
+            "final_prompt": {"path": rel_to_bench(fpath), "sha256": final_prompt["sha256"]},
+            "swap_subset": {"rule": SWAP_RULE, "n": len(swap_keys), "pairs": [list(k) for k in swap_keys]} if cc["mode"] == "pairwise" else None,
+            "inference_cache": cache, "exploratory": True,
+            "protocol": ("candidate-restricted identification (diagnostic)" if cc["mode"] in ("select", "pairwise")
+                         else "candidate-assisted open recognition over a compact set")}
+        return CandidateCompareMethod(self.client, self.prompt_path, mode=cc["mode"], candidates=cands, generator=gen, kb_types=kb,
+                                      kb_manifest=kman, cache_root=resolve_path(cache) if cache else None, final_prompt=final_prompt,
+                                      swap_keys=swap_keys, **common)
+
     def _make_text_rag(self, common: dict):
         """E2: load the released SurgIR-KB Text Knowledge Base (read-only) and its BM25 / dense retriever."""
         from .methods.text_rag import TextRAGMethod
@@ -465,6 +523,7 @@ class Runner:
             "method_params": self.method.fingerprint_params() or None, "fineg": getattr(self, "fineg_info", None),
             "text_kb": getattr(self, "text_kb_info", None), "ad_vrag": getattr(self, "ad_vrag_info", None),
             "candidate_rec": getattr(self, "candidate_rec_info", None),
+            "candidate_compare": getattr(self, "candidate_compare_info", None),
             "started_at": started, "ended_at": ended, "git": git_info(),
             "benchmark": {"benchmark_id": mf["benchmark_id"], "benchmark_version": mf["benchmark_version"],
                           "content_hash": mf["content_hash"], "questions_sha256": mf["files"]["questions.jsonl"]["sha256"],
@@ -499,6 +558,8 @@ class Runner:
             cc = self.cfg.get("candidate_rec") or {}
             n_img = 2 + (int(cc.get("top_k", 5)) if cc.get("knowledge") in ("names_text_image", "names_image") else 0)
         calls = 2 if self.method.method_id in ("text_rag", "ad_vrag") else 1     # ad_vrag: upper bound (observe + answer)
+        if self.method.method_id == "candidate_compare":       # upper bound per sample (pairwise: 10 pairs, swapped on the subset)
+            calls = {"select": 1, "pairwise": 20, "setwise": 5, "setwise_prior": 5}[(self.cfg.get("candidate_compare") or {}).get("mode")]
         raise SystemExit(f"API run of {pending} samples ({calls * pending} calls, ~{calls * n_img * pending} images) exceeds run.api_confirm_threshold="
                          f"{self.cfg['run']['api_confirm_threshold']}. Estimated cost: {est}. Re-run with --yes after authorising the spend.")
 

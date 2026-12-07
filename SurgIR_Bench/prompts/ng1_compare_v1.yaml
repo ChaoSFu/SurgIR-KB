@@ -1,0 +1,35 @@
+# Next Generation phase 1 (small-set candidate comparison) prompts, version ng1_compare_v1. dev_v2 only, exploratory.
+# Two candidate-restricted comparison tasks over the frozen R14 ranking; the final open recognition of P4 / P5 uses the
+# unchanged E4-New prompt (prompts/e4new_candidates_v1.yaml, names only).
+#   select    P2 and each P4 / P5 group: the query images and up to 5 candidates (canonical name, verified aliases,
+#             family, in R14 order) -> one candidate number or "Unknown".
+#   pairwise  P3: the query images and two candidates -> "A", "B", "Neither" or "Uncertain".
+# Candidate lines, query layout and the knowledge given are word for word those of condition A (no feature text, no
+# reference images). Fixed before any run; not tuned.
+version: ng1_compare_v1
+intro: "You are a surgical instrument recognition assistant."
+query_intro: "Query images: the following two images show the same surgical instrument from different viewpoints."
+query_image_labels:
+  - "Query Image 1: Top view."
+  - "Query Image 2: Side view."
+aliases: " Also called: {aliases}."
+select:
+  candidates_intro: "Candidate instrument types from a knowledge base built from official manufacturer catalogues. They may or may not include the query instrument:"
+  candidate_label: "Candidate {i}: {name} (family: {family})."
+  instruction: |-
+    Which candidate is the instrument shown in the query images? Choose a candidate only if it is consistent with the query images.
+    If none of the candidates matches the query instrument, answer "Unknown".
+    Answer directly: do not describe the images, compare the candidates or explain your reasoning.
+    Return only a valid JSON object:
+    {"candidate": <the candidate number, or "Unknown">}
+pairwise:
+  candidates_intro: "Two candidate instrument types from a knowledge base built from official manufacturer catalogues. They may or may not include the query instrument:"
+  candidate_label: "Candidate {i}: {name} (family: {family})."
+  instruction: |-
+    Which of the two candidates is the instrument shown in the query images?
+    Answer "A" or "B" if that candidate matches the query instrument better than the other one.
+    Answer "Neither" if neither candidate matches the query instrument.
+    Answer "Uncertain" if the images do not allow you to decide between the two candidates.
+    Answer directly: do not describe the images, compare the candidates or explain your reasoning.
+    Return only a valid JSON object:
+    {"answer": "A" | "B" | "Neither" | "Uncertain"}

@@ -1,0 +1,54 @@
+# Offline pipeline test of Next Generation phase 1 (no GPU). Outputs are configured strings, NOT model predictions.
+# Choose the mode with --set candidate_compare.mode=select|pairwise|setwise|setwise_prior.
+experiment:
+  id: NG1Mock
+  method: candidate_compare
+  input_mode: dual_view
+  prompt: prompts/ng1_compare_v1.yaml
+  prompt_version: ng1_compare_v1
+  seed: 42
+
+dataset:
+  root: FGVC12_CVPR2025_Datasets
+  benchmark_root: benchmark
+  verify_images: true
+
+image:
+  max_side: null
+  max_pixels: null
+
+model:
+  backend: mock
+  name: mock-ng1
+  mode: hash_cycle
+  prompt_rules:
+    - contains: '{"candidate":'
+      responses: ['{"candidate": 1}', '{"candidate": 2}', '{"candidate": "Unknown"}', 'candidate three']
+    - contains: '{"answer":'
+      responses: ['{"answer": "A"}', '{"answer": "B"}', '{"answer": "Neither"}', '{"answer": "Uncertain"}']
+  responses:
+    - '{"L1": "Clamps", "L2": "Kelly Clamp", "L3": "Curved"}'
+    - '{"L1": "Unknown", "L2": "Unknown", "L3": "Unknown"}'
+
+generation:
+  max_new_tokens: 64
+  batch_size: 1
+
+candidate_compare:
+  candidates_root: retrieval/candidates_p2_dev_v2
+  generator: B0
+  candidate_kb_root: knowledge/candidate_kb_v1
+  final_prompt: prompts/e4new_candidates_v1.yaml
+  mode: select
+  inference_cache: results/_vlm_input_cache_ng1_mock
+
+output:
+  root: results
+
+run:
+  abort_after_consecutive_errors: 10
+  progress_every: 20
+
+evaluation:
+  aliases: configs/answer_aliases.json
+  run_after_inference: true

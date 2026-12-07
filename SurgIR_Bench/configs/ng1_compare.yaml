@@ -1,0 +1,19 @@
+# Next Generation phase 1: small-set candidate comparison (dev_v2 only, exploratory). An overlay on an E4-New config,
+# so the model, decoding, dataset and paths stay exactly those of P0 / P1 (condition A, one A100, .venv):
+#   python scripts/run_experiment.py --config configs/e4new_qwen35_9b_local.server.yaml --overlay configs/ng1_compare.yaml \
+#     --sample-list benchmark/splits/dev_v2_seed42.json --no-eval --set experiment.id=NG1P2 --set candidate_compare.mode=select
+# modes: select (P2) | pairwise (P3) | setwise (P4) | setwise_prior (P5; run after P4 with the same cache, which serves
+# its group calls). Test splits are refused. Needs on the server: retrieval/candidates_p2_dev_v2, knowledge/candidate_kb_v1.
+experiment:
+  id: NG1
+  method: candidate_compare
+  prompt: prompts/ng1_compare_v1.yaml
+  prompt_version: ng1_compare_v1
+
+candidate_compare:
+  candidates_root: retrieval/candidates_p2_dev_v2   # frozen R14 ranking (generator B0), 94 types per sample
+  generator: B0
+  candidate_kb_root: knowledge/candidate_kb_v1      # canonical names, verified aliases, families (read-only)
+  final_prompt: prompts/e4new_candidates_v1.yaml    # P4 / P5 final open recognition, unchanged (condition A)
+  mode: select
+  inference_cache: results/_vlm_input_cache_ng1     # fresh cache for this phase
