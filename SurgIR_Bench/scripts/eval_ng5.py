@@ -21,6 +21,11 @@ Primary comparisons (fixed before the runs; Holm over the 9):
   by resampling duplicate groups and classes (10,000, seed 0); two-sided bootstrap p from the duplicate-group draws.
 Every interval of a difference also gets the duplicate-group and class bootstrap. A difference that is significant for
 one model and not the other is never read as an interaction; only the interaction term is.
+
+Reference arm (protocol amendment, descriptive only, never in the Holm family): Model B again in M0-M3 with the
+provider-default decoding (runs <r-prefix>M0 ... M3, thinking as shipped). Reported: its own metrics and within-model
+effects, reference minus main per condition (same model, decoding changed), the difference of each effect between
+the two decodings (paired cluster bootstrap), and a drift check of reference M0 against the recorded E1 API run.
 """
 from __future__ import annotations
 
@@ -106,6 +111,10 @@ def main() -> int:
     ap.add_argument("--b-prefix", default="NG5")
     ap.add_argument("--b-backend", default="api")
     ap.add_argument("--b-model", default="*", help="run folder of Model B (default: any; all four must share one model id unless mock)")
+    ap.add_argument("--r-prefix", default="NG5Def", help="reference arm (provider-default decoding); skipped if none of its runs exists")
+    ap.add_argument("--r-backend", default=None, help="default: the Model B backend")
+    ap.add_argument("--r-model", default="*")
+    ap.add_argument("--history", default="results/E1/api", help="recorded E1 API runs, for the drift check of reference M0")
     ap.add_argument("--sample-list", default="benchmark/splits/dev_v2_seed42.json")
     ap.add_argument("--candidates", default="retrieval/candidates_ng4_dev_v2")
     ap.add_argument("--candidate-kb", default="knowledge/candidate_kb_v1")
@@ -142,20 +151,32 @@ def main() -> int:
                 evaluate_run(d, resolve_path(a.benchmark_root), resolve_path(a.aliases))
                 scored.append(rel_to_bench(d))
             runs[(model, c)], meta[(model, c)] = d, read_json(d / "experiment_metadata.json")
+    r_backend = a.r_backend or a.b_backend
+    found = {c: find_run(base / f"{a.r_prefix}{c}", r_backend, a.r_model) for c in CONDS}
+    if any(found.values()) and not all(found.values()):
+        raise SystemExit(f"reference arm incomplete: {[c for c, d in found.items() if d is None]} missing for {a.r_prefix}")
+    models = ("A", "B", "R") if all(found.values()) else ("A", "B")
+    if "R" in models:
+        for c, d in found.items():
+            if not (d / "evaluated_results.jsonl").exists():
+                evaluate_run(d, resolve_path(a.benchmark_root), resolve_path(a.aliases))
+                scored.append(rel_to_bench(d))
+            runs[("R", c)], meta[("R", c)] = d, read_json(d / "experiment_metadata.json")
     issues = []
     for c in CONDS:
-        ma, mb = meta[("A", c)], meta[("B", c)]
-        if ma["prompt"]["sha256"] != mb["prompt"]["sha256"]:
-            issues.append(f"{c}: prompts differ")
+        ma = meta[("A", c)]
+        for other in models[1:]:
+            if ma["prompt"]["sha256"] != meta[(other, c)]["prompt"]["sha256"]:
+                issues.append(f"{c}: prompts differ ({other})")
         gen, k = CAND[c]
         if gen:
             want = cman["generators"][gen]["output"]["sha256"]
-            for m in (ma, mb):
+            for m in [meta[(x, c)] for x in models]:
                 mp = m.get("method_params") or {}
                 if mp.get("candidates_sha256") != want or int(mp.get("top_k", 0)) != k or mp.get("knowledge") != "names":
                     issues.append(f"{c}: {m['experiment_id']} is not {gen} top {k} with names (candidates {str(mp.get('candidates_sha256'))[:12]})")
-    if len({meta[("B", c)]["model"].get("name") for c in CONDS}) > 1 and a.b_backend != "mock":
-        issues.append("Model B runs use different model ids")
+    if len({meta[(x, c)]["model"].get("name") for x in models[1:] for c in CONDS}) > 1 and a.b_backend != "mock":
+        issues.append("Model B runs (main and reference) use different model ids")
     if issues:
         raise SystemExit("not comparable: " + "; ".join(issues))
     pred = {k: {r["sample_id"]: r for r in read_jsonl(d / "predictions.jsonl") if r["sample_id"] in idset} for k, d in runs.items()}
@@ -256,7 +277,7 @@ def main() -> int:
         ex = [((pr[s].get("extra") or {}).get("reasoning_content_present"), pr[s].get("reasoning_tokens")) for s in ids]
         out["cost"] = {"model_calls": len(calls), "cache_hits": len(ids) - len(calls), "input_tokens": int(sum(x.get("input_tokens") or 0 for x in calls)),
                        "output_tokens": int(sum(x.get("output_tokens") or 0 for x in calls)), "reasoning_tokens": int(sum(x.get("reasoning_tokens") or 0 for x in calls)),
-                       "cost_usd": round(sum(x.get("cost_usd") or 0 for x in calls), 4) if model == "B" else None,
+                       "cost_usd": round(sum(x.get("cost_usd") or 0 for x in calls), 4) if model != "A" else None,
                        "latency_s": round(sum(x.get("latency_ms") or 0 for x in calls) / 1000, 1),
                        "latency_median_ms": round(float(np.median([x.get("latency_ms") or 0 for x in calls])), 1) if calls else None,
                        "model_versions_returned": sorted({str(pr[s].get("model_version")) for s in ids}),
@@ -272,19 +293,30 @@ def main() -> int:
         lo = sum(x and not y for x, y in zip(ref, new))
         return g, lo
 
+    def paired(k_ref, k_new, lvl):
+        r0, r1 = [bool(correct(k_ref, s, lvl)) for s in ids], [bool(correct(k_new, s, lvl)) for s in ids]
+        g, lo = diff_stats(r1, r0, ids)
+        u0, u1 = [bool(correct(k_ref, s, lvl)) for s in uniq], [bool(correct(k_new, s, lvl)) for s in uniq]
+        gu, lu = diff_stats(u1, u0, uniq)
+        return {"diff": round(float(np.mean(r1) - np.mean(r0)), 6), "gained": g, "lost": lo, "mcnemar_p": float(f"{mcnemar_exact(lo, g):.6g}"),
+                "gained_unique": gu, "lost_unique": lu, "mcnemar_p_unique": float(f"{mcnemar_exact(lu, gu):.6g}"),
+                **{u: (lambda b: [round(b["ci_low"], 4), round(b["ci_high"], 4)])(paired_bootstrap(r0, r1, [cluster_key(gt[s], u) for s in ids], n_resamples=a.n_resamples))
+                   for u in ("duplicate_group", "class")}}
+
+    def effect_diff(m_new, m_ref, c1, c0, lvl):
+        """Per-record (m_new effect) - (m_ref effect), cluster-bootstrapped."""
+        dR = np.array(vec(m_ref, c1, lvl, ids), float) - np.array(vec(m_ref, c0, lvl, ids), float)
+        dN = np.array(vec(m_new, c1, lvl, ids), float) - np.array(vec(m_new, c0, lvl, ids), float)
+        d = list(dN - dR)
+        out = {f"{m_ref}_diff": round(float(dR.mean()), 6), f"{m_new}_diff": round(float(dN.mean()), 6),
+               **{u: cluster_bootstrap(d, [cluster_key(gt[s], u) for s in ids], a.n_resamples) for u in ("duplicate_group", "class")}}
+        out["unique_pairs_mean"] = round(float(np.mean([d[ids.index(s)] for s in uniq])), 6)
+        return out
+
     comps, pvals = {}, {}
     for model in ("A", "B"):
         for name, (c1, c0) in EFFECTS.items():
-            entry = {}
-            for lvl in ("L1", "L2", "L2T", "HEM"):
-                r0, r1 = vec(model, c0, lvl, ids), vec(model, c1, lvl, ids)
-                g, lo = diff_stats(r1, r0, ids)
-                u0, u1 = vec(model, c0, lvl, uniq), vec(model, c1, lvl, uniq)
-                gu, lu = diff_stats(u1, u0, uniq)
-                entry[lvl] = {"diff": round(float(np.mean(r1) - np.mean(r0)), 6), "gained": g, "lost": lo, "mcnemar_p": float(f"{mcnemar_exact(lo, g):.6g}"),
-                              "gained_unique": gu, "lost_unique": lu, "mcnemar_p_unique": float(f"{mcnemar_exact(lu, gu):.6g}"),
-                              **{u: (lambda b: [round(b["ci_low"], 4), round(b["ci_high"], 4)])(paired_bootstrap(r0, r1, [cluster_key(gt[s], u) for s in ids], n_resamples=a.n_resamples))
-                                 for u in ("duplicate_group", "class")}}
+            entry = {lvl: paired((model, c0), (model, c1), lvl) for lvl in ("L1", "L2", "L2T", "HEM")}
             comps[f"{model}: {name} ({c1} - {c0})"] = entry
             pvals[f"{model}: {name}"] = entry["L2"]["mcnemar_p"]
     inter = {}
@@ -309,6 +341,35 @@ def main() -> int:
                          for u in ("duplicate_group", "class")}}
     primary = {"p": pvals, "holm": holm(pvals), "family_size": len(pvals),
                "tests": "McNemar exact (records) for the six within-model L2 differences; two-sided duplicate-group bootstrap p for the three interactions"}
+    reference = None
+    if "R" in models:                                   # descriptive only: never added to pvals / Holm
+        reference = {"note": "provider-default decoding of Model B; descriptive reference, not in the Holm family",
+                     "decoding": {c: meta[("R", c)].get("generation") for c in CONDS},
+                     "within_model": {f"R: {name} ({c1} - {c0})": {lvl: paired(("R", c0), ("R", c1), lvl) for lvl in ("L2", "L2T")}
+                                      for name, (c1, c0) in EFFECTS.items()},
+                     "reference_minus_main": {c: {lvl: paired(("B", c), ("R", c), lvl) for lvl in ("L2", "L2T")} for c in CONDS},
+                     "effect_difference_reference_minus_main": {name: {lvl: effect_diff("R", "B", c1, c0, lvl) for lvl in ("L2", "L2T")}
+                                                                for name, (c1, c0) in EFFECTS.items()}}
+        hist = [p_.parent for p_ in resolve_path(a.history).glob("*/*/experiment_metadata.json")
+                if read_json(p_).get("status") == "completed" and read_json(p_)["model"].get("name") == meta[("R", "M0")]["model"].get("name")
+                and read_json(p_)["prompt"]["sha256"] == meta[("R", "M0")]["prompt"]["sha256"]]
+        reference["drift_vs_recorded_E1"] = {"status": "skipped: no recorded E1 API run of the same model and prompt"}
+        if hist:
+            h = sorted(hist)[-1]
+            if not (h / "evaluated_results.jsonl").exists():
+                evaluate_run(h, resolve_path(a.benchmark_root), resolve_path(a.aliases))
+            hev = {r["sample_id"]: r for r in read_jsonl(h / "evaluated_results.jsonl") if r["sample_id"] in idset}
+            if set(hev) != idset:
+                reference["drift_vs_recorded_E1"] = {"status": f"skipped: {rel_to_bench(h)} does not cover the dev_v2 samples"}
+            else:
+                same = sum((hev[s].get("prediction") or {}).get("L2") == (ev[("R", "M0")][s].get("prediction") or {}).get("L2") for s in ids)
+                agree = Counter((bool(hev[s]["L2"]["correct"]), bool(correct(("R", "M0"), s, "L2"))) for s in ids)
+                reference["drift_vs_recorded_E1"] = {"status": "done", "history_run": rel_to_bench(h), "history_date": read_json(h / "experiment_metadata.json").get("started_at"),
+                                                     "identical_L2_answer": same, "n": len(ids),
+                                                     "L2_history": round(float(np.mean([bool(hev[s]["L2"]["correct"]) for s in ids])), 6),
+                                                     "L2_reference_M0": round(float(np.mean([bool(correct(("R", "M0"), s, "L2")) for s in ids])), 6),
+                                                     "both_right": agree[(True, True)], "history_only": agree[(True, False)],
+                                                     "reference_only": agree[(False, True)], "both_wrong": agree[(False, False)]}
 
     # ---- failure analyses
     ret = read_json(resolve_path(a.ng4_retrieval))
@@ -316,7 +377,7 @@ def main() -> int:
     r14 = {s: (cand_rank["B0"][s].index(gtt[s]) + 1 if gtt[s] in cand_rank["B0"][s] else None) for s in ids}
     late = [s for s in ids if r14[s] and 5 < r14[s] <= 20]
     fa = {}
-    for model in ("A", "B"):
+    for model in models:
         m1_right = [s for s in ids if correct((model, "M1"), s, "L2")]
         deg = [s for s in m1_right if not correct((model, "M3"), s, "L2")]
         changed = [s for s in ids if cands("M3", s) != cands("M1", s)]
@@ -335,14 +396,15 @@ def main() -> int:
                                     "answer_maps_to_no_kb_type": res[f"{model}:{c}"]["records"]["answer_maps_to_no_kb_type"]} for c in CONDS}}
     rep = {"phase": "Next Generation phase 5: cross-VLM capability validation", "split": sl.get("name"), "exploratory": True, "created_at": utc_now(),
            "n_records": len(ids), "n_unique_pairs": len(uniq), "runs": {f"{m}:{c}": rel_to_bench(d) for (m, c), d in runs.items()}, "scored_here": scored,
-           "results": res, "within_model": comps, "interactions": inter, "between_models": between, "primary": primary, "failure_analysis": fa,
+           "results": res, "within_model": comps, "interactions": inter, "between_models": between, "primary": primary, "reference": reference,
+           "failure_analysis": fa,
            "candidates_manifest_sha256": sha256_file(croot / "manifest.json"), "evaluator_git": {k: v for k, v in git_info().items() if k != "dirty_files"},
            "bootstrap": {"n_resamples": a.n_resamples, "seed": 0}}
     out = resolve_path(a.out)
     write_json(out.with_suffix(".json"), rep)
     out.write_text(markdown(rep), encoding="utf-8")
     print(markdown(rep))
-    page(resolve_path(a.page), a, ids, gt, gtt, kbt, ev, cands, correct)
+    page(resolve_path(a.page), a, ids, gt, gtt, kbt, ev, cands, correct, models)
     return 0
 
 
@@ -370,6 +432,23 @@ def markdown(rep: dict) -> str:
             g, c = x["duplicate_group"], x["class"]
             L.append(f"| {e} | {lvl} | {x['A_diff'] * 100:+.1f} | {x['B_diff'] * 100:+.1f} | {g['mean'] * 100:+.1f} | [{g['ci95'][0] * 100:+.1f}, {g['ci95'][1] * 100:+.1f}] | "
                      f"[{c['ci95'][0] * 100:+.1f}, {c['ci95'][1] * 100:+.1f}] | {g['p_boot']:.3g} |")
+    ref = rep.get("reference")
+    if ref:
+        L += ["", "## Reference arm: Model B with provider-default decoding (descriptive, not in the Holm family)", "",
+              "| comparison | level | diff | +/- (p) | CI dup groups | CI classes |", "|---|---|---|---|---|---|"]
+        for c, d in list(ref["within_model"].items()) + [(f"R - B {k}", v) for k, v in ref["reference_minus_main"].items()]:
+            for lvl, x in d.items():
+                L.append(f"| {c} | {lvl} | {x['diff'] * 100:+.1f} | +{x['gained']}/-{x['lost']} ({x['mcnemar_p']:.3g}) | "
+                         f"[{x['duplicate_group'][0] * 100:+.1f}, {x['duplicate_group'][1] * 100:+.1f}] | [{x['class'][0] * 100:+.1f}, {x['class'][1] * 100:+.1f}] |")
+        L += ["", "| effect | level | main (B) diff | reference (R) diff | R - B | CI dup groups | CI classes |", "|---|---|---|---|---|---|---|"]
+        for e, d in ref["effect_difference_reference_minus_main"].items():
+            for lvl, x in d.items():
+                g, c = x["duplicate_group"], x["class"]
+                L.append(f"| {e} | {lvl} | {x['B_diff'] * 100:+.1f} | {x['R_diff'] * 100:+.1f} | {g['mean'] * 100:+.1f} | "
+                         f"[{g['ci95'][0] * 100:+.1f}, {g['ci95'][1] * 100:+.1f}] | [{c['ci95'][0] * 100:+.1f}, {c['ci95'][1] * 100:+.1f}] |")
+        L.append(f"* drift check of reference M0 against the recorded E1 API run: {json.dumps(ref.get('drift_vs_recorded_E1'))}")
+    else:
+        L += ["", "## Reference arm", "", "* not run (no reference runs found)"]
     L += ["", f"* between models (B - A, L2): {json.dumps(rep['between_models'])}", f"* failure analysis: {json.dumps(rep['failure_analysis'])}",
           f"* L2 per family: {json.dumps({k: r['L2_per_family'] for k, r in rep['results'].items()})}",
           f"* candidate tables: {json.dumps({k: r['records'].get('gt_answer_table') for k, r in rep['results'].items() if r['records'].get('gt_answer_table')})}",
@@ -377,7 +456,7 @@ def markdown(rep: dict) -> str:
     return "\n".join(L) + "\n"
 
 
-def page(out: Path, a, ids, gt, gtt, kbt, ev, cands, correct) -> None:
+def page(out: Path, a, ids, gt, gtt, kbt, ev, cands, correct, models=("A", "B")) -> None:
     """Local page (benchmark images): per record, both models' answers in M0-M3 with the candidates shown; filter tags."""
     from PIL import Image
     qs = {q["sample_id"]: q for q in read_jsonl(resolve_path(a.benchmark_root) / "questions.jsonl") if q["sample_id"] in set(ids)}
@@ -417,12 +496,13 @@ def page(out: Path, a, ids, gt, gtt, kbt, ev, cands, correct) -> None:
         H.append(f"<div class='c' data-tags='{html.escape('|'.join(t))}'><b>{html.escape(s)}</b> GT {html.escape(str(gt[s]['L2']))} "
                  f"({html.escape(str(gt[s]['L1']))}) " + "".join(f"<span class='tag'>{html.escape(x)}</span>" for x in t) + "<br>")
         H += [f"<img src='{tb(root / im['path'])}'>" for im in q["images"]]
-        H.append("<table><tr><th>condition</th><th>candidates</th><th>Qwen3.5-9B (A)</th><th>API model (B)</th></tr>")
+        heads = {"A": "Qwen3.5-9B (A)", "B": "API model, controlled (B)", "R": "API model, provider default (R)"}
+        H.append("<table><tr><th>condition</th><th>candidates</th>" + "".join(f"<th>{heads[m]}</th>" for m in models) + "</tr>")
         for c in CONDS:
             cs = ", ".join(f"<span class='{'gt' if x == gtt[s] else ''}'>{html.escape(kbt[x]['canonical_name'])}</span>" for x in cands(c, s)) or "-"
             cell = lambda m: (lambda p, ok: f"<td class='{'ok' if ok else 'no'}'>{html.escape(str(p))}</td>")(  # noqa: E731
                 (ev[(m, c)][s].get("prediction") or {}).get("L2"), correct((m, c), s, "L2"))
-            H.append(f"<tr><td>{c}</td><td><small>{cs}</small></td>{cell('A')}{cell('B')}</tr>")
+            H.append(f"<tr><td>{c}</td><td><small>{cs}</small></td>" + "".join(cell(m) for m in models) + "</tr>")
         H.append("</table></div>")
     H.append("<script>flt()</script>")
     out.write_text("\n".join(H), encoding="utf-8")

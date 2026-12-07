@@ -1193,6 +1193,12 @@ M4 (fixed visual references) is not run.
   cache (`experiment.inference_cache`, off by default).
 * **Estimate.** At most 369 new calls; about 1.4 USD without thinking and 3.2 USD with thinking, at the recorded
   but unverified price (`reports/ng5_cost_estimate.md`).
+* **Reference arm (protocol amendment, section 9a).** Model B runs M0-M3 again with the provider-default decoding
+  (`configs/decoding/api_provider_default.yaml`: thinking as shipped, provider temperature, 8192 tokens), as
+  `NG5Def*`.
+  * It is descriptive only and never in the Holm family. It shows how thinking and default sampling change the three
+    effects, and gives RQ3 under the strongest out-of-the-box setting.
+  * About 369 more calls and 3.2 USD.
 
 Commands, from `SurgIR_Bench`. Set the key in your own shell (`export VLM_API_KEY=...`); it is never written to a
 file.
@@ -1211,6 +1217,11 @@ file.
 ../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG5M1 --yes
 ../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG5M2 --set candidate_rec.top_k=20 --yes
 ../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG5M3 --set candidate_rec.generator=H4 --yes
+# reference arm (protocol amendment, section 9a): provider-default decoding, after the main runs; descriptive only
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_m0_api.local.yaml --overlay configs/decoding/api_provider_default.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG5DefM0 --yes
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/decoding/api_provider_default.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG5DefM1 --yes
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/decoding/api_provider_default.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG5DefM2 --set candidate_rec.top_k=20 --yes
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/decoding/api_provider_default.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG5DefM3 --set candidate_rec.generator=H4 --yes
 ../.venv/bin/python scripts/eval_ng5.py        # reports/ng5_dev_v2.{md,json}, local reports/ng5_cases_dev_v2.html
 ```
 
@@ -1242,7 +1253,7 @@ The evaluator scores and reports:
 | Next Generation phase 2, structure-aware part matching (§10m) | audit and KB-only matching implemented, tested and run (Mac, no VLM), exploratory: the working end is weaker than the global view (R@1 -12.1), so the 2B gate failed and no dev_v2 rerank was run; see `docs/ng2_structure_matching_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 3, family priors and domain-reducing matching (§10n) | implemented, tested and run (Mac, no VLM), exploratory: the image-to-family-text prior H2 raises R@5 69.4% -> 75.8% on dev_v2 (small families only, needs confirmation); grayscale / edge maps give no reliable gain and the silhouette route is blocked; see `docs/ng3_hierarchy_domain_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
-| Next Generation phase 5, cross-VLM validation (§10p) | protocol, configs builder, zero-shot cache, smoke check and evaluator implemented and tested (mock pipeline check); **API runs pending, to be run by the user** (no images sent by the assistant); M4 not run; **not run on test_v2** |
+| Next Generation phase 5, cross-VLM validation (§10p) | protocol (+ amendment: provider-default reference arm), configs builder, zero-shot cache, smoke check and evaluator implemented and tested (mock pipeline check); **API runs pending, to be run by the user** (no images sent by the assistant); M4 not run; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
