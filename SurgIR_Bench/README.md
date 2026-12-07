@@ -1004,6 +1004,43 @@ unblinded and must not be used for further method development.
   evaluator was fixed (aef253a) and the evaluation re-run with a recorded reason; no analysis or setting changed.
 * Write-up: `docs/test_v2_confirmation_report.md`. Full local report: `reports/confirm_test_v2.{md,json}` (git-ignored).
 
+## 10l. Next Generation phase 1: small-set candidate comparison (dev_v2 only, exploratory)
+
+This phase tests whether splitting the wide R14 candidate set into small comparison tasks keeps the top-20 coverage
+without the top-20 interference. Everything is frozen: R14 ranking, the 94-type space, KB v1 names, Qwen3.5-9B, one A100
+and `.venv`. The new method `candidate_compare` (`src/surgir_bench/methods/candidate_compare.py`, prompt
+`prompts/ng1_compare_v1.yaml`, overlay `configs/ng1_compare.yaml`) refuses any test split.
+
+* **P2** asks for one R14 top-5 candidate ID or Unknown.
+* **P3** compares all 10 pairs of the top 5 and aggregates the wins with fixed rules. On 20 pre-fixed image pairs, the
+  order of every pair is also swapped.
+* **P4** splits the top 20 into 4 groups of 5. Each group gives an ID or Unknown, and the winners go to the original
+  open-recognition prompt. If no group gives a winner, P4 falls back to the top 5.
+* **P5** is P4 plus the protected R14 top 1.
+* P0 / P1 reuse the phase 3 runs A / A20.
+
+| Method (124 records) | protocol | L2 | vs reference (L2, dup-group CI) |
+|---|---|---:|---|
+| R14 top 1, no VLM | candidate ID | 29.8% | - |
+| P2 ID selection | candidate ID | 1.6% | -28.2 vs top 1; Unknown in 83% of records |
+| P3 pairwise | candidate ID | 24.2% | -5.6 [-16.7, +5.1] vs top 1 |
+| P0 top 5 | open | 40.3% | - |
+| P1 top 20 | open | 21.8% | - |
+| P4 setwise | open | 32.3% | -8.1 [-15.9, -0.8] vs P0; +10.5 [+1.7, +19.2] vs P1 |
+| P5 setwise + top 1 | open | 37.1% | -3.2 [-11.9, +5.5] vs P0; +15.3 [+5.0, +25.6] vs P1 |
+
+* **No small-set method beats P0.**
+* **The gain over P1 comes from the fallback.** In 68 of 124 records all four groups answer Unknown, and P4 / P5 fall
+  back to the P0 input (reproduced response for response). On the 56 records with a group winner, P4 gets 8 right,
+  P1 10 and P0 18.
+* **The extra recall is not used.** Only 1 of the 33 GTs at ranks 6-20 reaches the final set.
+* **Unknown says little about the GT.** Groups with the GT answer Unknown in 83% of cases, groups without it in 88%.
+* **Pairwise comparison costs 10x the calls of P0 and does not beat the R14 top 1.** 22.5% of the swapped pairs flip,
+  and 44% of the samples have intransitive cycles.
+* Write-up: `docs/ng1_small_set_dev_v2.md` §7. Evaluation: `scripts/eval_ng1.py`, which writes
+  `reports/ng1_dev_v2.{md,json}`. Local case page with images: `scripts/ng1_cases_html.py`, which writes
+  `reports/ng1_cases_dev_v2.html`. Both outputs are git-ignored.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1021,6 +1058,7 @@ unblinded and must not be used for further method development.
 | knowledge effectiveness and E4-New recognition, phase 2 (§10i) | implemented, tested and run on dev_v2 (Qwen3.5-9B on the server): names carry the gain, KB v1 text lowers L2; see `docs/retrieval_p2_dev_v2.md`; on test_v2 (§10k) A > E1 / E2 / E3 is confirmed, the KB v1 text harm is **not confirmed** |
 | visual evidence effectiveness, phase 3 (§10j) | implemented, tested and run on dev_v2 (one A100): images alone do not help, top-20 names hurt; see `docs/retrieval_p3_dev_v2.md`; on test_v2 (§10k) top-20 names hurt (confirmed), D1 vs D0 and the text x image interaction are **not confirmed** |
 | test_v2 confirmation (§10k) | run once under the approved plan (c3e1545); see `docs/test_v2_confirmation_report.md`; test_v2 is now unblinded |
+| Next Generation phase 1, small-set candidate comparison (§10l) | implemented, tested and run on dev_v2 only (one A100), exploratory: no method beats P0, setwise gains over top 20 come from the top-5 fallback; see `docs/ng1_small_set_dev_v2.md`; **not run on test_v2** (the method refuses test splits) |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

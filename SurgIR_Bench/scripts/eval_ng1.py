@@ -64,7 +64,7 @@ def _script(name):
 
 def rate(xs) -> float | None:
     xs = [x for x in xs if x is not None]
-    return round(float(np.mean(xs)), 4) if xs else None
+    return round(float(np.mean(xs)), 6) if xs else None
 
 
 def main() -> int:
@@ -253,9 +253,9 @@ def main() -> int:
         lo = [s for s, x, y in zip(ids, r_, n_) if x and not y]
         us = set(uniq)
         gu, lu = [s for s in g if s in us], [s for s in lo if s in us]
-        return {"diff": round(float(np.mean(n_) - np.mean(r_)), 4), "gained": len(g), "lost": len(lo),
-                "mcnemar_p_records": round(mcnemar_exact(len(lo), len(g)), 4), "gained_unique": len(gu), "lost_unique": len(lu),
-                "mcnemar_p_unique_pairs": round(mcnemar_exact(len(lu), len(gu)), 4),
+        return {"diff": round(float(np.mean(n_) - np.mean(r_)), 6), "gained": len(g), "lost": len(lo),
+                "mcnemar_p_records": float(f"{mcnemar_exact(len(lo), len(g)):.4g}"), "gained_unique": len(gu), "lost_unique": len(lu),
+                "mcnemar_p_unique_pairs": float(f"{mcnemar_exact(len(lu), len(gu)):.4g}"),
                 **{u: paired_bootstrap(r_, n_, [cluster_key(gt[s], u) for s in ids], n_resamples=a.n_resamples) for u in ("duplicate_group", "class")},
                 "recovered": g, "degraded": lo}
 
@@ -282,9 +282,20 @@ def main() -> int:
         "P2_unknown_when_in_top5": sum((pred["P2"][s]["comparison"].get("answer") or {}).get("status") == "unknown" for s in top5),
         "P2_unknown_when_not_in_top5": sum((pred["P2"][s]["comparison"].get("answer") or {}).get("status") == "unknown" for s in ids if s not in top5),
         "n_not_top5": len(ids) - len(top5),
-        "agreement_P2_P3": sum(selected("P2", s) == selected("P3", s) for s in ids)}
+        "agreement_P2_P3": sum(selected("P2", s) == selected("P3", s) for s in ids),
+        "P3_keeps_R14_top1": sum(selected("P3", s) == ranking[s][0] for s in ids), "n": len(ids)}
     extra["5_setwise_vs_top20"] = {k: comps[k]["L2"] | {"recovered": len(comps[k]["L2"]["recovered"]), "degraded": len(comps[k]["L2"]["degraded"])}
                                    for k in ("P4 vs P1", "P5 vs P1")}
+    # added after the runs (descriptive): split by whether all four groups answered Unknown, a split made by the model's own
+    # group answers (no GT); on the fallback records the P4 / P5 final call has the P0 input
+    fb = [s for s in ids if (pred["P4"][s].get("comparison") or {}).get("fallback")]
+    extra["5_by_fallback"] = {
+        name: {"n": len(sub), "gt_rank": dict(sorted(Counter("top5" if rank[s] and rank[s] <= 5 else "6-20" if rank[s] and rank[s] <= 20
+                                                             else ">20" for s in sub).items())),
+               **{f"{k}_L2": sum(correct(k, s, "L2") for s in sub) for k in ("P0", "P1", "P4", "P5")},
+               **({"P4_raw_identical_to_P0": sum((pred["P4"][s].get("raw_response") or "").strip() == (pred["P0"][s].get("raw_response") or "").strip()
+                                                 for s in sub)} if name == "all groups Unknown (fallback to the P0 input)" else {})}
+        for name, sub in (("all groups Unknown (fallback to the P0 input)", fb), ("at least one group winner", [s for s in ids if s not in fb]))}
     extra["name_generation_vs_discrimination"] = {     # descriptive, across protocols, GT in the top 5
         "n_top5": len(top5), "P0_L2": sum(correct("P0", s, "L2") for s in top5), "P0_L2T": sum(correct("P0", s, "L2T") for s in top5),
         "P0_answer_is_a_candidate": sum(ptype("P0", s) in ranking[s][:5] for s in top5),
@@ -372,6 +383,10 @@ def pct(x):
     return "-" if x is None else f"{100 * x:.1f}%"
 
 
+def pv(p):
+    return "< 1e-4" if p < 1e-4 else f"{p:.3g}"
+
+
 def markdown(rep: dict) -> str:
     R = rep["results"]
     ci = lambda d: f"{100 * d['diff']:+.1f} [{100 * d['ci_low']:+.1f}, {100 * d['ci_high']:+.1f}]"  # noqa: E731
@@ -384,14 +399,14 @@ def markdown(rep: dict) -> str:
         for k in keys:
             m, u = R[k]["all"], R[k]["unique_pairs"]
             L.append(f"| {R[k]['label']} | {pct(m['L1'])} | {pct(m['L2'])} | {pct(m['L3'])} | {pct(m['HEM'])} | {pct(m['L2T'])} | {pct(u['L2'])} | "
-                     f"{pct(m['pool_coverage'])} | {pct(m['final_coverage'])} | {m['final_size_mean']} | {pct(m['L2_given_in_final'])} | "
+                     f"{pct(m['pool_coverage'])} | {pct(m['final_coverage'])} | {m['final_size_mean']:.2f} | {pct(m['L2_given_in_final'])} | "
                      f"{pct(m['L2_given_out_final'])} | {m['correct_outside_candidates']} | {pct(m['unknown'])} | {pct(m['invalid'])} |")
         L.append("")
     L += ["## Paired comparisons (exploratory, unadjusted)", "", "| comparison | level | diff [dup groups] | classes | +/- records (p) | +/- unique (p) |", "|---|---|---|---|---|---|"]
     for name, c in rep["comparisons"].items():
         for lvl, x in c.items():
             L.append(f"| {name} | {lvl} | {ci(x['duplicate_group'])} | [{100 * x['class']['ci_low']:+.1f}, {100 * x['class']['ci_high']:+.1f}] | "
-                     f"+{x['gained']}/-{x['lost']} ({x['mcnemar_p_records']:.3g}) | +{x['gained_unique']}/-{x['lost_unique']} ({x['mcnemar_p_unique_pairs']:.3g}) |")
+                     f"+{x['gained']}/-{x['lost']} ({pv(x['mcnemar_p_records'])}) | +{x['gained_unique']}/-{x['lost_unique']} ({pv(x['mcnemar_p_unique_pairs'])}) |")
     L += ["", "## Extra analyses", ""] + [f"* {k}: {json.dumps(v)}" for k, v in rep["extra"].items() if k != "5_setwise_vs_top20"]
     L += ["", "## Diagnostics", ""] + [f"* {k}: {json.dumps(v)}" for k, v in rep["diagnostics"].items()]
     L += [f"* setwise {k}: {json.dumps(v)}" for k, v in rep["setwise"].items()]

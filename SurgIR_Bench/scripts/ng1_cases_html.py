@@ -77,6 +77,8 @@ def main() -> int:
         for key, lab in (("P4 vs P1", "P4"), ("P5 vs P1", "P5")):
             if s in comps[key]["L2"]["recovered"]:
                 t.append(f"{lab} recovers vs P1")
+        if pred["P4"][s]["comparison"].get("fallback"):
+            t.append("all groups Unknown (fallback)")
         if (pred["P2"][s]["comparison"].get("selected_type")) != pred["P3"][s]["comparison"].get("winner_type"):
             t.append("P2 != P3")
         return t
