@@ -62,6 +62,44 @@ def rrf_rerank(ranking: list[str], aux: list[str], k: int = TOP_K, rrf_k: int = 
     return fused + ranking[k:]
 
 
+def aux_ranking_slots(top: list[str], family_of: dict[str, str], family_order: list[str], covered: set[str]) -> list[str]:
+    """Like aux_ranking, but types of families without a prior (not in `covered`) keep their own slots: only the
+    covered types are reordered, among the slots they occupy (missing evidence is never negative evidence)."""
+    slots = [i for i, t in enumerate(top) if family_of[t] in covered]
+    pos = {f: i for i, f in enumerate(family_order)}
+    orig = {t: i for i, t in enumerate(top)}
+    movers = sorted((top[i] for i in slots), key=lambda t: (pos.get(family_of[t], len(pos)), orig[t]))
+    out = list(top)
+    for i, t in zip(slots, movers):
+        out[i] = t
+    return out
+
+
+def fuse_family_orders(order_a: list[str], order_b: list[str], rrf_k: int = RRF_K) -> list[str]:
+    """Equal-weight RRF of two family rankings over the families of `order_a`; a family absent from `order_b` takes its
+    `order_a` rank there (neutral: no penalty, no bonus). Ties by the `order_a` rank."""
+    ra = {f: i + 1 for i, f in enumerate(order_a)}
+    rb = {f: i + 1 for i, f in enumerate(order_b)}
+    score = {f: 1.0 / (rrf_k + ra[f]) + 1.0 / (rrf_k + rb.get(f, ra[f])) for f in order_a}
+    return sorted(order_a, key=lambda f: (-score[f], ra[f]))
+
+
+def family_prototypes(vectors_by_type: dict[str, list], family_of: dict[str, str]) -> tuple[dict, dict]:
+    """Type prototype = normalised mean of the type's normalised image vectors; family prototype = normalised mean of
+    its type prototypes, every type weighted equally (never by its image count)."""
+    import numpy as np
+
+    def unit(x):
+        x = np.asarray(x, dtype=np.float64)
+        return x / max(float(np.linalg.norm(x)), 1e-12)
+
+    types = {t: unit(np.mean([unit(v) for v in vs], axis=0)) for t, vs in sorted(vectors_by_type.items()) if vs}
+    fam: dict[str, list] = {}
+    for t, p in types.items():
+        fam.setdefault(family_of[t], []).append(p)
+    return types, {f: unit(np.mean(ps, axis=0)) for f, ps in sorted(fam.items())}
+
+
 def oracle_family_first(ranking: list[str], family_of: dict[str, str], gt_family: str, k: int = TOP_K) -> list[str]:
     """EVALUATION ONLY: the top-k types of the GT family first (original order), then the rest; ranks k+1.. unchanged."""
     top = ranking[:k]
