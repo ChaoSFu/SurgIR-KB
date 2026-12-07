@@ -212,7 +212,9 @@ class Runner:
                       dataset_root=self.dataset_root, image_cfg=self.cfg["image"], experiment_id=exp["id"], run_id="")
         if exp["method"] == "zero_shot":
             from .methods.zero_shot import ZeroShotMethod
-            return ZeroShotMethod(self.client, self.prompt_text, **common)
+            zc = exp.get("inference_cache")             # opt-in input-hash cache (off by default: E1 unchanged)
+            self.zero_shot_cache = zc
+            return ZeroShotMethod(self.client, self.prompt_text, **common, cache_root=resolve_path(zc) if zc else None)
         if exp["method"] == "text_rag":
             return self._make_text_rag(common)
         if exp["method"] == "ad_vrag":
@@ -524,6 +526,7 @@ class Runner:
             "text_kb": getattr(self, "text_kb_info", None), "ad_vrag": getattr(self, "ad_vrag_info", None),
             "candidate_rec": getattr(self, "candidate_rec_info", None),
             "candidate_compare": getattr(self, "candidate_compare_info", None),
+            **({"zero_shot_inference_cache": self.zero_shot_cache} if getattr(self, "zero_shot_cache", None) else {}),
             "started_at": started, "ended_at": ended, "git": git_info(),
             "benchmark": {"benchmark_id": mf["benchmark_id"], "benchmark_version": mf["benchmark_version"],
                           "content_hash": mf["content_hash"], "questions_sha256": mf["files"]["questions.jsonl"]["sha256"],

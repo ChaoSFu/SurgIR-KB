@@ -5,6 +5,11 @@ Input modes: dual_view (implemented; Image 1 = topCam, Image 2 = sideView), top_
 (reserved: they need a single-view prompt variant, configured as experiment.prompts.<mode>).
 Later methods (text RAG, FineG-RAG, AD-VRAG) subclass this and change only `build_prompt` /
 `build_images`; data, clients, parsing and evaluation stay identical.
+
+Optional input-hash cache (`experiment.inference_cache`, off by default): a response is stored under the hash of
+everything the model receives (model fingerprint, output-relevant generation settings, both images' pixels and the prompt
+text; candidate_rec.input_key). Identical inputs - duplicate image pairs, or an earlier run of exactly the same request -
+are sent once; the request itself is unchanged. Without the setting E1 behaves exactly as before.
 """
 from __future__ import annotations
 
@@ -21,7 +26,8 @@ class ZeroShotMethod:
     method_id = "vlm_zero_shot"
 
     def __init__(self, client: BaseVLMClient, prompt_text: str, prompt_version: str, prompt_sha256: str,
-                 input_mode: str, dataset_root: Path, image_cfg: dict, experiment_id: str, run_id: str):
+                 input_mode: str, dataset_root: Path, image_cfg: dict, experiment_id: str, run_id: str,
+                 cache_root: Path | None = None):
         if input_mode not in INPUT_MODES:
             raise ValueError(f"unknown input_mode {input_mode} ({sorted(INPUT_MODES)})")
         if input_mode != "dual_view" and "Image 2" in prompt_text:
@@ -29,6 +35,7 @@ class ZeroShotMethod:
         self.client, self.prompt, self.prompt_version, self.prompt_sha256 = client, prompt_text, prompt_version, prompt_sha256
         self.input_mode, self.dataset_root, self.image_cfg = input_mode, dataset_root, image_cfg or {}
         self.experiment_id, self.run_id = experiment_id, run_id
+        self.cache_root = cache_root
 
     def build_prompt(self, q: dict) -> str:
         return self.prompt                       # identical for every sample; nothing sample-specific
@@ -48,6 +55,8 @@ class ZeroShotMethod:
                 prepared.append((self.build_images(q), self.build_prompt(q)))
             except Exception as e:  # noqa: BLE001 - unreadable image -> recorded, not hidden
                 prepared.append(e)
+        if self.cache_root is not None:
+            return self._run_cached(qs, prepared)
         todo = [p for p in prepared if not isinstance(p, Exception)]
         results = iter(self.client.predict_batch(todo) if todo else [])
         out = []
@@ -56,6 +65,43 @@ class ZeroShotMethod:
                 out.append(self._record(q, None, None, error=f"image preparation failed: {type(p).__name__}: {p}"))
             else:
                 out.append(self._record(q, p[0], next(results)))
+        return out
+
+    def _run_cached(self, qs: list[dict], prepared: list) -> list[dict]:
+        from ..models.base import VLMResult
+        from .candidate_rec import InferenceCache, input_key
+        cache = InferenceCache(Path(self.cache_root))
+        keys = [None if isinstance(p, Exception) else input_key(self.client, [*p[0], p[1]]) for p in prepared]
+        stored, order, todo = {}, {}, []
+        for p, key in zip(prepared, keys):
+            if key is None or key in stored or key in order:
+                continue
+            hit = cache.get(key)
+            if hit is not None:
+                stored[key] = hit
+            else:
+                order[key] = len(todo)
+                todo.append(p)
+        fresh = self.client.predict_batch(todo) if todo else []
+        out, sent = [], set()
+        for q, p, key in zip(qs, prepared, keys):
+            if key is None:
+                out.append(self._record(q, None, None, error=f"image preparation failed: {type(p).__name__}: {p}"))
+                continue
+            if key in stored:
+                res = VLMResult(**stored[key]["result"])
+                info = {"hit": True, "source_run": stored[key].get("run_id"), "source_sample": stored[key].get("sample_id")}
+            else:
+                res = fresh[order[key]]
+                first = key not in sent
+                sent.add(key)
+                info = {"hit": not first, "source_run": self.run_id if not first else None}
+                if first:
+                    cache.put(key, res, {"run_id": self.run_id, "experiment_id": self.experiment_id, "sample_id": q["sample_id"]})
+            rec = self._record(q, p[0], res)
+            rec["inference_cache"] = {"key": key, **info}
+            rec["vlm_call"] = not info["hit"]
+            out.append(rec)
         return out
 
     def fingerprint_params(self) -> dict:

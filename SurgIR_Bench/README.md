@@ -1164,6 +1164,63 @@ VLM; recognition uses P0's frozen Qwen3.5-9B setup on one A100. test_v2 was not 
   * `reports/ng4_e2e_dev_v2.{md,json}`;
   * `retrieval/candidates_ng4_dev_v2/`.
 
+## 10p. Next Generation phase 5: cross-VLM capability validation (dev_v2, exploratory; API runs by the user)
+
+Same conditions as before, with a stronger API model (Model B) beside Qwen3.5-9B (Model A, existing runs only).
+The protocol is in `docs/ng5_cross_vlm_dev_v2.md` and was committed before any API call.
+
+| condition | input | Model A (existing) | Model B (new) |
+|---|---|---|---|
+| M0 | zero-shot, E1 protocol | E1 | `NG5M0` |
+| M1 | R14 top 5 + names | P0 (P3A) | `NG5M1` |
+| M2 | R14 top 20 + names | P1 (P3A20) | `NG5M2` |
+| M3 | H4 top 5 + names | NG4H4 | `NG5M3` |
+
+M4 (fixed visual references) is not run.
+
+* **No images are sent by the assistant.** The user did not authorise sending images to an external API, and the
+  dataset licence is unconfirmed. API calls are run by the user, with the key only in `VLM_API_KEY`.
+* **Model B's config is copied, not guessed.** `scripts/ng5_make_api_configs.py` copies provider, model id and
+  endpoint from the recorded E1 API run into git-ignored `configs/ng5_*_api.local.yaml`.
+  * The API returns no fixed model version.
+  * The historical run had thinking on and provider-default decoding, so M0 is re-run.
+* **Decoding.**
+  * Main: `configs/ng5_decoding_main.yaml` (temperature 0, 512 tokens, thinking off).
+  * Fallback, only if the smoke test shows thinking cannot be switched off:
+    `configs/ng5_decoding_provider_thinking.yaml`.
+* **Cache.** `results/_vlm_input_cache_ng5`, keyed on the model fingerprint, decoding, prompt (with the candidates
+  in order) and image pixels. Predictions are never shared between models. The `zero_shot` method gained an opt-in
+  cache (`experiment.inference_cache`, off by default).
+* **Estimate.** At most 369 new calls; about 1.4 USD without thinking and 3.2 USD with thinking, at the recorded
+  but unverified price (`reports/ng5_cost_estimate.md`).
+
+Commands, from `SurgIR_Bench`. Set the key in your own shell (`export VLM_API_KEY=...`); it is never written to a
+file.
+
+```bash
+../.venv/bin/python scripts/ng5_make_api_configs.py && ../.venv/bin/python scripts/ng5_prepare.py
+# smoke test: 3 fixed pairs x 4 conditions (<= 12 calls), interface check only
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_m0_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/ng5_smoke3_dev_v2.json --set experiment.id=NG5SmokeM0
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/ng5_smoke3_dev_v2.json --set experiment.id=NG5SmokeM1
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/ng5_smoke3_dev_v2.json --set experiment.id=NG5SmokeM2 --set candidate_rec.top_k=20
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/ng5_smoke3_dev_v2.json --set experiment.id=NG5SmokeM3 --set candidate_rec.generator=H4
+../.venv/bin/python scripts/ng5_smoke_check.py
+# formal runs (124 records each; --yes = spend authorised by you); if the smoke check says "fallback",
+# use --overlay configs/ng5_decoding_provider_thinking.yaml in all four
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_m0_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG5M0 --yes
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG5M1 --yes
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG5M2 --set candidate_rec.top_k=20 --yes
+../.venv/bin/python scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG5M3 --set candidate_rec.generator=H4 --yes
+../.venv/bin/python scripts/eval_ng5.py        # reports/ng5_dev_v2.{md,json}, local reports/ng5_cases_dev_v2.html
+```
+
+The evaluator scores and reports:
+* L1 / L2 / L2T / L3 / HEM, Unknown and invalid, per family;
+* the candidate-set measures and a GT-in/answer-in table, with denominator checks;
+* nine primary comparisons with Holm correction: per model M1-M0, M2-M1 and M3-M1, plus the three interactions
+  (B difference - A difference), with duplicate-group and class bootstrap intervals;
+* the failure analyses listed in the protocol.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1185,6 +1242,7 @@ VLM; recognition uses P0's frozen Qwen3.5-9B setup on one A100. test_v2 was not 
 | Next Generation phase 2, structure-aware part matching (§10m) | audit and KB-only matching implemented, tested and run (Mac, no VLM), exploratory: the working end is weaker than the global view (R@1 -12.1), so the 2B gate failed and no dev_v2 rerank was run; see `docs/ng2_structure_matching_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 3, family priors and domain-reducing matching (§10n) | implemented, tested and run (Mac, no VLM), exploratory: the image-to-family-text prior H2 raises R@5 69.4% -> 75.8% on dev_v2 (small families only, needs confirmation); grayscale / edge maps give no reliable gain and the silhouette route is blocked; see `docs/ng3_hierarchy_domain_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
+| Next Generation phase 5, cross-VLM validation (§10p) | protocol, configs builder, zero-shot cache, smoke check and evaluator implemented and tested (mock pipeline check); **API runs pending, to be run by the user** (no images sent by the assistant); M4 not run; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

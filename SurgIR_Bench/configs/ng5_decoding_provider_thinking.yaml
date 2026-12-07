@@ -1,0 +1,12 @@
+# Next Generation phase 5, FALLBACK decoding - only if the smoke test shows that thinking cannot be switched off for
+# the API model (request rejected, or a reasoning channel still returned). Then every Model-B condition uses this
+# overlay, and the report lists thinking as an uncontrolled difference from Qwen3.5-9B (which ran without thinking).
+# The final-answer budget is the same; the larger limit only leaves room for the provider's reasoning tokens.
+model:
+  extra_body: {}
+generation:
+  temperature: 0
+  max_output_tokens: 8192
+  timeout: 600
+  max_retries: 3
+  concurrency: 4

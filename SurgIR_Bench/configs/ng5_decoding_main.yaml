@@ -1,0 +1,15 @@
+# Next Generation phase 5 (cross-VLM), main decoding for the API model (Model B). Fixed before any run.
+# Deterministic setting closest to the Qwen3.5-9B runs (greedy, no thinking, 512 output tokens):
+#   temperature 0, the original output budget, thinking switched off through the provider's request field.
+# The smoke test checks only the interface (request accepted, no separate reasoning channel in the response);
+# if thinking cannot be switched off, configs/ng5_decoding_provider_thinking.yaml is used for every condition and
+# the difference is reported as an uncontrolled factor. Never changed because of smoke-test accuracy.
+model:
+  extra_body:
+    enable_thinking: false         # DashScope-compatible field for Qwen hybrid-thinking models; verified in the smoke test
+generation:
+  temperature: 0
+  max_output_tokens: 512
+  timeout: 120
+  max_retries: 3                   # transport / 429 / 5xx only
+  concurrency: 4
