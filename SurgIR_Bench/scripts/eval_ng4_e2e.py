@@ -207,6 +207,28 @@ def main() -> int:
                     "new_gt_in_top5" if k == "H2" else "h2_new_gt": {"n": len(new8), "L2_correct": sum(correct(k, s, "L2") for s in new8),
                                                                     "L2T_correct": sum(correct(k, s, "L2T") for s in new8),
                                                                     "P0_L2_correct": sum(correct("P0", s, "L2") for s in new8), "ids": new8}}
+    # added after the runs (descriptive): where the GT sits in the candidate list, and how many same-family competitors
+    fam = {t: r["family"] for t, r in kbt.items()}
+    post = {}
+    for k in runs:
+        pos = defaultdict(lambda: [0, 0])
+        for s in ids:
+            p = str(cand[k][s].index(gtt[s]) + 1) if gtt[s] in cand[k][s] else "out"
+            pos[p][1] += 1
+            pos[p][0] += correct(k, s, "L2")
+        gin = [s for s in ids if gtt[s] in cand[k][s]]
+        post[k] = {"L2_by_gt_position": {p: f"{c}/{n}" for p, (c, n) in sorted(pos.items())},
+                   "distinct_families_in_top5": round(float(np.mean([len({fam[t] for t in cand[k][s]}) for s in ids])), 3),
+                   "same_family_competitors_of_gt": round(float(np.mean([sum(fam[t] == fam[gtt[s]] for t in cand[k][s] if t != gtt[s]) for s in gin])), 3)}
+        if k != "P0":
+            mv = Counter()
+            for s in comps[f"{k} vs P0"]["L2"]["degraded"]:
+                a_, b_ = (cand["P0"][s].index(gtt[s]) + 1 if gtt[s] in cand["P0"][s] else 9), (cand[k][s].index(gtt[s]) + 1 if gtt[s] in cand[k][s] else 9)
+                mv["gt_lower" if b_ > a_ else "gt_same_position" if a_ == b_ else "gt_higher"] += 1
+            post[k]["degraded_gt_position_change"] = dict(mv)
+    for k in extra:
+        extra[k]["post_hoc"] = post[k]
+    extra["P0_post_hoc"] = post["P0"]
     rep = {"phase": "Next Generation phase 4, experiment A: end-to-end recognition with the H2 candidates", "split": sl.get("name"), "exploratory": True,
            "created_at": utc_now(), "n_records": len(ids), "n_unique_pairs": len(uniq), "runs": {k: rel_to_bench(d) for k, d in runs.items()},
            "scored_here": scored, "results": res, "comparisons": comps, "analyses": extra, "candidates_manifest_sha256": sha256_file(resolve_path(a.candidates) / "manifest.json"),

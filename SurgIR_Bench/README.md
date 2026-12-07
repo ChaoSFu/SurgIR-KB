@@ -1131,6 +1131,39 @@ training and no test_v2.
 * Local and git-ignored: `reports/ng3_hierarchy_dev_v2.{md,json}`, `reports/ng3_hierarchy_cases_dev_v2.html`,
   `reports/ng3_domain_match.{md,json}` and `reports/ng3_domain_match_cases.html`.
 
+## 10o. Next Generation phase 4: hierarchical retrieval validation (dev_v2, exploratory)
+
+The protocol and the rules for going on were committed before any run (c9beb2e). Retrieval runs on the Mac without a
+VLM; recognition uses P0's frozen Qwen3.5-9B setup on one A100. test_v2 was not used.
+
+* **Retrieval.** `scripts/ng4_prototypes.py` and `scripts/eval_ng4_retrieval.py`.
+  * H3 uses family visual prototypes: SigLIP2 means of the reviewed `whole` KB images (367 images, 69/94 types,
+    16/20 families), each type weighted equally. Types of families without a prototype keep their slots.
+  * H4 is the RRF of the H2 and H3 family orders. It ran because H3 passed its rule.
+* **End-to-end recognition.** `configs/ng4_e2e.yaml` and `scripts/eval_ng4_e2e.py`. It is P0 (P3A) with the
+  candidate generator changed and nothing else.
+
+| 124 records | R@5 | Family R@1 | L2 | L2 vs P0 (dup-group CI) | L2 with GT in top 5 |
+|---|---:|---:|---:|---|---:|
+| P0 / H0 (R14) | 69.4% | 62.1% | 40.3% | - | 58.1% |
+| H2 family text | 75.8% | 13.7% | 35.5% | -4.8 [-12.1, +1.7] | 46.8% |
+| H3 family prototypes | 75.8% | 38.7% | 34.7% | -5.6 [-16.4, +5.2] | 44.7% |
+| H4 text + prototypes | 79.8% | 46.8% | 38.7% | -1.6 [-10.8, +7.4] | 48.5% |
+
+* **H3 and H4 pass the retrieval rules.** H4 R@5 is +10.5 against R14 (+13/-0, [+4.1, +18.0]). But every prior ranks
+  the GT family worse than R14 itself, so the type gains do not come from recognising the family.
+* **No configuration beats P0 end to end.** None of the 8 GT newly brought into the top 5 by H2 is answered correctly
+  by H2, H3 or H4: they sit at positions 4-5.
+* **Why.** Accuracy falls with the GT's position (P0: 31/43 at position 1, 4/19 at positions 3-4). The family
+  priors also pack same-family competitors into the top 5 (1.55 -> 1.83 / 1.69 / 2.02 per GT), so accuracy with
+  the GT in the set drops from 58.1% to 44.7-48.5%.
+* **The phase stops here.** No other configuration is searched.
+* Write-up: `docs/ng4_hierarchy_validation_dev_v2.md`. Local and git-ignored:
+  * `reports/ng4_prototypes.{md,json}`;
+  * `reports/ng4_retrieval_dev_v2.{md,json}` and `reports/ng4_retrieval_cases_dev_v2.html`;
+  * `reports/ng4_e2e_dev_v2.{md,json}`;
+  * `retrieval/candidates_ng4_dev_v2/`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1151,6 +1184,7 @@ training and no test_v2.
 | Next Generation phase 1, small-set candidate comparison (§10l) | implemented, tested and run on dev_v2 only (one A100), exploratory: no method beats P0, setwise gains over top 20 come from the top-5 fallback; see `docs/ng1_small_set_dev_v2.md`; **not run on test_v2** (the method refuses test splits) |
 | Next Generation phase 2, structure-aware part matching (§10m) | audit and KB-only matching implemented, tested and run (Mac, no VLM), exploratory: the working end is weaker than the global view (R@1 -12.1), so the 2B gate failed and no dev_v2 rerank was run; see `docs/ng2_structure_matching_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 3, family priors and domain-reducing matching (§10n) | implemented, tested and run (Mac, no VLM), exploratory: the image-to-family-text prior H2 raises R@5 69.4% -> 75.8% on dev_v2 (small families only, needs confirmation); grayscale / edge maps give no reliable gain and the silhouette route is blocked; see `docs/ng3_hierarchy_domain_dev_v2.md`; **not run on test_v2** |
+| Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
