@@ -1041,6 +1041,52 @@ and `.venv`. The new method `candidate_compare` (`src/surgir_bench/methods/candi
   `reports/ng1_dev_v2.{md,json}`. Local case page with images: `scripts/ng1_cases_html.py`, which writes
   `reports/ng1_cases_dev_v2.html`. Both outputs are git-ignored.
 
+## 10m. Next Generation phase 2: structure-aware part matching (KB and dev_v2, exploratory)
+
+This phase tests whether matching corresponding parts (working end, handle) with frozen encoders adds fine-grained
+evidence that global features miss. There is no VLM call, no training and no test_v2. The KB is read-only.
+
+* **2A-0 audit.** `scripts/ng2_audit.py`, `src/surgir_bench/retrieval/part_roi.py` (`part_roi_v1`) and
+  `src/surgir_bench/retrieval/ng2_kb.py`. The checklists were reviewed by eye.
+  * The KB has 769 part cards. All of them are working ends: there are no handle images and no part boxes.
+  * Of the 1,013 eligible KB images: 543 of the 632 part images are usable working ends. The others are jaw-insert
+    faces (51), broken PDF renders (18), non-working-end images (13) and type mismatches (7). Of the 381 global
+    images, 367 show one whole instrument.
+  * Brand and imaging mode are confounded: KLS Martin is almost all line drawings; Aesculap globals are photos.
+
+| ROI source (dev_v2: 94 unique pairs) | right | decision |
+|---|---:|---|
+| KB handle: box of the two finger rings | 165 / 165 | usable, ring-handled instruments only |
+| query top-view working-end box | 93 / 94 | usable |
+| query side view used whole as the working end | 84 / 94 | blocked (rule: at least 90%) |
+| query top-view handle box | 67 / 94 | blocked |
+
+* **2A-1, KB-only cross-product matching.** `scripts/ng2_kb_match.py`. The rules and the 2B gate were committed
+  before the run (2b311e7).
+  * Queries are 266 product groups.
+  * Related references are excluded: same image, pHash near-duplicate, same source page, or DINOv2 >= 0.97.
+
+| Level (`main`, 239 queries) | R@1 | R@5 | MRR |
+|---|---:|---:|---:|
+| L0 SigLIP2 global | 47.3% | 84.5% | 0.633 |
+| L1 SigLIP2 working end | 35.1% | 66.5% | 0.490 |
+| L4 DINOv2 working end | 33.1% | 59.4% | 0.447 |
+| L0 + L1 (RRF) | 45.6% | 77.8% | 0.601 |
+| L2 handle / L3 working end vs handle (111 groups with rings) | 11.7% / 2.7% | 48.6% / 23.4% | - |
+
+* **The working end carries part-specific information** (L1 - L3 +30.6) **but less than the whole instrument**:
+  L1 - L0 is -12.1 [-19.7, -4.6], and fusion does not help (-1.7 [-8.0, +4.6]).
+  * Across brands or imaging modes, L1 falls to an R@1 of 14-19%.
+  * Only drawing to drawing is L1 close to L0 (-3.0, 66 queries).
+* **Why it fails.** Working ends of same-family types look alike, and the part images have no common scale, so
+  length and proportion cues are lost. Local matches follow the imaging mode: 97% of L1 top-1 references have the
+  query's mode, against 72% for L0. Finger rings carry almost no type information.
+* **The 2B gate is not met.** The first condition fails, so there is no rerank of the R14 top 20 and S0-S4 were not
+  run. The phase stops here with the failure analysis.
+* Write-up: `docs/ng2_structure_matching_dev_v2.md`. KB image checklist: `docs/ng2_kb_image_review.csv`.
+* Local and git-ignored: `reports/ng2_audit_dev_v2.{md,json,html}`, `reports/ng2_query_roi_review.csv`,
+  `reports/ng2_kb_match.{md,json}` and `reports/ng2_kb_match_cases.html`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1059,6 +1105,7 @@ and `.venv`. The new method `candidate_compare` (`src/surgir_bench/methods/candi
 | visual evidence effectiveness, phase 3 (§10j) | implemented, tested and run on dev_v2 (one A100): images alone do not help, top-20 names hurt; see `docs/retrieval_p3_dev_v2.md`; on test_v2 (§10k) top-20 names hurt (confirmed), D1 vs D0 and the text x image interaction are **not confirmed** |
 | test_v2 confirmation (§10k) | run once under the approved plan (c3e1545); see `docs/test_v2_confirmation_report.md`; test_v2 is now unblinded |
 | Next Generation phase 1, small-set candidate comparison (§10l) | implemented, tested and run on dev_v2 only (one A100), exploratory: no method beats P0, setwise gains over top 20 come from the top-5 fallback; see `docs/ng1_small_set_dev_v2.md`; **not run on test_v2** (the method refuses test splits) |
+| Next Generation phase 2, structure-aware part matching (§10m) | audit and KB-only matching implemented, tested and run (Mac, no VLM), exploratory: the working end is weaker than the global view (R@1 -12.1), so the 2B gate failed and no dev_v2 rerank was run; see `docs/ng2_structure_matching_dev_v2.md`; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
