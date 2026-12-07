@@ -1087,6 +1087,50 @@ evidence that global features miss. There is no VLM call, no training and no tes
 * Local and git-ignored: `reports/ng2_audit_dev_v2.{md,json,html}`, `reports/ng2_query_roi_review.csv`,
   `reports/ng2_kb_match.{md,json}` and `reports/ng2_kb_match_cases.html`.
 
+## 10n. Next Generation phase 3: hierarchical and domain-invariant retrieval (KB and dev_v2, exploratory)
+
+The protocol, parameters and continuation rules were committed before any run (567d437). There is no VLM call, no
+training and no test_v2.
+
+* **3A, family priors inside the frozen R14 top 20.** `retrieval/hierarchy.py`, `scripts/ng3_hierarchy.py` (no GT)
+  and `scripts/eval_ng3_hierarchy.py`. Each variant fuses an auxiliary family-ordered ranking with R14 by
+  equal-weight RRF. Ranks 21-94 never move, so R@20 is unchanged.
+  * H1: the family prior comes from R14's own ranking.
+  * H2: SigLIP2 image-to-family-text, with one fixed sentence per taxonomy family.
+
+| 124 records | R@1 | R@5 | R@10 | MRR |
+|---|---:|---:|---:|---:|
+| H0 R14 | 34.7% | 69.3% | 83.1% | 0.509 |
+| H1 | 34.7% | 70.2% | 87.1% | 0.518 |
+| H2 | 36.3% | **75.8%** | 87.1% | 0.527 |
+| oracle (GT family first; evaluation only) | 57.3% | 89.5% | 96.0% | 0.712 |
+
+* **H2 meets the R@5 rule.** It is +6.5 (+8/-0, duplicate-group CI [+1.6, +12.4]); H1 does not (+0.8).
+  * The gain comes from 5 classes and 6 unique image pairs: scalpel handles, sponge forceps and retractors.
+  * The H2 family prior puts the GT family first for only 17/124 records and is biased towards probes and
+    self-retaining retractors.
+  * Hemostatic and thumb forceps, where the oracle shows the most room, do not move.
+  * The gain needs fresh data to confirm: dev_v2 is R14's development split.
+* **3B, whole-instrument representations in the KB.** `retrieval/domain_repr.py` and `scripts/ng3_domain_match.py`.
+  * The phase-2 pools, exclusions and statistics are reused unchanged. G0 reproduces phase-2 L0 on all 239
+    queries.
+  * G3 / G4 (silhouette shape descriptors) are blocked: the fg_v1 silhouettes are right for only 251/326 images
+    (77.0% < 90%; `docs/ng3_mask_review.csv`).
+
+| R@1 (queries) | G0 original | G1 grayscale | G2 edge map |
+|---|---:|---:|---:|
+| main (239) | 47.3% | 48.1% (+0.8 [-2.9, +4.6]) | 39.3% (-8.0 [-13.4, -2.5]) |
+| cross_brand (201) | 46.8% | 46.3% | 47.3% (+0.5 [-6.0, +7.0]) |
+| photo_drawing / drawing_photo (65 / 84) | 44.6% / 44.0% | 43.1% / 42.9% | 44.6% / 41.7% |
+
+* **No reliable gain, so the representation route stops.**
+  * Across brands, every top-1 reference has the other imaging mode, so brand and mode cannot be separated in this
+    KB.
+  * Edge maps lose the most between photos (R@1 -13.0).
+* Write-up: `docs/ng3_hierarchy_domain_dev_v2.md`.
+* Local and git-ignored: `reports/ng3_hierarchy_dev_v2.{md,json}`, `reports/ng3_hierarchy_cases_dev_v2.html`,
+  `reports/ng3_domain_match.{md,json}` and `reports/ng3_domain_match_cases.html`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1106,6 +1150,7 @@ evidence that global features miss. There is no VLM call, no training and no tes
 | test_v2 confirmation (§10k) | run once under the approved plan (c3e1545); see `docs/test_v2_confirmation_report.md`; test_v2 is now unblinded |
 | Next Generation phase 1, small-set candidate comparison (§10l) | implemented, tested and run on dev_v2 only (one A100), exploratory: no method beats P0, setwise gains over top 20 come from the top-5 fallback; see `docs/ng1_small_set_dev_v2.md`; **not run on test_v2** (the method refuses test splits) |
 | Next Generation phase 2, structure-aware part matching (§10m) | audit and KB-only matching implemented, tested and run (Mac, no VLM), exploratory: the working end is weaker than the global view (R@1 -12.1), so the 2B gate failed and no dev_v2 rerank was run; see `docs/ng2_structure_matching_dev_v2.md`; **not run on test_v2** |
+| Next Generation phase 3, family priors and domain-reducing matching (§10n) | implemented, tested and run (Mac, no VLM), exploratory: the image-to-family-text prior H2 raises R@5 69.3% -> 75.8% on dev_v2 (small families only, needs confirmation); grayscale / edge maps give no reliable gain and the silhouette route is blocked; see `docs/ng3_hierarchy_domain_dev_v2.md`; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
