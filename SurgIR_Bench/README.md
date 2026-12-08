@@ -1275,7 +1275,11 @@ The protocol is in `docs/ng6_reasoning_visual_knowledge_dev_v2.md` and was commi
   * Three replicates (seed 1001 / 2002 / 3003), each with its own cache `results/_vlm_input_cache_ng6_r<k>`.
   * The conditions of a replicate start together. An uncached input is locked across processes until its answer is
     stored, so an input shared by two conditions is still sent once.
-* **6C: D0 references (T4 R14 + refs off, T5 R14 + refs on).** BLOCKED.
+* **6C: D0 references (T4 R14 + refs off, T5 R14 + refs on).** Was BLOCKED.
+  * 2026-12-08: the user stated they hold the rights and wrote the authorization record (local, not committed).
+  * T0-T3 had already started, so amendment 6a applies: T4/T5 replicate k starts when T0-T3 replicate k starts. In
+    replicates already under way they start late and overlap only partly. The analysis is unchanged; call windows and
+    per-replicate effects are reported.
   * All 44 reference images used are recorded as manufacturer local-research-use-only.
   * The runner refuses API runs with reference images unless `candidate_rec.reference_image_authorization` names
     the user's own authorization record.
@@ -1322,7 +1326,7 @@ $PY scripts/eval_ng6a.py && $PY scripts/eval_ng6.py
 | Next Generation phase 3, family priors and domain-reducing matching (§10n) | implemented, tested and run (Mac, no VLM), exploratory: the image-to-family-text prior H2 raises R@5 69.4% -> 75.8% on dev_v2 (small families only, needs confirmation); grayscale / edge maps give no reliable gain and the silhouette route is blocked; see `docs/ng3_hierarchy_domain_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 5, cross-VLM validation (§10p) | implemented, tested and run (API runs by the user, 2026-12-07), exploratory: candidate assistance holds for both models; the top-20 degradation is model-dependent (interaction +20.2, Holm p=0.0024); H4 gives no recognition gain under controlled decoding; see `docs/ng5_cross_vlm_dev_v2.md`; M4 not run; **not run on test_v2** |
-| Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | protocol, dev-only GT, frozen generators, configs, reference-image gate, smoke check and evaluators implemented and tested (mock checks); **runs pending, to be run by the user**; 6C blocked (reference images local-research-use-only); **not run on test_v2** |
+| Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | protocol, dev-only GT, frozen generators, configs, reference-image gate, smoke check and evaluators implemented and tested (mock checks); **runs pending, to be run by the user**; 6C authorised by the user on 2026-12-08, run under amendment 6a (T4/T5 start after T0-T3); **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
