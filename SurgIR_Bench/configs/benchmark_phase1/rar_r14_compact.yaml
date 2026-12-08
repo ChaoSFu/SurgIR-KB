@@ -1,0 +1,14 @@
+# C3 RAR + R14 + Compact knowledge (controlled comparison). Holds no labels, images or KB text.
+# C2 plus SurgIR's condition-A candidate knowledge; the ranking instruction and output protocol stay those of C2.
+version: bp1_rar_r14_compact_config_v1
+base_config: configs/benchmark_phase1/rar.yaml   # parser, fallback, decoding: unchanged
+prompt: prompts/bp1_rar_rank_icl_compact_v1.yaml  # the B16 prompt + one knowledge block
+candidates:
+  source: "identical to C2 (same 5 types, same order)"
+knowledge:
+  fields: [canonical name, family, verified aliases]
+  source: "SurgIR's own renderer (CandidateRecMethod.build_parts, prompts/e4new_candidates_v1.yaml, knowledge/candidate_kb_v1),
+    rebuilt per sample with the recorded SurgIR run's settings; each rebuilt SurgIR request must reproduce the input-hash
+    key recorded in that run, so the lines are exactly what SurgIR (C4) showed"
+  answer_names: "the ranking uses the canonical names of the category list; aliases are input aids only"
+fallback: "official RAR: a format error (e.g. an alias instead of a canonical name) keeps the R14 order"

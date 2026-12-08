@@ -1,0 +1,11 @@
+# C2 RAR + R14 (controlled comparison, docs/benchmark_rar_surgir_controlled_protocol.md). Holds no labels, images or KB text.
+# B16's RAR ranking unchanged; the only active change is the candidate source.
+version: bp1_rar_r14_config_v1
+base_config: configs/benchmark_phase1/rar.yaml   # ranking prompt, ICL format example, parser, fallback, decoding: unchanged
+prompt: prompts/bp1_rar_rank_icl_v1.yaml         # the B16 prompt file itself (same sha256)
+candidates:
+  source: "the frozen R14 top 5 that SurgIR (B11 / TV2A) showed: retrieval/confirm_test_v2/candidates B0, first 5 types"
+  order: "R14 order, never re-ranked, nothing added or removed, no scores"
+  rendering: "official RAR: the Python list of the 5 canonical names"
+knowledge: names
+fallback: "official RAR: a format error keeps the retrieval order, i.e. the R14 top 1"

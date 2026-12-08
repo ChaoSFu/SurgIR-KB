@@ -1401,6 +1401,11 @@ committed before any phase-1 training or test evaluation.
   * Both run the frozen Qwen3.5-9B of the SurgIR (TV2A) server config, thinking off, on the server; one shared CLIP
     feature cache and a new isolated VLM input cache. SurgIR - B16 / B17 have their own Holm family; the report adds a
     three-method table and a diagnostic table (direct top 1, candidate coverage, corrections, corruptions, VLM calls).
+* **Controlled comparison C0-C4** (`docs/benchmark_rar_surgir_controlled_protocol.md`,
+  `configs/benchmark_phase1/controlled_rar_surgir.yaml`; exploratory, after B01-B17): C0 R14 direct (B15), C1 RAR (B16),
+  C2 RAR ranking over SurgIR's R14 top 5 (names), C3 = C2 + SurgIR's condition-A lines (name, alias, family) rebuilt with
+  SurgIR's own renderer and matched byte for byte to the TV2A requests, C4 SurgIR (B11). Only C2 / C3 are new runs;
+  five pre-specified comparisons (C2-C1, C3-C2, C3-C4, C2-C0, C3-C0) with Holm, and correction / corruption against R14.
 * **Amendment 3 (exploratory, post hoc): B16S / B17S = B16 / B17 with R14's SigLIP2 in place of CLIP**
   (`configs/benchmark_phase1/amendment_3_siglip2_encoder.yaml`, `rar_siglip2.yaml`, `g2d_siglip2.yaml`; protocol section
   16). Only the discriminative encoder changes (pinned revision, R14 / B06 settings); G2D's softmax uses SigLIP2's own
@@ -1472,6 +1477,12 @@ for M in B16S B17S; do $PY scripts/run_bp1_rar_g2d.py --method $M --split smoke 
 for M in B16S B17S; do $PY scripts/run_bp1_rar_g2d.py --method $M --split test --run-config configs/e4new_qwen35_9b_local.server.yaml; done
 # Mac, after syncing results/BP1/BP1B16S and results/BP1/BP1B17S back: the evaluation again (19 methods)
 $PY scripts/eval_benchmark_phase1.py
+# controlled comparison C0-C4 (docs/benchmark_rar_surgir_controlled_protocol.md): Mac input audit first, then the server runs
+$PY scripts/eval_controlled_rar_surgir.py audit
+for C in C2 C3; do $PY scripts/run_controlled_rar_surgir.py --condition $C --split smoke --run-config configs/e4new_qwen35_9b_local.server.yaml; done
+for C in C2 C3; do $PY scripts/run_controlled_rar_surgir.py --condition $C --split test --run-config configs/e4new_qwen35_9b_local.server.yaml; done
+# Mac, after syncing results/BP1/BP1C2 and results/BP1/BP1C3 back
+$PY scripts/eval_controlled_rar_surgir.py evaluate
 ```
 
 ## 11. Status and known issues

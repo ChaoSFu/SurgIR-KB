@@ -1,0 +1,43 @@
+# Controlled comparison of retrieval and recognition mechanisms (C0-C4); docs/benchmark_rar_surgir_controlled_protocol.md.
+# Supplementary and exploratory: test_v2 is unblinded. Committed before any C2 / C3 model call. Nothing of B01-B17 changes.
+# Holds no labels, images or KB text.
+version: bp1_controlled_rar_surgir_v1
+
+conditions:
+  C0: {name: R14 Direct, reuse: B15, candidate_source: R14, knowledge: none, recognition: direct top-1}
+  C1: {name: RAR, reuse: B16, candidate_source: CLIP-kNN (B16), knowledge: name, recognition: RAR ranking}
+  C2: {name: RAR + R14, run: BP1C2, config: configs/benchmark_phase1/rar_r14.yaml, candidate_source: R14 top 5, knowledge: name,
+       recognition: RAR ranking}
+  C3: {name: RAR + R14 + Compact, run: BP1C3, config: configs/benchmark_phase1/rar_r14_compact.yaml, candidate_source: R14 top 5,
+       knowledge: name / alias / family, recognition: RAR ranking}
+  C4: {name: SurgIR, reuse: B11, candidate_source: R14 top 5, knowledge: name / alias / family, recognition: open-ended}
+
+sources:                                         # read-only; sha256 checked by the scripts
+  r14_candidates:
+    test: {root: retrieval/confirm_test_v2/candidates, generator: B0, sha256: d5370f73dff6093f6b8328385bff6bc9603cc24a2a1355aafc14709e2b046fe4}
+    smoke: {root: retrieval/candidates_p2_dev_v2, generator: B0}
+  surgir_run:                                    # the recorded condition-A runs whose inputs C3 must reproduce
+    test: results/TV2A/local/Qwen3.5-9B/20261203-133652_2a519a30
+    smoke: results/P3A/local/Qwen3.5-9B/20261202-133050_8d1ffa2a
+  candidate_kb: knowledge/candidate_kb_v1
+  fineg_kb: knowledge/fineg_kb_v1
+  r14_rankings_c0: retrieval/bp1_test_v2/B15/rankings.jsonl   # amendment 1 (manifest-checked); C0 = its top 1
+  b16_runs: results/BP1/BP1B16/test              # C1 = the latest completed B16 test run (amendment 2 checks)
+
+run:
+  results_root: results/BP1                      # results/BP1/BP1C2|BP1C3/<smoke|test>/<run>/
+  inference_cache: results/_vlm_input_cache_bp1_controlled   # new; identical inputs within C2 / C3 are sent once
+  vlm: "the SurgIR / B16 server config (configs/e4new_qwen35_9b_local.server.yaml): frozen Qwen3.5-9B, bf16, thinking off,
+    greedy, max_new_tokens 512, batch 1, original image resolution (B16 and B11 used the same decoding)"
+  smoke: "the first 3 unique image pairs of dev_v2 (both view sha256, list order), engineering checks only"
+
+evaluation:
+  evaluator: unified_type_v1
+  primary:                                       # L2 type accuracy, first - second; Holm over these five
+    - [C2, C1]
+    - [C3, C2]
+    - [C3, C4]
+    - [C2, C0]
+    - [C3, C0]
+  bootstrap: {n_resamples: 10000, seed: 0, cluster: duplicate_group, sensitivity_cluster: class}
+  transitions_reference: {C2: C0, C3: C0, C4: C0, C1: own CLIP-kNN top 1}

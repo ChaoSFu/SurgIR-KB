@@ -1,0 +1,10 @@
+# C3 RAR + R14 + Compact knowledge (controlled comparison): the C2 / B16 ranking prompt with ONE inserted block.
+# The block carries SurgIR's condition-A candidate lines verbatim ("Candidate i: <canonical name> (family: <family>).
+# Also called: <verified aliases>."), taken from SurgIR's own renderer for the same sample, in R14 order. Every other
+# character of the RAR prompt (task sentence, category list, output format, ICL format example) is unchanged; the block
+# only says what the new fields are and that the ranking uses the canonical names of the list (aliases are input aids).
+# No CoT, no thinking, no pairwise comparison, no attribute rules, no extra round.
+version: bp1_rar_rank_icl_compact_v1
+base_prompt: prompts/bp1_rar_rank_icl_v1.yaml
+insert_after: "Here are the optional categories:{categories}."
+knowledge_block: "\nKnowledge about the optional categories (canonical name, family and verified aliases, from a knowledge base built from official manufacturer catalogues; rank the canonical names as listed above):\n{knowledge}\n"
