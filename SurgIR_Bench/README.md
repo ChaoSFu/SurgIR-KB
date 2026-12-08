@@ -1304,6 +1304,54 @@ $PY scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay
 $PY scripts/eval_ng6a.py && $PY scripts/eval_ng6.py
 ```
 
+**Results.** Run by the user on 2026-12-08. All scoring uses the dev-only GT. Details are in section 13 of the
+protocol; the reports `reports/ng6a_dev_v2.md` and `reports/ng6_dev_v2.md` are local only.
+
+* **Integrity.**
+  * Every run succeeded and parsed, with finish reason "stop". The smoke tests passed for T0-T5.
+  * Every thinking-on answer carried reasoning; no thinking-off answer did.
+  * 1,650 API calls, exactly as estimated. Inputs shared by conditions started together were sent once.
+  * About 9.9 USD at the unverified recorded price.
+  * T0-T3 ran 03:38-04:10. All three T4/T5 replicates ran 05:52-06:06, so no 6C replicate is aligned with
+    T0/T1 (amendment 6a).
+
+| 6A, Qwen3.5-9B, strict L2 | R@5 | top 1, no VLM | top-5 candidate-assisted |
+|---|---:|---:|---:|
+| F0 R2 DINOv2 | 34.7% | 8.9% | 16.1% |
+| F1 R12b SigLIP2 image-to-image | 54.8% | 21.8% | 26.6% |
+| F2 R13 SigLIP2 image-to-text | 66.9% | 24.2% | 37.1% |
+| F3 R14 (P3A) | 69.4% | 29.8% | 40.3% |
+| F4 H4 (NG4H4) | 79.8% | 37.9% | 38.7% |
+
+* **RQ1 partly supported.**
+  * R14 beats both image-only retrievers: F3 - F0 +24.2 (Holm p 7.6e-05) and F3 - F1 +13.7 (Holm p 0.016; the
+    class-resampled interval crosses 0).
+  * Against text-only R13 the difference is +3.2 (Holm p 0.38): insufficient evidence.
+  * The VLM adds 10.5 points over R14's top 1, but only 0.8 over H4's top 1.
+
+| 6B / 6C, qwen4-max, strict L2, mean of 3 replicates | mean | replicates |
+|---|---:|---|
+| T0 R14, thinking off | 45.4% | 40.3 / 47.6 / 48.4 |
+| T1 R14, thinking on | 48.1% | 46.0 / 47.6 / 50.8 |
+| T2 H4, thinking off | 40.9% | 39.5 / 37.1 / 46.0 |
+| T3 H4, thinking on | 48.7% | 45.2 / 51.6 / 49.2 |
+| T4 R14 + D0 references, thinking off | 37.4% | 37.1 / 37.9 / 37.1 |
+| T5 R14 + D0 references, thinking on | 48.4% | 47.6 / 50.8 / 46.8 |
+
+* **RQ2: insufficient evidence.** With controlled thinking, H4 still gives no reliable gain: T3 - T1 +0.5 (Holm p
+  0.885); the thinking x hierarchy interaction is +5.1 (Holm p 0.476). Thinking on its own is not reliable either:
+  T1 - T0 +2.7 and T3 - T2 +7.8, both intervals include 0.
+* **RQ3 not supported.** References add nothing reliable: T5 - T1 +0.3 and T4 - T0 -8.1 (Holm p 0.24). The
+  thinking-off drop is concentrated in records whose GT reference is a photo (76.2% -> 29.8%, n = 28; descriptive).
+* **RQ4: insufficient evidence.** The thinking x visual interaction is +8.3 [-0.8, +17.6] (Holm p 0.24), with the
+  same direction in all three replicates.
+  * The interaction equals (T5 - T4) - (T1 - T0). Each term is a within-window comparison, so a time drift shared by
+    both thinking modes cancels.
+  * The main 6C effects include about 2 h of drift.
+* **Replicates differ** by up to 8.9 points within a condition at temperature 0 with a fixed seed.
+* **Cost.** Thinking doubles the cost and multiplies the median latency by about 4-5.
+* **Stop.** Phase 6 stops here as planned. Nothing was run on test_v2.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1326,7 +1374,7 @@ $PY scripts/eval_ng6a.py && $PY scripts/eval_ng6.py
 | Next Generation phase 3, family priors and domain-reducing matching (§10n) | implemented, tested and run (Mac, no VLM), exploratory: the image-to-family-text prior H2 raises R@5 69.4% -> 75.8% on dev_v2 (small families only, needs confirmation); grayscale / edge maps give no reliable gain and the silhouette route is blocked; see `docs/ng3_hierarchy_domain_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 5, cross-VLM validation (§10p) | implemented, tested and run (API runs by the user, 2026-12-07), exploratory: candidate assistance holds for both models; the top-20 degradation is model-dependent (interaction +20.2, Holm p=0.0024); H4 gives no recognition gain under controlled decoding; see `docs/ng5_cross_vlm_dev_v2.md`; M4 not run; **not run on test_v2** |
-| Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | protocol, dev-only GT, frozen generators, configs, reference-image gate, smoke check and evaluators implemented and tested (mock checks); **runs pending, to be run by the user**; 6C authorised by the user on 2026-12-08, run under amendment 6a (T4/T5 start after T0-T3); **not run on test_v2** |
+| Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | implemented, tested and run (6A on one A100, 6B / 6C API runs by the user, 2026-12-08), exploratory: R14 beats the image-only retrievers but not R13; controlled thinking gives H4 no reliable gain; fixed references add nothing reliable; 6C ran about 2 h after T0 / T1 (amendment 6a); see `docs/ng6_reasoning_visual_knowledge_dev_v2.md`; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
