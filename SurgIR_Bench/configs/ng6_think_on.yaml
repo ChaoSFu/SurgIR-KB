@@ -1,0 +1,23 @@
+# Next Generation phase 6B/6C, thinking ON - overlay on the git-ignored API config configs/ng5_cand_api.local.yaml.
+# The ONLY difference between configs/ng6_think_off.yaml and configs/ng6_think_on.yaml is model.extra_body.enable_thinking.
+# Shared and fixed before any run: temperature 0, max_output_tokens 8192 for every condition, the same image detail
+# (from the recorded model block), no system message, no tools; the seed is sent (model.send_seed) and set per replicate
+# on the command line (generation.seed = 1001 / 2002 / 3003), as is the replicate's own cache namespace
+# (candidate_rec.inference_cache = results/_vlm_input_cache_ng6_r1 / _r2 / _r3). Inference never loads GT
+# (evaluation.run_after_inference: false); scripts/eval_ng6.py scores with the dev ground truth.
+model:
+  extra_body:
+    enable_thinking: true
+  send_seed: true
+generation:
+  temperature: 0
+  max_output_tokens: 8192
+  timeout: 600
+  max_retries: 3
+  concurrency: 2
+candidate_rec:
+  candidates_root: retrieval/candidates_ng6_dev_v2
+  knowledge: names
+  top_k: 5
+evaluation:
+  run_after_inference: false

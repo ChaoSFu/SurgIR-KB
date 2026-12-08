@@ -1,0 +1,15 @@
+# Next Generation phase 6A (fair retrieval baseline): P0 (P3A) with one change only - the candidate generator.
+# Overlay on the server config that ran P3A (Qwen3.5-9B, one GPU, .venv, greedy, 512 tokens, prompt e4new_candidates_v1,
+# condition A = names, top 5). Identical inputs reuse P3A's input-hash cache. Dev_v2 only.
+#   F0 = R2 (DINOv2)   --set experiment.id=NG6F0 --set candidate_rec.generator=R2
+#   F1 = R12b          --set experiment.id=NG6F1 --set candidate_rec.generator=R12b
+#   F2 = R13           --set experiment.id=NG6F2 --set candidate_rec.generator=R13
+#   F3 = R14 is P3A and F4 = H4 is NG4H4 (reused, not re-run)
+experiment:
+  id: NG6F1
+candidate_rec:
+  candidates_root: retrieval/candidates_ng6_dev_v2
+  generator: R12b
+  knowledge: names
+  top_k: 5
+  inference_cache: results/_vlm_input_cache_p3

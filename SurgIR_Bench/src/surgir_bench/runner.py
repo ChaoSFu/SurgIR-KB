@@ -159,6 +159,28 @@ def fingerprint_diff(a: dict, b: dict, prefix: str = "") -> list[str]:
     return diffs
 
 
+REFERENCE_IMAGE_AUTH_KEYS = ("authorized_by", "date", "scope", "statement")
+
+
+def check_reference_image_authorization(backend: str, cc: dict) -> dict | None:
+    """Manufacturer reference images are recorded in SurgIR-KB as local-research-use-only. Sending them to an external
+    API is blocked unless candidate_rec.reference_image_authorization names a record the user wrote (YAML / JSON with
+    authorized_by, date, scope including "vendor_reference_images" and "external_api", and a statement). Local and mock
+    backends never send images anywhere and are not affected."""
+    if backend != "api":
+        return None
+    path = cc.get("reference_image_authorization")
+    if not path or not resolve_path(path).exists():
+        raise SystemExit("blocked: candidate reference images are manufacturer images recorded as local-research-use-only; an API run "
+                         "that sends them needs candidate_rec.reference_image_authorization pointing to the user's authorization record")
+    rec = load_yaml(resolve_path(path))
+    scope = rec.get("scope") or []
+    if any(not rec.get(k) for k in REFERENCE_IMAGE_AUTH_KEYS) or "vendor_reference_images" not in scope or "external_api" not in scope:
+        raise SystemExit(f"blocked: {path} is not a complete authorization record ({', '.join(REFERENCE_IMAGE_AUTH_KEYS)}; "
+                         "scope must include vendor_reference_images and external_api)")
+    return {"path": str(path), "sha256": sha256_file(resolve_path(path)), "authorized_by": rec.get("authorized_by"), "date": str(rec.get("date"))}
+
+
 class Runner:
     def __init__(self, cfg: dict, args):
         self.cfg, self.args = cfg, args
@@ -311,6 +333,7 @@ class Runner:
         if fman["content_hash"] != kman["inputs"]["fineg_kb"]["content_hash"]:
             raise SystemExit("FineG knowledge database differs from the one the candidate package was built on")
         if cc.get("knowledge") in ("names_text_image", "names_image"):
+            self._ref_auth = check_reference_image_authorization(self.client.backend, cc)
             for r in kb.values():
                 if r.get("reference") and sha256_file(froot / r["reference"]["file"]) != r["reference"]["sha256"]:
                     raise SystemExit(f"reference image of {r['type_id']} does not match the candidate package")
@@ -337,7 +360,8 @@ class Runner:
                         raise SystemExit(f"query-conditioned reference {x['reference_image_id']} does not match its sha256")
             refsel_info = {"sha256": rsha, "version": rman.get("version"), "rule": rman.get("rule"), "manifest_sha256": sha256_file(rroot / "manifest.json")}
         cache = cc.get("inference_cache", "results/_vlm_input_cache")
-        self.candidate_rec_info = {"generator": {**gen, "rule": man["generators"][g]["rule"], "origin": man["generators"][g]["origin"]},
+        self.candidate_rec_info = {"reference_image_authorization": getattr(self, "_ref_auth", None),
+                                   "generator": {**gen, "rule": man["generators"][g]["rule"], "origin": man["generators"][g]["origin"]},
                                    "candidates_manifest_sha256": sha256_file(croot / "manifest.json"), "shared": man.get("shared"),
                                    "candidate_kb": {k: kman.get(k) for k in ("candidate_kb_version", "content_hash", "kb_v1_hash", "reference_rule", "coverage")},
                                    "fineg_kb_content_hash": fman["content_hash"], "inference_cache": cache, "reference_selection": refsel_info,

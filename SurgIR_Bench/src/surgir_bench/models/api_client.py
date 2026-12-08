@@ -178,12 +178,14 @@ class APIVLMClient(BaseVLMClient):
         return {"backend": self.backend, "provider": self.provider, "name": self.name, "base_url": self.base_url,
                 "api_key_env": self.api_key_env, "api_key_set": bool(os.environ.get(self.api_key_env)),
                 "image_detail": mc.get("image_detail"), "reasoning": mc.get("reasoning"), "extra_body": mc.get("extra_body"),
-                "max_tokens_param": mc.get("max_tokens_param", "max_tokens"), "pricing": mc.get("pricing")}
+                "max_tokens_param": mc.get("max_tokens_param", "max_tokens"), "pricing": mc.get("pricing"),
+                **({"send_seed": True} if mc.get("send_seed") else {})}
 
     def fingerprint(self) -> dict:
         mc = self.model_cfg
         return {"backend": self.backend, "provider": self.provider, "name": self.name, "base_url": self.base_url,
-                "image_detail": mc.get("image_detail"), "reasoning": mc.get("reasoning"), "extra_body": mc.get("extra_body")}
+                "image_detail": mc.get("image_detail"), "reasoning": mc.get("reasoning"), "extra_body": mc.get("extra_body"),
+                **({"send_seed": True} if mc.get("send_seed") else {})}     # only when on: earlier fingerprints unchanged
 
 
 PROVIDERS = {"openai_compatible": APIVLMClient}

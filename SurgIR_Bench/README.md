@@ -1255,6 +1255,49 @@ The evaluator scores and reports:
   (B difference - A difference), with duplicate-group and class bootstrap intervals;
 * the failure analyses listed in the protocol.
 
+## 10q. Next Generation phase 6: controlled reasoning and visual knowledge (dev_v2, exploratory; runs by the user)
+
+The protocol is in `docs/ng6_reasoning_visual_knowledge_dev_v2.md` and was committed before any run.
+
+* **Evaluation uses dev-only GT.** Every phase-6 evaluator reads the separate `benchmark/dev_v2_ground_truth.jsonl`
+  (made once by `scripts/ng6_make_dev_gt.py`); inference runs with `evaluation.run_after_inference=false`.
+  Rescoring P3A, NG4H4 and E1 with it reproduces the standard scores exactly.
+* **6A: fair retrieval baseline (Qwen3.5-9B, P0 setup, only the generator changes).**
+  * Generators: F0 R2 (DINOv2), F1 R12b, F2 R13, F3 R14 (= P3A, reused) and F4 H4 (= NG4H4, reused).
+  * The frozen generators are in `retrieval/candidates_ng6_dev_v2` (`scripts/ng6_freeze_candidates.py`).
+  * `scripts/eval_ng6a.py` reports retrieval metrics, the no-VLM top-1 control (type R@1 and strict L2), and the
+    candidate-assisted run.
+  * Primary comparisons: F3 - F0, F3 - F1 and F3 - F2 in strict L2, with Holm over three and McNemar on the unique pairs.
+* **6B: controlled thinking (qwen4-max).**
+  * Conditions: T0 R14 off, T1 R14 on, T2 H4 off, T3 H4 on.
+  * `configs/ng6_think_{off,on}.yaml` differ only in `enable_thinking`. Both use temperature 0 and 8192 tokens; the
+    seed is sent.
+  * Three replicates (seed 1001 / 2002 / 3003), each with its own cache `results/_vlm_input_cache_ng6_r<k>`.
+* **6C: D0 references (T4 R14 + refs off, T5 R14 + refs on).** BLOCKED.
+  * All 44 reference images used are recorded as manufacturer local-research-use-only.
+  * The runner refuses API runs with reference images unless `candidate_rec.reference_image_authorization` names
+    the user's own authorization record.
+* **Estimate.** Up to 1,650 API calls (6B: 1,086). The price is not confirmed, so the cost is unknown; about 10.4 USD
+  at the phase-5 recorded price (historical, unverified). See `reports/ng6_prepare.md`, made by
+  `scripts/ng6_prepare.py`.
+* **Statistics.** `scripts/eval_ng6.py` works on per-record means over the three replicates, with paired effects and
+  interactions, duplicate-group and class bootstrap, and per-replicate direction checks. Holm is applied within 6B
+  {T3-T1, (T3-T1)-(T2-T0)} and within 6C {T4-T0, T5-T1, (T5-T1)-(T4-T0)}.
+
+Commands, from `SurgIR_Bench`; `$PY` is the environment's Python.
+
+```bash
+# 6A on the GPU server (one GPU, P0 setup); repeat with NG6F1 / R12b and NG6F2 / R13
+CUDA_VISIBLE_DEVICES=<gpu> $PY scripts/run_experiment.py --config configs/e4new_qwen35_9b_local.server.yaml --sample-list benchmark/splits/dev_v2_seed42.json --overlay configs/ng6_fair_baseline.yaml --set experiment.id=NG6F0 --set candidate_rec.generator=R2 --set evaluation.run_after_inference=false
+# 6B smoke test (phase-5 pairs, replicate-1 seed and cache); then the interface check
+$PY scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/ng6_think_off.yaml --sample-list benchmark/splits/ng5_smoke3_dev_v2.json --set experiment.id=NG6SmokeT0 --set candidate_rec.generator=B0 --set generation.seed=1001 --set candidate_rec.inference_cache=results/_vlm_input_cache_ng6_r1
+#   ... T1 (think_on, B0), T2 (think_off, H4), T3 (think_on, H4), then: $PY scripts/ng6_smoke_check.py
+# 6B formal: per replicate k (seed 1001 / 2002 / 3003), start T0-T3 together, wait, then the next replicate
+$PY scripts/run_experiment.py --config configs/ng5_cand_api.local.yaml --overlay configs/ng6_think_off.yaml --sample-list benchmark/splits/dev_v2_seed42.json --set experiment.id=NG6T0R1 --set candidate_rec.generator=B0 --set generation.seed=1001 --set candidate_rec.inference_cache=results/_vlm_input_cache_ng6_r1 --yes
+# evaluation on the Mac after syncing results/NG6* back
+$PY scripts/eval_ng6a.py && $PY scripts/eval_ng6.py
+```
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1277,6 +1320,7 @@ The evaluator scores and reports:
 | Next Generation phase 3, family priors and domain-reducing matching (§10n) | implemented, tested and run (Mac, no VLM), exploratory: the image-to-family-text prior H2 raises R@5 69.4% -> 75.8% on dev_v2 (small families only, needs confirmation); grayscale / edge maps give no reliable gain and the silhouette route is blocked; see `docs/ng3_hierarchy_domain_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 5, cross-VLM validation (§10p) | implemented, tested and run (API runs by the user, 2026-12-07), exploratory: candidate assistance holds for both models; the top-20 degradation is model-dependent (interaction +20.2, Holm p=0.0024); H4 gives no recognition gain under controlled decoding; see `docs/ng5_cross_vlm_dev_v2.md`; M4 not run; **not run on test_v2** |
+| Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | protocol, dev-only GT, frozen generators, configs, reference-image gate, smoke check and evaluators implemented and tested (mock checks); **runs pending, to be run by the user**; 6C blocked (reference images local-research-use-only); **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
