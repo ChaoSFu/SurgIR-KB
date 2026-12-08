@@ -1,0 +1,39 @@
+# B17 G2D (Adapted): the candidate-aware verifier prompt (Route B), version bp1_g2d_verifier_v1.
+# Source: the official code (github.com/Harzva/G2D @ 74a6e9a4), qwen3vl/v5_adaptive_eval_qwen35.py, build_v5_prompt()
+# with mode="fusion", show_prob=True, full_class_list=False (--candidate_only_prompt) and response_style="label_only":
+# the candidate-only verifier the paper describes (Sec. 3.2.3, supplementary B.10.3 / Tab. A15: "Choose only from this
+# shortlist. The shortlist is treated as the valid answer space."). The released Qwen3.5-9B run scripts used the
+# --contrastive prompt with the full class list instead; that variant is not used (audit document, G2D row "prompt").
+# Each candidate line is "  {i}. {name} ({p*100:.1f}%)" with p the CLIP probability over the FULL 94-type vocabulary
+# (never re-normalised inside the shortlist), in CLIP order; {shortlist} is ", ".join(names) as in the code.
+# Layout of one request (as SurgIR): query top view, query side view, then this text.
+# Adaptation (only these words differ from the code):
+#   domain hint " ({domain_hint})"   -> " (surgical instrument type)" (the code has one hint per dataset, e.g. "bird species")
+#   "an image" / "the image"         -> "an image pair" / "the images", plus the sentence naming the two views
+version: bp1_g2d_verifier_v1
+domain_hint: surgical instrument type
+code_text: |-
+  You are classifying an image ({domain_hint}).
+  Study the image carefully and choose the single most accurate category.
+
+  A visual classifier's candidate shortlist (ranked by confidence):
+  {hints}
+
+  You MUST choose from ONLY these candidate categories:
+  {shortlist}
+
+  The shortlist is derived from a visual prior and should be treated as the valid answer space.
+  Reply with ONLY the exact category name, nothing else.
+template: |-
+  You are classifying an image pair ({domain_hint}). Image 1 is the top view and Image 2 is the side view of the same instrument.
+  Study the images carefully and choose the single most accurate category.
+
+  A visual classifier's candidate shortlist (ranked by confidence):
+  {hints}
+
+  You MUST choose from ONLY these candidate categories:
+  {shortlist}
+
+  The shortlist is derived from a visual prior and should be treated as the valid answer space.
+  Reply with ONLY the exact category name, nothing else.
+hint_line: "  {i}. {name} ({prob_pct:.1f}%)"

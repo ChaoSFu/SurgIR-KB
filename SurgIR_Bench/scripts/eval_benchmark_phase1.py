@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Benchmark phase 1: unified evaluation of B01-B11 on test_v2 (evaluation side, Mac; run once, after every run).
+"""Benchmark phase 1: unified evaluation of B01-B17 on test_v2 (evaluation side, Mac; run once, after every run).
 
   python scripts/eval_benchmark_phase1.py [--allow-missing]
 
@@ -12,6 +12,8 @@
 * Primary comparisons (frozen in the protocol): SurgIR - X in L2 type accuracy; duplicate-group cluster bootstrap
   (10,000, seed 0) and class-level sensitivity interval; exact McNemar on one record per unique pair; Holm over five.
 * Efficiency: parameters, training samples, training / inference time, peak GPU memory, latency, KB / API use.
+* Amendment 2 (B16 RAR, B17 G2D; kind retrieval_vlm): runs made with the committed amendment, method configs and prompts
+  only; SurgIR - B16 / B17 with their own Holm family; RAR / G2D / SurgIR diagnostics (bp1/rar_g2d_eval.py).
 Runs must be protocol runs of the frozen protocol (supervised / zero-shot) or the frozen run paths (generative).
 Outputs (local, reports/ is not in Git): reports/benchmark_phase1_results.{md,json,csv}, reports/benchmark_phase1_cases.html,
 reports/benchmark_phase1_figures/ (confusion matrices, training curves).
@@ -31,6 +33,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from surgir_bench.bp1 import rar_g2d_eval as RG  # noqa: E402
 from surgir_bench.bp1 import taxonomy as T  # noqa: E402
 from surgir_bench.bp1 import unified as U  # noqa: E402
 from surgir_bench.common import load_yaml, read_json, read_jsonl, rel_to_bench, resolve_path, sha256_file, utc_now, write_json  # noqa: E402
@@ -38,7 +41,7 @@ from surgir_bench.evaluation.normalization import load_aliases  # noqa: E402
 from surgir_bench.evaluation.scoring import class_signature, score_sample  # noqa: E402
 
 PROTOCOL = "configs/benchmark_phase1/protocol.yaml"
-AMENDMENTS = ["configs/benchmark_phase1/amendment_1_retrieval.yaml"]
+AMENDMENTS = ["configs/benchmark_phase1/amendment_1_retrieval.yaml", "configs/benchmark_phase1/amendment_2_rar_g2d.yaml"]
 
 
 def load_protocol(path: Path, amendments: list[str]) -> tuple[dict, str, list[dict]]:
@@ -53,6 +56,8 @@ def load_protocol(path: Path, amendments: list[str]) -> tuple[dict, str, list[di
             proto["evaluation"][k] = v
         if d.get("retrieval"):
             proto["retrieval"] = d["retrieval"]
+        if d.get("rar_g2d"):
+            proto["rar_g2d"] = {**d["rar_g2d"], "_amendment": {"path": am, "sha256": sha256_file(ap_)}}
         applied.append({"path": am, "version": d["version"], "sha256": sha256_file(ap_)})
     return proto, sha256_file(path), applied
 
@@ -69,6 +74,17 @@ def check_protocol_run(meta: dict, proto_sha: str, tax_sha: str, where: Path) ->
     p = meta.get("protocol") or {}
     if not p.get("is_protocol_run") or p.get("sha256") != proto_sha or meta.get("taxonomy_sha256") != tax_sha:
         raise SystemExit(f"{rel_to_bench(where)} is not a protocol run of the frozen protocol / taxonomy")
+
+
+def check_amendment_2_run(meta: dict, proto: dict, proto_sha: str, tax_sha: str, where: Path) -> None:
+    """A B16 / B17 run counts only if it used the committed protocol, taxonomy, amendment 2, method config and prompt."""
+    check_protocol_run(meta, proto_sha, tax_sha, where)
+    ff = meta.get("frozen_files") or {}
+    want = {"amendment": proto["rar_g2d"]["_amendment"]["path"], "method_config": proto["rar_g2d"]["method_configs"][meta.get("method")]}
+    for k in ("amendment", "method_config", "prompt"):
+        f = ff.get(k) or {}
+        if not f.get("path") or (k in want and f["path"] != want[k]) or f.get("sha256") != sha256_file(resolve_path(f["path"])):
+            raise SystemExit(f"{rel_to_bench(where)} was not made with the committed {k} ({f.get('path')})")
 
 
 def collect(proto: dict, proto_sha: str, tax: dict, al, gt: dict, test: list[str], allow_missing: bool, bp1_root: Path,
@@ -106,6 +122,19 @@ def collect(proto: dict, proto_sha: str, tax: dict, al, gt: dict, test: list[str
                                      "pred": {s: U.classifier_prediction(rk[s][0], tax) for s in test}}
             elif not allow_missing:
                 raise SystemExit(f"{mid}: no rankings at {rel_to_bench(d)} (run scripts/bp1_direct_retrieval.py rank)")
+        elif m["kind"] == "retrieval_vlm":
+            runs = completed(bp1_root, f"{m['experiment_id']}/test/*/metadata.json")
+            if runs:
+                d = runs[-1]
+                meta = read_json(d / "metadata.json")
+                check_amendment_2_run(meta, proto, proto_sha, tax["sha256"], d)
+                rows = {r["sample_id"]: r for r in read_jsonl(d / "predictions.jsonl")}
+                if any(s not in rows for s in test):
+                    raise SystemExit(f"{mid}: {rel_to_bench(d)} covers {sum(s in rows for s in test)} of {len(test)} test records")
+                e["arms"]["main"] = {"run": rel_to_bench(d), "meta": meta, "rows": {s: rows[s] for s in test},
+                                     "pred": {s: U.classifier_prediction(rows[s].get("pred_type"), tax) for s in test}}
+            elif not allow_missing:
+                raise SystemExit(f"{mid}: no completed test run (scripts/run_bp1_rar_g2d.py)")
         elif m["kind"] == "zero_shot_classifier":
             runs = completed(bp1_root, f"{m['experiment_id']}/test/*/metadata.json")
             if runs:
@@ -272,6 +301,18 @@ def main() -> int:
             if all(shown):
                 abl[key]["candidates_equal_ranking_top5"] = sum(sh == methods[other]["arms"]["main"]["rankings"][s][: len(sh)] for s, sh in zip(test, shown))
     results["primary"], results["secondary"], results["ablation"] = prim, sec, abl
+    prim2, pv2 = {}, {}
+    for ref, other in proto["evaluation"].get("primary_amendment_2", []):
+        key = f"{ref} - {other}"
+        if ref in corr and other in corr:
+            prim2[key] = U.compare(corr[other], corr[ref], cl_dup, cl_cls, [units[s] for s in test], B["n_resamples"], B["seed"])
+            pv2[key] = prim2[key]["p_mcnemar"]
+        else:
+            prim2[key] = {"status": "pending: a method has no run yet"}
+    for k, h in U.holm(pv2).items():
+        prim2[k]["p_holm"] = h
+    results["primary_amendment_2"] = prim2
+    results["rar_g2d"] = rar_g2d_diagnostics(methods, gtl, test, reps, tax, units)
     results["efficiency"] = efficiency(methods, proto)
     out = resolve_path(a.out)
     write_json(out.with_suffix(".json"), results)
@@ -282,6 +323,19 @@ def main() -> int:
     out.with_suffix(".md").write_text(text, encoding="utf-8")
     print(text)
     return 0
+
+
+def rar_g2d_diagnostics(methods: dict, gtl: dict, test: list[str], reps: list[str], tax: dict, units: dict) -> dict:
+    out = {}
+    for mid, fn in (("B16", RG.rar), ("B17", RG.g2d)):
+        x = (methods.get(mid) or {}).get("arms", {}).get("main")
+        if x:
+            out[mid] = fn(x["rows"], x["pred"], gtl, test, reps, tax, units, x["meta"])
+    b11 = (methods.get("B11") or {}).get("arms", {})
+    if b11 and out:
+        x = b11.get("main") or next(iter(b11.values()))
+        out["B11"] = RG.surgir(x["rows"], x["pred"], gtl, test, tax, units)
+    return out
 
 
 def efficiency(methods: dict, proto: dict) -> dict:
@@ -304,6 +358,16 @@ def efficiency(methods: dict, proto: dict) -> dict:
                      rank_ms_per_pair=mt.get("rank_ms_per_pair_mean"), peak_gpu_memory_mb=mt.get("peak_accelerator_memory_mb", "not measured"),
                      gpu=t.get("gpu"), device=t.get("device"), frozen_agreement=mt.get("ranking_agrees_with_frozen"),
                      offline=t.get("offline"), vlm_calls=0)
+        elif e["kind"] == "retrieval_vlm" and arms:
+            m = arms["main"]["meta"]
+            rows = list(arms["main"]["rows"].values())
+            calls = [v for r in rows for v in (r.get("vlm"), (r.get("verifier") or {}).get("vlm")) if v and v.get("vlm_call")]
+            lat = [c["latency_ms"] for c in calls if c.get("latency_ms")]
+            x.update(total_params=(m.get("model_params"), (m.get("clip") or {}).get("identity", {}).get("n_params")), trainable_params=0, training_samples=0,
+                     vlm_calls=sum(r.get("vlm_calls", 0) for r in rows), vlm_latency_ms_per_call=round(float(np.mean(lat)), 1) if lat else None,
+                     clip_query_encode_ms_per_pair=((m.get("clip") or {}).get("timing") or {}).get("query_encode_ms_per_pair"),
+                     input_tokens=sum(c.get("input_tokens") or 0 for c in calls), output_tokens=sum(c.get("output_tokens") or 0 for c in calls),
+                     inference_seconds=(m.get("timing") or {}).get("inference_seconds"), peak_gpu_memory_mb=m.get("peak_gpu_memory_mb"), gpu=m.get("gpu"))
         elif e["kind"] == "zero_shot_classifier" and arms:
             m = arms["main"]["meta"]
             x.update(total_params=(m.get("encoder") or {}).get("n_params"), trainable_params=0, training_samples=0,
@@ -472,8 +536,81 @@ def report(res: dict, tax: dict, proto: dict) -> str:
         ev = r["arms"].get("main")
         if ev and "common_space" in ev:
             L.append(f"| {mid} | {pct(ev['all']['L2']['accuracy'])} | {pct(ev['common_space']['L2']['accuracy'])} |")
+    L += report_amendment_2(res)
     L += ["", "## Efficiency", "", "```json", json.dumps(res["efficiency"], indent=1, ensure_ascii=False, default=str), "```"]
     return "\n".join(L) + "\n"
+
+
+def report_amendment_2(res: dict) -> list[str]:
+    """Amendment 2: the RAR / G2D / SurgIR tables (system-level comparison; each method keeps its own decision rule)."""
+    ms, dg = res["methods"], res.get("rar_g2d") or {}
+    if not any(m in ms and ms[m]["arms"] for m in ("B16", "B17")):
+        return ["", "## Amendment 2: RAR (B16) and G2D (B17)", "", "* not run yet"]
+    L = ["", "## Amendment 2: RAR (B16) and G2D (B17), system-level comparison with SurgIR", "",
+         "| Method | Task Training | External KB | L1 Acc | L2 Acc | L2 Macro-F1 | L2 Acc (unique pairs) |", "|---|---|---|---|---|---|---|"]
+    for mid, kb in (("B16", "Yes (KB images)"), ("B17", "No (class names only)"), ("B11", "Yes (KB images and texts)")):
+        r = ms.get(mid)
+        ev = (r or {}).get("arms", {}).get((r or {}).get("main_arm", "main"))
+        if not ev:
+            L.append(f"| {(r or {}).get('name', mid)} | 0 | {kb} | not run | | | |")
+            continue
+        a = ev["all"]
+        L.append(f"| {r['name']} ({mid}) | 0 | {kb} | {pct(a['L1']['accuracy'])} | {pct(a['L2']['accuracy'])} | {pct(a['L2']['macro_f1'])} | "
+                 f"{pct(ev['unique_pairs']['L2']['accuracy'])} |")
+    L += ["", "### Primary comparisons of amendment 2 (L2 type accuracy, SurgIR - X; Holm over these two)", "",
+          "| comparison | diff | 95% CI dup groups | 95% CI classes | unique pairs +/- | McNemar p | Holm p |", "|---|---|---|---|---|---|---|"]
+    for k, c in (res.get("primary_amendment_2") or {}).items():
+        if "diff" not in c:
+            L.append(f"| {k} | {c['status']} | | | | | |")
+            continue
+        L.append(f"| {k} | {100 * c['diff']:+.1f} | [{100 * c['ci_dup'][0]:+.1f}, {100 * c['ci_dup'][1]:+.1f}] | [{100 * c['ci_class'][0]:+.1f}, "
+                 f"{100 * c['ci_class'][1]:+.1f}] | +{c['unique_gained']} / -{c['unique_lost']} | {c['p_mcnemar']:.3g} | {c['p_holm']:.3g} |")
+    L += ["", "### Method diagnostics", "",
+          "Direct top-1: RAR = CLIP-kNN top-1 type, G2D = CLIP zero-shot top-1, SurgIR = R14 top-1. Coverage: GT among the candidates "
+          "(RAR 5 types, G2D adaptive K, SurgIR R14 top 5). Correction / corruption: final vs direct top-1 (records).", "",
+          "| Method | Direct Top-1 L2 | Candidate Coverage | Final L2 | Correction | Corruption | VLM Calls | Latency (ms / VLM call) |",
+          "|---|---|---|---|---|---|---|---|"]
+    for mid, name, dk, ck in (("B16", "RAR (Adapted)", "direct_top1_L2", "candidate_coverage"), ("B17", "G2D (Adapted)", "clip_direct_L2", "candidate_recall_at_K"),
+                              ("B11", "SurgIR", "direct_top1_L2", "candidate_coverage")):
+        x = dg.get(mid)
+        if not x:
+            L.append(f"| {name} | not run | | | | | | |")
+            continue
+        lat = x.get("vlm_latency_ms_mean")
+        L.append(f"| {name} | {pct(x[dk])} | {pct(x[ck])} | {pct(x['final_L2'])} | {x['corrections']} | {x['corruptions']} | {x['vlm_calls']} | "
+                 f"{lat if lat is not None else '–'} |")
+    if dg.get("B16"):
+        x = dg["B16"]
+        pa = x["parse"]
+        L += ["", "### RAR (B16) details", "", "| set | " + " | ".join(f"R@{k}" for k in (1, 3, 5, 10, 20)) + " | MRR |", "|---|" + "---|" * 6]
+        for name in ("all", "unique_pairs", "seen_types"):
+            m = x["knn"][name]
+            L.append(f"| CLIP-kNN {name} ({m['n']}) | " + " | ".join(pct(m["eval_type"][f"R@{k}"]) for k in (1, 3, 5, 10, 20)) +
+                     f" | {m['eval_type']['MRR']:.3f} |")
+        L += ["", f"* in-candidate accuracy {pct(x['in_candidate_accuracy'])} ({x['n_gt_in_candidates']} records with the GT among the 5); "
+                  f"corrections / corruptions on unique pairs: {x.get('corrections_unique_pairs')} / {x.get('corruptions_unique_pairs')}",
+              f"* parse: {pa['ok']} ok ({pa['complete_permutation']} complete permutations, {pa['with_duplicates']} with duplicates, {pa['incomplete']} "
+              f"incomplete, {pa['first_outside_candidates']} first item outside the candidates), {pa['format_error']} format errors "
+              f"{pa['format_error_reasons']} (retrieval order kept); non-permutation rate {pct(pa['non_permutation_rate'])}",
+              f"* inference errors {x['inference_errors']}; VLM calls {x['vlm_calls']} for {x['records_answered_by_vlm']} records "
+              f"({x['cache_hits']} duplicate inputs from the cache); official instance-level top 5 with duplicate types in "
+              f"{x['official_instance_top5']['records_with_duplicate_types']} records"]
+    if dg.get("B17"):
+        x = dg["B17"]
+        r, pj, hc = x["routes"], x["projection"], x["high_confidence_clip_errors"]
+        L += ["", "### G2D (B17) details", "",
+              f"* CLIP zero-shot (G2D template) L2 {pct(x['clip_direct_L2'])}; adaptive-K recall {pct(x['candidate_recall_at_K'])} "
+              f"(Route B {pct(x['candidate_recall_at_K_route_B'])}); K mean {x['K']['mean']}, median {x['K']['median']}, distribution {x['K']['distribution']} "
+              f"(official-code top-10 K differs in {x['K']['records_where_official_code_K_differs']} records)",
+              f"* routes: A (CLIP, p >= 0.70) {r['A_clip']} ({pct(r['share_A'])}), accuracy {pct(r['accuracy_A'])}; B (verifier) {r['B_verifier']} "
+              f"({pct(r['share_B'])}), accuracy {pct(r['accuracy_B'])} (CLIP top-1 on these {pct(r['clip_accuracy_B'])})",
+              f"* Route B corrections / corruptions {x['corrections']} / {x['corruptions']}; projection exact {pj['exact']}, fuzzy {pj['fuzzy']} "
+              f"{pj['fuzzy_rules']}, trie {pj['trie']}, trie errors {pj['trie_error']}; raw answers not exactly a candidate {pj['raw_not_a_candidate']}; "
+              f"inference errors {pj['inference_errors']}",
+              f"* VLM calls {x['vlm_calls']} (per record {x['vlm_calls_per_record']}); VLM time {x['vlm_seconds_total']} s",
+              f"* high-confidence CLIP errors (Route A wrong): {hc['records']} of {hc['of_route_A']} records ({pct(hc['rate'])}), "
+              f"{hc['unique_pairs']} of {hc['route_A_unique_pairs']} unique pairs; theta_high stays 0.70"]
+    return L
 
 
 if __name__ == "__main__":

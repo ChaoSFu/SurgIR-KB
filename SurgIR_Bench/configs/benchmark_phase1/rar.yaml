@@ -1,0 +1,33 @@
+# B16 RAR (Adapted): frozen method configuration (amendment 2). docs/benchmark_rar_g2d_method_audit.md explains every
+# entry and every difference from the paper / official code. Holds no labels, images or KB text.
+version: bp1_rar_config_v1
+upstream:
+  repo: https://github.com/Liuziyu77/RAR
+  commit: cea6dda1e6194ce7d2e779e1c8e867fbd2346ac4
+  license: Apache-2.0
+  paper: "arXiv:2403.13805v2 (IEEE Transactions on Image Processing)"
+variant: "training-free in-context-learning ranking (no fine-tuning, no FineR pipeline)"
+
+memory:
+  source: "amendment_2 rar_g2d.reference_set = knowledge/fineg_kb_v1 (the R12b / R14 set: 373 FineG representatives, 94 types)"
+  expected_references: 373
+  expected_types: 94
+  encoder: "amendment_2 rar_g2d.clip (the B05 weights), CLIP preprocessing, L2-normalised"
+  stored: [ref_image_id, embedding, type_id, canonical_name, provenance]
+
+retrieval:
+  similarity: "cosine (inner product of L2-normalised CLIP embeddings), exact search over the memory"
+  dual_view: "mean of the topCam and sideView cosines per reference (equal weights)"
+  level: "reference instances; types kept at their first occurrence"
+  candidates: 5                                 # distinct types (fixed budget; never changed after this commit)
+  record_official_instance_top5: true           # the official candidate list (instance labels, duplicates kept), diagnostic
+  knn_report_k: [1, 3, 5, 10, 20]
+
+ranking:
+  prompt: prompts/bp1_rar_rank_icl_v1.yaml      # paper Sec. IV-A ICL prompt, task words adapted (see the file)
+  images: [topCam, sideView]                    # the two query views, then the prompt (SurgIR layout)
+  generation: "the run config's generation block (SurgIR / TV2A: greedy, max_new_tokens 512, batch 1, thinking off, bf16)"
+  parser: rar_official_parse_v1                 # first [...], items '[^']+'|[^,]+, exact vocabulary names
+  parser_adaptation: "a quoted item may follow whitespace (\\s*'[^']+'|[^,]+): the 3 names with a comma stay whole; same items for comma-free names"
+  invalid_output: "format error -> retrieval order kept (official fallback); no bracket / empty list = format error"
+  final: "first item of the parsed ranking"

@@ -1,0 +1,23 @@
+# B16 RAR (Adapted): the training-free in-context-learning ranking prompt, version bp1_rar_rank_icl_v1.
+# Source: RAR (Liu et al., IEEE TIP; arXiv 2403.13805v2), Sec. IV-A "Prompt Formats", the structured in-context
+# learning prompt (the format example ['category A', ...] is the paper's own, non-target-domain example). The
+# official code (github.com/Liuziyu77/RAR @ cea6dda1, Few_shot/retrieve_and_rerank.py) fills {categories} with the
+# Python list of the retrieved class names (str(list), e.g. ['a', 'b']); so does this file.
+# Layout of one request (as SurgIR): query top view, query side view, then this text. Nothing else is sent: no KB
+# description, no reference image, no SurgIR prompt, no score.
+# Adaptation (only these words differ from the paper; docs/benchmark_rar_g2d_method_audit.md):
+#   "a classification expert"  -> "a surgical instrument classification expert" (the official fine-tuning data uses
+#                                 the same pattern: "a aircraft classification expert")
+#   "the input image"          -> "the input images (Image 1: top view; Image 2: side view of the same instrument)"
+version: bp1_rar_rank_icl_v1
+paper_text: >-
+  Please play the role of a classification expert, and sort the provided categories from high to low according to
+  the top 5 similarity with the input image. Here are the optional categories:{categories}. Your answer should follow
+  the following format, like:['category A', 'category B', 'category C', 'category D', 'category E']. Only choose five
+  categories, and no further information.
+template: >-
+  Please play the role of a surgical instrument classification expert, and sort the provided categories from high to
+  low according to the top 5 similarity with the input images (Image 1: top view; Image 2: side view of the same
+  instrument). Here are the optional categories:{categories}. Your answer should follow the following format,
+  like:['category A', 'category B', 'category C', 'category D', 'category E']. Only choose five categories, and no
+  further information.

@@ -1,0 +1,37 @@
+# Benchmark phase 1, amendment 2 (2026-12-08): published retrieval-augmented recognition baselines B16 RAR (Adapted)
+# and B17 G2D (Adapted). Committed before any B16 / B17 model call (smoke or test). protocol.yaml and amendment 1 stay
+# byte-identical; the evaluator merges this file. A supplementary comparison added after the 15-method evaluation:
+# not part of any pre-registered confirmation. Holds no labels, images or KB text.
+version: bp1_amendment_2_rar_g2d
+
+rar_g2d:
+  method_configs: {B16: configs/benchmark_phase1/rar.yaml, B17: configs/benchmark_phase1/g2d.yaml}
+  results_root: results/BP1                     # results/BP1/BP1B16|BP1B17/<smoke|test>/<run>/
+  inference_cache: results/_vlm_input_cache_bp1_rar_g2d   # new, isolated from every historical cache
+  clip_cache: results/BP1/_clip_vitb16_features            # shared by B16 and B17 (identical embeddings)
+  reference_set: knowledge/fineg_kb_v1          # the 373 FineG representatives of R12b / R14 (RAR memory; encoded for both)
+  clip:
+    hf_model_id: openai/clip-vit-base-patch16   # the official OpenAI CLIP ViT-B/16 weights used by B05
+    revision: null                              # the local snapshot B05 used; commit and weights sha256 recorded per run
+    dtype: float32
+    batch_size: 16
+  vlm: "the SurgIR run config (configs/e4new_qwen35_9b_local.server.yaml as used by TV2A): frozen Qwen3.5-9B, bf16,
+    thinking off, original image resolution; B16 keeps its generation block, B17 uses max_new_tokens 30 (official)"
+  smoke:
+    split: dev_v2
+    rule: "the first 3 unique image pairs (topCam and sideView sha256) in the dev_v2 list order"
+    checks: "real CLIP inference, RAR ranking and parsing, G2D routing, a forced verifier and trie decoding on every smoke
+      pair, the trie of all 94 names under the Qwen3.5 tokenizer, GPU memory, output format, cache reuse (second pass)"
+  test: "the frozen test_v2 list (516 records); no parameter, prompt, candidate count or threshold is changed after
+    this commit, and none is chosen on dev_v2 or test_v2"
+
+methods:
+  B16: {name: RAR (Adapted), kind: retrieval_vlm, experiment_id: BP1B16, training: none, external_kb: true,
+        knowledge: "KB reference images (class names via their types)"}
+  B17: {name: G2D (Adapted), kind: retrieval_vlm, experiment_id: BP1B17, training: none, external_kb: false,
+        knowledge: "canonical class names only (vocabulary prior, no KB text or images)"}
+
+evaluation:
+  primary_amendment_2:                          # L2 type accuracy, SurgIR - X; Holm over these two (separate family)
+    - [B11, B16]
+    - [B11, B17]

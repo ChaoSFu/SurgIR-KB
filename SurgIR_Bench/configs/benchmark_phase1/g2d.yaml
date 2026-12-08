@@ -1,0 +1,40 @@
+# B17 G2D (Adapted): frozen method configuration (amendment 2), the strict label-free G2D(1theta) protocol.
+# docs/benchmark_rar_g2d_method_audit.md explains every entry and every difference from the paper / official code.
+# Holds no labels, images or KB text.
+version: bp1_g2d_config_v1
+upstream:
+  repo: https://github.com/Harzva/G2D
+  commit: 74a6e9a4c6ffa2417723e02be5b942e61a4397bf
+  license: MIT
+  paper: "arXiv:2608.26744v1 (ACM MM 2026) and paper/G2D_Supplementary.pdf"
+variant: "G2D(1theta) strict (no G2D(2theta), no label calibration, fusion_mode none, no contrastive prompt)"
+
+discriminator:
+  encoder: "amendment_2 rar_g2d.clip (the B05 weights)"
+  template: "a photo of a {classname}."         # paper Sec. 4.1 / official build_vanilla_text_features
+  vocabulary: "the 94 canonical type names of bp1_taxonomy_v1 (names only: no aliases, family, morphology, images)"
+  logits: "logit_scale.exp() of the checkpoint * cosine (the official code hard-codes 100.0); recorded per run"
+  dual_view: "mean of the two views' logits, then softmax over the full 94-type vocabulary"
+
+dispatch:
+  theta_high: 0.70                              # Route A (CLIP top-1) when max probability >= theta_high
+
+adaptive_k:
+  k_min: 3
+  k_max: 10
+  entropy_low: 0.5
+  entropy_high: 2.0
+  entropy_over: full                            # paper Eq. 3 (the official code's top-10 entropy and K are recorded too)
+  rounding: "python round, clamped to [k_min, k_max] (official adaptive_k)"
+
+verifier:
+  prompt: prompts/bp1_g2d_verifier_v1.yaml      # official build_v5_prompt, candidate-only fusion branch, label_only
+  images: [topCam, sideView]
+  probabilities: "full-vocabulary CLIP probabilities, {p*100:.1f}%, CLIP order"
+  generation: {do_sample: false, max_new_tokens: 30, batch_size: 1}   # official free generation (thinking off)
+
+projection:                                     # on the candidate names only
+  exact: "official exact_match (lower-case, trailing '.', numbered prefix, quotes)"
+  fuzzy: {rule: "official fuzzy_match (containment 0.9, else SequenceMatcher ratio)", threshold: 0.85, empty_answer_guard: true}
+  trie: {num_beams: 5, max_new_tokens: 50, eos: "<|im_end|>", encoding: "tokenizer.encode(label, add_special_tokens=False)"}
+  after_trie: "exact, else fuzzy without threshold (official)"

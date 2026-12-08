@@ -1387,6 +1387,20 @@ committed before any phase-1 training or test evaluation.
   * Reported: R@1/3/5/10/20 and MRR at the evaluation-type and KB-type levels, plus the online cost per pair (Mac MPS,
     re-encoding the queries).
   * Ablation, separate from the Holm family: SurgIR - R14 direct retrieval, split by the retrieval outcome.
+* **Amendment 2: published retrieval-augmented baselines B16 RAR (Adapted) and B17 G2D (Adapted)**
+  (`configs/benchmark_phase1/amendment_2_rar_g2d.yaml`, `rar.yaml`, `g2d.yaml`, `prompts/bp1_rar_rank_icl_v1.yaml`,
+  `prompts/bp1_g2d_verifier_v1.yaml`; committed after the 15-method evaluation and before any B16 / B17 call).
+  * Paper / official-code audit and every adaptation: `docs/benchmark_rar_g2d_method_audit.md`; protocol section 15.
+  * B16: CLIP ViT-B/16 (the B05 weights) k-NN over R14's 373 FineG reference images (mean of the two views' cosines),
+    5 distinct types, the paper's in-context-learning ranking prompt, official parsing (retrieval order kept on a format
+    error). Training-free; no FineR pipeline.
+  * B17: strict G2D(1theta): CLIP "a photo of a {classname}." over the 94 names, mean of the two views' logits, full
+    softmax; max p >= 0.70 -> CLIP top-1; else entropy-adaptive K (3-10), the official candidate-only verifier prompt with
+    the CLIP probabilities, and exact -> fuzzy (>= 0.85) -> trie-constrained beam-5 re-generation
+    (`models/constrained_qwen.py`, LocalQwenClient unchanged).
+  * Both run the frozen Qwen3.5-9B of the SurgIR (TV2A) server config, thinking off, on the server; one shared CLIP
+    feature cache and a new isolated VLM input cache. SurgIR - B16 / B17 have their own Holm family; the report adds a
+    three-method table and a diagnostic table (direct top 1, candidate coverage, corrections, corruptions, VLM calls).
 
 **Results** (2026-12-08, one evaluation; `docs/benchmark_phase1_results_ufgsic.md`). L2 type accuracy on 516 test records:
 
@@ -1431,6 +1445,11 @@ $PY scripts/bp1_direct_retrieval.py timing --dataset-root FGVC12_CVPR2025_Datase
 $PY scripts/run_experiment.py --config configs/ng5_m0_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/test_v2_seed42.json --set experiment.id=BP1B08 --set evaluation.run_after_inference=false --yes
 # Mac, after syncing results/BP1 and results/BP1B08 back: one evaluation
 $PY scripts/eval_benchmark_phase1.py
+# server (amendment 2), with the SurgIR / TV2A server config; needs knowledge/fineg_kb_v1 and the B05 CLIP snapshot
+for M in B16 B17; do $PY scripts/run_bp1_rar_g2d.py --method $M --split smoke --run-config configs/e4new_qwen35_9b_local.server.yaml; done
+for M in B16 B17; do $PY scripts/run_bp1_rar_g2d.py --method $M --split test --run-config configs/e4new_qwen35_9b_local.server.yaml; done
+# Mac, after syncing results/BP1/BP1B16 and results/BP1/BP1B17 back: the evaluation again (17 methods)
+$PY scripts/eval_benchmark_phase1.py
 ```
 
 ## 11. Status and known issues
@@ -1456,7 +1475,7 @@ $PY scripts/eval_benchmark_phase1.py
 | Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 5, cross-VLM validation (§10p) | implemented, tested and run (API runs by the user, 2026-12-07), exploratory: candidate assistance holds for both models; the top-20 degradation is model-dependent (interaction +20.2, Holm p=0.0024); H4 gives no recognition gain under controlled decoding; see `docs/ng5_cross_vlm_dev_v2.md`; M4 not run; **not run on test_v2** |
 | Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | implemented, tested and run (6A on one A100, 6B / 6C API runs by the user, 2026-12-08), exploratory: R14 beats the image-only retrievers but not R13; controlled thinking gives H4 no reliable gain; fixed references add nothing reliable; 6C ran about 2 h after T0 / T1 (amendment 6a); see `docs/ng6_reasoning_visual_knowledge_dev_v2.md`; **not run on test_v2** |
-| Benchmark phase 1, UFG-SIC comparative evaluation B01-B15 (§10r) | run and evaluated once on test_v2 (2026-12-08; supplementary benchmark, test_v2 was already unblinded): SurgIR best without task labels (L2 30.8%), equal to its own R14 retrieval (VLM adds +0.0); supervised baselines 85-91% under image-pair-level isolation only; see `docs/benchmark_phase1_results_ufgsic.md` |
+| Benchmark phase 1, UFG-SIC comparative evaluation B01-B15 (§10r) | run and evaluated once on test_v2 (2026-12-08; supplementary benchmark, test_v2 was already unblinded): SurgIR best without task labels (L2 30.8%), equal to its own R14 retrieval (VLM adds +0.0); supervised baselines 85-91% under image-pair-level isolation only; see `docs/benchmark_phase1_results_ufgsic.md`; amendment 2 (B16 RAR, B17 G2D): audit, implementation and tests done offline (`docs/benchmark_rar_g2d_method_audit.md`), **server runs pending (user)** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

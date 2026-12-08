@@ -309,7 +309,7 @@ def test_retrieval_metrics_read_rankings_as_evaluation_types():
 
 def test_amendment_leaves_the_protocol_file_untouched_and_adds_b12_to_b15():
     ev = load_script("eval_benchmark_phase1")
-    proto, sha, applied = ev.load_protocol(BENCH / "configs/benchmark_phase1/protocol.yaml", ev.AMENDMENTS)
+    proto, sha, applied = ev.load_protocol(BENCH / "configs/benchmark_phase1/protocol.yaml", ev.AMENDMENTS[:1])   # amendment 1 alone
     assert sha == "0e20bdfae8cc24d34838023edc647c2a90a96bdc0e325181f637374f3b235f48"     # as committed in a5b6cb7: earlier runs stay valid
     assert [k for k in proto["methods"]][-4:] == ["B12", "B13", "B14", "B15"] and len(proto["methods"]) == 15
     assert {proto["methods"][b]["config"] for b in ("B12", "B13", "B14", "B15")} == {"R2", "R12b", "R13", "R14"}

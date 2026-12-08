@@ -7,6 +7,11 @@
 - 补充写在单独的 `configs/benchmark_phase1/amendment_1_retrieval.yaml` 中，`protocol.yaml` 一字节不改。已按原协议启动的训练运行记录了它的哈希，因此仍然有效。
 - 补充在任何 test_v2 统一评价之前提交。
 
+**补充 2（2026-12-08，第 15 节）：** 增加 2 组已发表的检索增强识别基线 B16 RAR (Adapted) 与 B17 G2D (Adapted)，实验矩阵扩展到 17 组。
+
+- 写在 `configs/benchmark_phase1/amendment_2_rar_g2d.yaml`、`rar.yaml`、`g2d.yaml` 和两个提示文件中；`protocol.yaml` 与补充 1 一字节不改。
+- 在 15 组方法的 test_v2 评价（第 14 节）**之后**、任何 B16 / B17 模型调用之前提交。设置全部取自原论文与官方代码，不在 dev_v2 或 test_v2 上选择。
+
 ## 1. 定位
 
 - 本阶段是**补充的 Benchmark 对照实验**，不是新的预注册确认实验：test_v2 已在 `docs/test_v2_confirmation_report.md` 中揭盲。
@@ -363,3 +368,112 @@ ViT 在 384×384 下运行，用 torchvision 自带的 `interpolate_embeddings`�
 - **不使用任务标注的方法中 SurgIR 最好：** L2 30.8%，L1 78.9%。它显著优于 B07、B09、B10、B05、B06（Holm 校正后 5 个比较都显著）。
 - **消融：** SurgIR − R14 直接检索的 L2 为 +0.0 [−5.1, +5.2]。在 test_v2 上，生成式 VLM 没有带来可靠增益，优势来自冻结检索 R14。
 - **监督模型：** 85–91%。它们用同一批类别训练，且划分只在图像对级隔离，不能解释为泛化。
+
+## 15. 补充 2：已发表的检索增强识别基线（B16 RAR、B17 G2D）
+
+**定位：** 后续补充的 Benchmark 对照，不属于任何预注册确认实验。
+
+- B01–B15 的 test_v2 结果已经公开（第 14 节），所以 B16 / B17 的参数、提示、候选数和阈值全部直接取自原论文和官方代码的默认设置，或由本文件固定的适配规则确定。
+- 不在 dev_v2 或 test_v2 上做任何筛选或调参，不根据 test_v2 结果修改方法。
+- SurgIR 主方法不变：仍是 B11（R14 + A / TV2A），只复用其 test_v2 结果。
+- 不声称完全复现原论文：任务数据、双视角查询和基础 VLM 都不同。
+
+**审计：** 两篇论文与官方代码的逐项对照、二者不一致时采用哪一个及理由、无法复现的部分，见 `docs/benchmark_rar_g2d_method_audit.md`。
+
+| 方法 | 上游 | 采用的版本 |
+|---|---|---|
+| B16 RAR (Adapted) | github.com/Liuziyu77/RAR @ `cea6dda1`，Apache-2.0；arXiv 2403.13805v2 | 免微调的 In-Context Learning 排序版 |
+| B17 G2D (Adapted) | github.com/Harzva/G2D @ `74a6e9a4`，MIT；arXiv 2608.26744v1 + 补充材料 | 严格免标签 G2D(1θ) |
+
+**冻结文件**（运行时记录 sha256，评价器只接受与已提交文件一致的运行）：
+
+| 文件 | sha256（前 12 位） |
+|---|---|
+| `configs/benchmark_phase1/amendment_2_rar_g2d.yaml` | `1a89c5ef172a` |
+| `configs/benchmark_phase1/rar.yaml` | `33b96ea0bb54` |
+| `configs/benchmark_phase1/g2d.yaml` | `597f20225fc2` |
+| `prompts/bp1_rar_rank_icl_v1.yaml` | `575ead687c63` |
+| `prompts/bp1_g2d_verifier_v1.yaml` | `bd3be5e24115` |
+
+**共同设置：**
+
+- 数据：test_v2 冻结清单（516 条记录，394 个唯一图像对，按评价端重新统计）；冒烟只用 dev_v2 列表顺序中的前 3 个唯一图像对（按两个视角的 sha256 判定）。
+- 查询：TopCam + SideView，每张图像先按 sha256 核对。
+- VLM：冻结 Qwen3.5-9B，BF16，关闭思考，不训练、不微调。模型、图像（原始分辨率）和解码配置取自 SurgIR（TV2A）的服务器配置 `configs/e4new_qwen35_9b_local.server.yaml`。
+- CLIP：B05 的同一权重 `openai/clip-vit-base-patch16`。快照 commit 和权重 sha256 在运行时记录。
+  - 每个划分只计算一次查询、参考图和文本特征，B16 / B17 读取同一份缓存。
+  - 用这份特征和 B05 模板重算 B05 预测，并与 B05 的 test 预测逐条比较，结果记录在运行元数据中。
+- 缓存：新的 VLM 输入哈希缓存 `results/_vlm_input_cache_bp1_rar_g2d`，与历史缓存隔离；逐字节重复的图像对只调用一次。
+- 数据隔离：
+  - 推理端不读 GT；
+  - 记忆库不含 UFG-SIC、HOSPI 或任何目标域带标签图像；
+  - 不用 UFG-SIC 带标签示例做 in-context 示例；
+  - GT 只由评价器读取。
+
+**B16 RAR (Adapted)：**
+
+1. **记忆库：** R14 / R12b 使用的 373 张 FineG 代表图，覆盖 94 个类型。CLIP 图像嵌入，L2 归一化，每条保存参考图 ID、嵌入、类型 ID、规范名称和来源。
+2. **检索：** 对每个参考图，取两个视角余弦的等权平均，做精确内积检索。
+3. **候选：** 参考图按分数排序，类型按首次出现保留，取前 5 个不同类型。这是适配修改：官方代码按实例取前 5，允许重复。官方实例级前 5 另作诊断记录。
+4. **排序：** 使用论文 IV-A 的 ICL 排序提示，只把任务用语改为手术器械、双视角；候选名按官方方式以 Python 列表字符串填入。
+5. **解析：** 采用官方规则，条目正则作了一处适配，使含逗号的 3 个规范名称不被切开。
+   - 无方括号、空列表、条目不是规范名称：计为格式错误，按官方回退采用检索第一名。
+   - 重复、不完整、候选外但属于词表的条目：接受。
+   - 推理错误：无预测，计为错误。
+6. **最终 L2：** 排序第一的类型。
+
+**B17 G2D (Adapted)：**
+
+1. **CLIP 候选：** 模板 “a photo of a {classname}.”，类别为 94 个规范名称。两个视角的 logits（`logit_scale × 余弦`）等权平均后，在完整 94 类上做 softmax。
+2. **分流：** 最大概率 ≥ 0.70 时直接输出 CLIP Top-1（不调用 VLM）；否则进入 verifier。阈值固定不变。
+3. **自适应 K：** 熵在完整分布上计算（论文式 3）。K_min 3、K_max 10、τ 0.5 / 2.0，边界和整数化与官方代码一致；官方代码口径（前 10 截断）的 K 也记录下来。
+4. **Verifier：** 使用官方 candidate-only fusion 提示：给出前 K 个名称和完整空间的 CLIP 概率（`xx.x%`，按 CLIP 顺序），直接输出标签，`max_new_tokens = 30`。
+5. **投影：** 依次做 exact → fuzzy（SequenceMatcher ≥ 0.85）→ trie 约束重生成（beam 5，`max_new_tokens = 50`，EOS 为 `<|im_end|>`），最终标签必属于候选集。
+   - trie 由独立适配器实现，不修改 `LocalQwenClient`。
+   - 冒烟测试用 Qwen3.5-9B 自己的分词器检查 94 个名称的 trie（往返解码、token 前缀冲突、长度）。
+   - 冒烟测试对每个样本强制运行一次 verifier 和 trie 解码，只作诊断，不作为预测。
+
+**评价：**
+
+- 使用统一评价器 `unified_type_v1`，与第 8 节相同。B16 / B17 直接输出类型 ID，按分类器计分。
+  - 投影和解析都在推理端完成，评价器不再做任何纠正。
+  - 无预测计为错误，不删除样本。
+  - 历史严格 L2 只适用于开放回答，B11 的严格 L2 照常保留。
+- 主表：Method、Task Training、External KB、L1 / L2 准确率、L2 Macro-F1。另有完整 test_v2、唯一图像对、dev 已见类型、各 L1 家族的结果，以及混淆矩阵和逐类结果。
+- 诊断表：Direct Top-1 L2、Candidate Coverage、Final L2、Correction、Corruption、VLM Calls、Latency（RAR、G2D、SurgIR 各一行）。
+- RAR 另报：
+  - CLIP-kNN R@1/3/5/10/20、MRR；
+  - 候选内准确率；
+  - 解析结果分布、非法排序比例；
+  - 官方实例级前 5 中出现重复类型的记录数。
+- G2D 另报：
+  - CLIP 直接分类准确率、自适应 K 召回率；
+  - K 的均值、中位数和分布；
+  - 两条路线的比例和准确率，Route B 的纠错 / 破坏数；
+  - exact / fuzzy / trie 次数、无效原始输出次数、每条记录的 VLM 调用数、推理时间；
+  - Route A 中 CLIP 高置信度错误（只报告，不据此修改阈值）。
+
+**统计（评价前固定）：** 两个主要比较为 SurgIR − RAR、SurgIR − G2D，指标是 L2 类型准确率。
+
+- 重复组 cluster bootstrap 95% 区间（10,000 次，种子 0），另给类别重采样的敏感性区间。
+- 唯一图像对上的双侧精确 McNemar 检验。
+- 这两项单独做 Holm 校正，与第 9 节的五项和第 13 节的消融分开。
+- 若某方法超过 SurgIR，如实报告。不改主方法，也不挑选对 SurgIR 有利的子集作为主结果。
+
+**公平性：** 这是 system-level 比较，各方法保留自己的核心决策机制，不强行统一提示、候选数或解码。三者共享同一测试清单、同一 VLM 权重与精度、同一查询图像、同一分类映射和评价器。逐项差异见审计文件第 7 节。
+
+**执行：**
+
+1. 本补充、代码和测试提交。
+2. **服务器冒烟（用户执行）：** 只检查工程问题，不看准确率；若有实现错误，只修错误并记录。
+3. **服务器正式运行（用户执行）：** B16、B17 test_v2 各一次。
+4. **Mac：** 用 `scripts/eval_benchmark_phase1.py` 统一评价一次，更新总表。
+
+命令见 README §10r。
+
+**停止条件：** 完成 B16、B17 和统一评价后停止。本阶段不做：
+
+- RAR / G2D 参数优化、G2D 双阈值校准、RAR 或 G2D 微调；
+- 把 G2D 模块或 RAR 排序加入 SurgIR；新的自适应候选算法；
+- 修改 R14；为提高准确率修改提示；
+- HOSPI 正式实验。
