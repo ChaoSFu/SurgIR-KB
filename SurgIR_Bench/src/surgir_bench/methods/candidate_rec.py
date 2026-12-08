@@ -16,12 +16,22 @@ recognition, not closed-set). Inference never reads ground truth.
 Inference cache: a response is stored under the hash of everything the model receives (model and generation
 fingerprint, every text segment, the pixels of every image). A later request with exactly the same input reuses it
 instead of a new call (byte-identical duplicate image pairs, unchanged candidate lists under another generator).
+Runs that share a cache and run at the same time (threads, or the conditions of one replicate started together) wait
+for each other: an uncached input is locked, across processes, from the cache lookup until its response is stored, so
+it is still sent once.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
+import os
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:                       # not POSIX: no cross-process lock; concurrent runs may repeat a call
+    fcntl = None
 
 from ..common import load_yaml, read_json, utc_now, write_json
 from ..models.base import PreparedImage, VLMResult, prepare_image
@@ -56,6 +66,24 @@ class InferenceCache:
         if self.root is None or not self._path(key).exists():
             return None
         return read_json(self._path(key))
+
+    @contextlib.contextmanager
+    def locked(self, keys):
+        """Hold an exclusive lock on every key not yet in the cache (sorted, so concurrent runs cannot deadlock)."""
+        fds = []
+        try:
+            if self.root is not None and fcntl is not None:
+                for key in sorted(set(keys)):
+                    if self.get(key) is None:
+                        lock = self._path(key).with_suffix(".lock")
+                        lock.parent.mkdir(parents=True, exist_ok=True)
+                        fds.append(os.open(lock, os.O_RDWR | os.O_CREAT, 0o644))
+                        fcntl.flock(fds[-1], fcntl.LOCK_EX)
+            yield
+        finally:
+            for fd in fds:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                os.close(fd)
 
     def put(self, key: str, res: VLMResult, meta: dict) -> None:
         if self.root is None or res.status != "success":
@@ -175,6 +203,10 @@ class CandidateRecMethod(ZeroShotMethod):
                 built.append((parts, roles, shown, input_key(self.client, parts)))
             except Exception as e:  # noqa: BLE001 - recorded, not hidden
                 built.append(e)
+        with self.cache.locked(b[3] for b in built if not isinstance(b, Exception)):
+            return self._answer(qs, built)
+
+    def _answer(self, qs: list[dict], built: list) -> list[dict]:
         cached, todo, order = {}, [], {}
         for b in built:
             if isinstance(b, Exception):

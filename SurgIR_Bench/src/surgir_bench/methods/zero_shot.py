@@ -9,7 +9,8 @@ Later methods (text RAG, FineG-RAG, AD-VRAG) subclass this and change only `buil
 Optional input-hash cache (`experiment.inference_cache`, off by default): a response is stored under the hash of
 everything the model receives (model fingerprint, output-relevant generation settings, both images' pixels and the prompt
 text; candidate_rec.input_key). Identical inputs - duplicate image pairs, or an earlier run of exactly the same request -
-are sent once; the request itself is unchanged. Without the setting E1 behaves exactly as before.
+are sent once, also when runs sharing the cache run at the same time; the request itself is unchanged. Without the
+setting E1 behaves exactly as before.
 """
 from __future__ import annotations
 
@@ -68,10 +69,14 @@ class ZeroShotMethod:
         return out
 
     def _run_cached(self, qs: list[dict], prepared: list) -> list[dict]:
-        from ..models.base import VLMResult
         from .candidate_rec import InferenceCache, input_key
         cache = InferenceCache(Path(self.cache_root))
         keys = [None if isinstance(p, Exception) else input_key(self.client, [*p[0], p[1]]) for p in prepared]
+        with cache.locked(k for k in keys if k is not None):
+            return self._answer_cached(qs, prepared, keys, cache)
+
+    def _answer_cached(self, qs: list[dict], prepared: list, keys: list, cache) -> list[dict]:
+        from ..models.base import VLMResult
         stored, order, todo = {}, {}, []
         for p, key in zip(prepared, keys):
             if key is None or key in stored or key in order:

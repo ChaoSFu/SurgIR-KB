@@ -45,6 +45,38 @@ def test_off_and_on_requests_differ_only_in_enable_thinking():
     assert "send_seed" not in old.fingerprint() and "seed" not in old._payload_parts(["x"])   # phase-5 requests unchanged
 
 
+def test_runs_started_together_send_an_identical_input_once(built, tmp_path):
+    """The conditions of one replicate run at the same time over one cache: a shared input (T0 / T2 with equal top 5) is one call."""
+    import threading
+    import time
+
+    from test_e4new import _cfg, _runner
+
+    from surgir_bench.common import read_jsonl
+    runners = []
+    for i in range(2):
+        cfg = _cfg(built, tmp_path)
+        cfg["output"]["root"] = str(tmp_path / f"res{i}")
+        r = _runner(cfg)
+        slow = r.client.predict_parts
+
+        def predict(parts, slow=slow):
+            time.sleep(0.2)                                                 # both runs reach the same input before either stores it
+            return slow(parts)
+        r.client.predict_parts = predict
+        runners.append(r)
+    dirs = [None, None]
+    threads = [threading.Thread(target=lambda i=i: dirs.__setitem__(i, runners[i].run())) for i in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    recs = [read_jsonl(d / "predictions.jsonl") for d in dirs]
+    keys = {x["inference_cache"]["key"] for rs in recs for x in rs if x["status"] == "success"}
+    assert sum(r.client.calls for r in runners) == len(keys)                # without the lock: up to twice as many calls
+    assert sum(x["vlm_call"] for rs in recs for x in rs) == len(keys)
+
+
 # ----------------------------------------------------------------------------- reference-image gate
 def test_reference_images_are_blocked_for_api_without_an_authorization_record(tmp_path):
     from surgir_bench.runner import check_reference_image_authorization as gate

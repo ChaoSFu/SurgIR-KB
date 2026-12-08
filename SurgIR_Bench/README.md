@@ -1273,6 +1273,8 @@ The protocol is in `docs/ng6_reasoning_visual_knowledge_dev_v2.md` and was commi
   * `configs/ng6_think_{off,on}.yaml` differ only in `enable_thinking`. Both use temperature 0 and 8192 tokens; the
     seed is sent.
   * Three replicates (seed 1001 / 2002 / 3003), each with its own cache `results/_vlm_input_cache_ng6_r<k>`.
+  * The conditions of a replicate start together. An uncached input is locked across processes until its answer is
+    stored, so an input shared by two conditions is still sent once.
 * **6C: D0 references (T4 R14 + refs off, T5 R14 + refs on).** BLOCKED.
   * All 44 reference images used are recorded as manufacturer local-research-use-only.
   * The runner refuses API runs with reference images unless `candidate_rec.reference_image_authorization` names
