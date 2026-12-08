@@ -1388,6 +1388,27 @@ committed before any phase-1 training or test evaluation.
     re-encoding the queries).
   * Ablation, separate from the Holm family: SurgIR - R14 direct retrieval, split by the retrieval outcome.
 
+**Results** (2026-12-08, one evaluation; `docs/benchmark_phase1_results_ufgsic.md`). L2 type accuracy on 516 test records:
+
+| method | L2 | L1 | method | L2 | L1 |
+|---|---:|---:|---|---:|---:|
+| B01 EfficientNet-B7 LP | 85.5 ± 0.3 | 96.0 | B09 Text RAG | 6.8 | 49.0 |
+| B02 EfficientNet-B7 FT | 91.0 ± 1.3 | 99.5 | B10 FineG-RAG (Adapted) | 10.3 | 63.8 |
+| B03 ViT-B/16 LP | 85.7 ± 0.1 | 97.3 | B11 SurgIR | 30.8 | 78.9 |
+| B04 ViT-B/16 FT | 90.1 ± 0.4 | 98.4 | B12 DINOv2 direct (R2) | 8.7 | 63.8 |
+| B05 CLIP zero-shot | 3.1 | 14.1 | B13 SigLIP2 I2I direct (R12b) | 19.0 | 61.8 |
+| B06 SigLIP2 zero-shot | 15.9 | 46.1 | B14 SigLIP2 I2T direct (R13) | 18.2 | 71.3 |
+| B07 Qwen3.5-9B zero-shot | 3.9 | 22.5 | B15 R14 direct | 30.8 | 77.1 |
+| B08 qwen4-max (controlled / provider default) | 8.3 / 30.6 | 43.8 / 61.0 | | | |
+
+* **Among methods without task labels, SurgIR is best.** It beats B07 / B09 / B10 / B05 / B06 by +26.9 / +24.0 /
+  +20.5 / +27.7 / +14.9; every Holm p < 1e-7.
+* **The VLM adds nothing over its own retrieval on test_v2.** SurgIR - R14 direct is +0.0 [-5.1, +5.2]: the VLM
+  rescues 57 top-5 records and breaks 58 top-1-correct ones. On dev the gain was about +10, so the dev design was
+  optimistic.
+* **The supervised models win by 55-60 points.** They are trained on the same 47 classes, and the split isolates
+  image pairs only (no instrument ids), so this is not evidence of generalisation.
+
 Commands, from `SurgIR_Bench`; `$PY` is the environment's Python and `$RUNCFG` the server experiment config (for
 `dataset.root`).
 
@@ -1435,7 +1456,7 @@ $PY scripts/eval_benchmark_phase1.py
 | Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 5, cross-VLM validation (§10p) | implemented, tested and run (API runs by the user, 2026-12-07), exploratory: candidate assistance holds for both models; the top-20 degradation is model-dependent (interaction +20.2, Holm p=0.0024); H4 gives no recognition gain under controlled decoding; see `docs/ng5_cross_vlm_dev_v2.md`; M4 not run; **not run on test_v2** |
 | Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | implemented, tested and run (6A on one A100, 6B / 6C API runs by the user, 2026-12-08), exploratory: R14 beats the image-only retrievers but not R13; controlled thinking gives H4 no reliable gain; fixed references add nothing reliable; 6C ran about 2 h after T0 / T1 (amendment 6a); see `docs/ng6_reasoning_visual_knowledge_dev_v2.md`; **not run on test_v2** |
-| Benchmark phase 1, UFG-SIC comparative evaluation B01-B15 (§10r) | protocol (+ amendment 1: direct retrieval B12-B15), data / history audit, unified type evaluator, supervised dual-view baselines, CLIP / SigLIP2 zero-shot, direct retrieval and evaluator implemented and tested (offline, random weights; dev-only checks); **training, zero-shot test runs and the controlled qwen4-max run pending, to be run by the user**; B07 / B09 / B10 / B11 and B13-B15 reuse historical test_v2 outputs |
+| Benchmark phase 1, UFG-SIC comparative evaluation B01-B15 (§10r) | run and evaluated once on test_v2 (2026-12-08; supplementary benchmark, test_v2 was already unblinded): SurgIR best without task labels (L2 30.8%), equal to its own R14 retrieval (VLM adds +0.0); supervised baselines 85-91% under image-pair-level isolation only; see `docs/benchmark_phase1_results_ufgsic.md` |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
