@@ -1225,6 +1225,29 @@ file.
 ../.venv/bin/python scripts/eval_ng5.py        # reports/ng5_dev_v2.{md,json}, local reports/ng5_cases_dev_v2.html
 ```
 
+**Results.** All 12 runs were run by the user on 2026-12-07; the smoke test confirmed thinking was off. 738 API
+calls, about 4.3 USD at the unverified recorded price. The model id returned is always `qwen4-max`, with no fixed
+version.
+
+| strict L2, 124 records | M0 zero-shot | M1 R14 top 5 | M2 R14 top 20 | M3 H4 top 5 |
+|---|---:|---:|---:|---:|
+| A Qwen3.5-9B | 2.4% | 40.3% | 21.8% | 38.7% |
+| B qwen4-max, controlled (temperature 0, no thinking) | 7.3% | 43.5% | 45.2% | 37.1% |
+| R qwen4-max, provider default (thinking; reference) | 29.8% | 50.0% | 48.4% | 54.0% |
+
+* **RQ1 supported.** Candidates help both models about equally: A +37.9, B +36.3, interaction -1.6.
+* **RQ2 supported.** The top-20 degradation depends on the model: A -18.5, B +1.6, interaction +20.2 [+9.0, +32.0],
+  Holm p = 0.0024. Even so, B gains nothing net from top 20 over top 5.
+* **RQ3 not supported under controlled decoding.** H4 vs R14: B -6.5 [-16.5, +3.9]; the interaction is -4.8, not
+  significant.
+* **Reference arm (descriptive).** With thinking on, H4 is +4.0 and the best system is R:M3 at 54.0%. This is a
+  system-level difference: run-to-run drift is large, and only 18/124 answers repeat verbatim against the 2026-11-29
+  run.
+* **No clear gain inside the candidates.** With the GT in the top 5, B reaches 60.5% against A's 58.1%. Naming and
+  alias errors under strict scoring do not shrink.
+* Details: `docs/ng5_cross_vlm_dev_v2.md` section 10. Local reports: `reports/ng5_dev_v2.{md,json}` and the case page
+  `reports/ng5_cases_dev_v2.html`.
+
 The evaluator scores and reports:
 * L1 / L2 / L2T / L3 / HEM, Unknown and invalid, per family;
 * the candidate-set measures and a GT-in/answer-in table, with denominator checks;
@@ -1253,7 +1276,7 @@ The evaluator scores and reports:
 | Next Generation phase 2, structure-aware part matching (§10m) | audit and KB-only matching implemented, tested and run (Mac, no VLM), exploratory: the working end is weaker than the global view (R@1 -12.1), so the 2B gate failed and no dev_v2 rerank was run; see `docs/ng2_structure_matching_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 3, family priors and domain-reducing matching (§10n) | implemented, tested and run (Mac, no VLM), exploratory: the image-to-family-text prior H2 raises R@5 69.4% -> 75.8% on dev_v2 (small families only, needs confirmation); grayscale / edge maps give no reliable gain and the silhouette route is blocked; see `docs/ng3_hierarchy_domain_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
-| Next Generation phase 5, cross-VLM validation (§10p) | protocol (+ amendment: provider-default reference arm), configs builder, zero-shot cache, smoke check and evaluator implemented and tested (mock pipeline check); **API runs pending, to be run by the user** (no images sent by the assistant); M4 not run; **not run on test_v2** |
+| Next Generation phase 5, cross-VLM validation (§10p) | implemented, tested and run (API runs by the user, 2026-12-07), exploratory: candidate assistance holds for both models; the top-20 degradation is model-dependent (interaction +20.2, Holm p=0.0024); H4 gives no recognition gain under controlled decoding; see `docs/ng5_cross_vlm_dev_v2.md`; M4 not run; **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

@@ -234,7 +234,11 @@ def main() -> int:
         k = (model, c)
         out = {"run": rel_to_bench(d), "model": meta[k]["model"].get("name"), "experiment": meta[k]["experiment_id"],
                "generation": meta[k].get("generation"), "prompt_sha256": meta[k]["prompt"]["sha256"],
-               "candidates_sha256": (meta[k].get("method_params") or {}).get("candidates_sha256")}
+               "candidates_sha256": (meta[k].get("method_params") or {}).get("candidates_sha256"),
+               "overlays": meta[k].get("config_overlays"), "git_commit": (meta[k].get("git") or {}).get("commit_sha"),
+               "sample_list_sha256": sha256_file(d / "sample_list.json") if (d / "sample_list.json").exists() else None,
+               "fingerprint_sha256": meta[k].get("fingerprint_sha256"),
+               "model_block": {x: (meta[k].get("model") or {}).get(x) for x in ("backend", "provider", "name", "image_detail", "extra_body", "reasoning")}}
         for subset, keep in (("records", ids), ("unique_pairs", uniq)):
             m = {lvl: rate(correct(k, s, lvl) for s in keep) for lvl in LEVELS}
             m.update({"L3_n": sum(1 for s in keep if ev[k][s]["l3_evaluable"]), "unknown": rate(bool(ev[k][s]["L2"]["unknown"]) for s in keep),
