@@ -1352,6 +1352,55 @@ protocol; the reports `reports/ng6a_dev_v2.md` and `reports/ng6_dev_v2.md` are l
 * **Cost.** Thinking doubles the cost and multiplies the median latency by about 4-5.
 * **Stop.** Phase 6 stops here as planned. Nothing was run on test_v2.
 
+## 10r. Benchmark phase 1: comparative evaluation on UFG-SIC (L1 / L2; supplementary benchmark, test_v2 already unblinded)
+
+The protocol is in `docs/benchmark_phase1_ufgsic_protocol.md` and `configs/benchmark_phase1/protocol.yaml`. Both were
+committed before any phase-1 training or test evaluation.
+
+* **Task.** Hierarchical recognition, scored on L1 (family) and L2 (type) only; L3 is no longer a target.
+  * Train on dev_v2: 124 records, 94 unique pairs. Test on test_v2: 516 records, 394 unique pairs. 47 classes and 24
+    types in both splits.
+  * Isolation is at the image-pair level only: there is no instrument id, and 8 single views are byte-identical across
+    the splits.
+* **Unified type space** (`bp1_taxonomy_v1`, `scripts/bp1_freeze_taxonomy.py`, local file, sha256 frozen).
+  * Types: the 94 SurgIR-KB canonical types; class -> type comes from the split manifest.
+  * type -> L1: from the benchmark classes of the type, else from its KB family.
+  * Types the frozen name normaliser cannot tell apart (dressing / toothed standard forceps) are scored as one type.
+  * Generative answers are mapped by the frozen normaliser and name index, never by ground truth. Unmapped answers
+    count as wrong.
+* **Methods.**
+  * B01-B04: EfficientNet-B7 / ViT-B/16 (torchvision ImageNet-1k weights) with a shared dual-view backbone, summed
+    features and a linear head; linear probe and fine-tuning. Epochs come from {10, 20, 30, 50} by 2-fold grouped
+    validation inside dev; seeds 42 / 123 / 2026.
+  * B05 / B06: CLIP ViT-B/16 and R14's SigLIP2, zero-shot over the 94 names with one template.
+  * B07, B09, B10, B11: historical full runs (E1, E2, E3, TV2A), rescored only.
+  * B08 (qwen4-max): the controlled run on test_v2 is missing and is run by the user; the provider-default E1 run is a
+    descriptive reference.
+* **Statistics.** SurgIR - {B07, B09, B10, B05, B06} in L2 type accuracy: duplicate-group cluster bootstrap (10,000,
+  seed 0) and McNemar on unique pairs, with Holm over the five. The supervised models are compared on seed means,
+  descriptively.
+
+Commands, from `SurgIR_Bench`; `$PY` is the environment's Python and `$RUNCFG` the server experiment config (for
+`dataset.root`).
+
+```bash
+# Mac -> server: the frozen taxonomy and the dev-only GT (local files, not in Git)
+rsync -av benchmark/phase1_taxonomy_v1.json benchmark/dev_v2_ground_truth.jsonl benchmark/dev_v2_ground_truth.manifest.json <server>:<repo>/SurgIR_Bench/benchmark/
+# server: weights (torchvision checks the hashes; SigLIP2 at R14's pinned revision)
+$PY -c "from torchvision.models import EfficientNet_B7_Weights as E, ViT_B_16_Weights as V; [w.IMAGENET1K_V1.get_state_dict(progress=True, check_hash=True) for w in (E, V)]"
+$PY -c "from huggingface_hub import snapshot_download as d; d('google/siglip2-base-patch16-384', revision='f775b65a79762255128c981547af89addcfe0f88'); d('openai/clip-vit-base-patch16')"
+# smoke (dev only): B01-B04 and B05 / B06
+for M in B01 B02 B03 B04; do $PY scripts/train_supervised.py --method $M --stage smoke --run-config $RUNCFG; done
+for M in B05 B06; do $PY scripts/run_discriminative_baseline.py --method $M --split smoke --run-config $RUNCFG; done
+# formal: per method, epoch selection in dev, then the final 3 seeds with test predictions; then the zero-shot test runs
+for M in B01 B02 B03 B04; do $PY scripts/train_supervised.py --method $M --stage select --run-config $RUNCFG && $PY scripts/train_supervised.py --method $M --stage final --run-config $RUNCFG; done
+for M in B05 B06; do $PY scripts/run_discriminative_baseline.py --method $M --split test --run-config $RUNCFG; done
+# B08 controlled (API, by the user; about 394 calls after the duplicate cache)
+$PY scripts/run_experiment.py --config configs/ng5_m0_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/test_v2_seed42.json --set experiment.id=BP1B08 --set evaluation.run_after_inference=false --yes
+# Mac, after syncing results/BP1 and results/BP1B08 back: one evaluation
+$PY scripts/eval_benchmark_phase1.py
+```
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1375,6 +1424,7 @@ protocol; the reports `reports/ng6a_dev_v2.md` and `reports/ng6_dev_v2.md` are l
 | Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 5, cross-VLM validation (§10p) | implemented, tested and run (API runs by the user, 2026-12-07), exploratory: candidate assistance holds for both models; the top-20 degradation is model-dependent (interaction +20.2, Holm p=0.0024); H4 gives no recognition gain under controlled decoding; see `docs/ng5_cross_vlm_dev_v2.md`; M4 not run; **not run on test_v2** |
 | Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | implemented, tested and run (6A on one A100, 6B / 6C API runs by the user, 2026-12-08), exploratory: R14 beats the image-only retrievers but not R13; controlled thinking gives H4 no reliable gain; fixed references add nothing reliable; 6C ran about 2 h after T0 / T1 (amendment 6a); see `docs/ng6_reasoning_visual_knowledge_dev_v2.md`; **not run on test_v2** |
+| Benchmark phase 1, UFG-SIC comparative evaluation B01-B11 (§10r) | protocol, data / history audit, unified type evaluator, supervised dual-view baselines, CLIP / SigLIP2 zero-shot and evaluator implemented and tested (offline, random weights; dev-only checks); **training, zero-shot test runs and the controlled qwen4-max run pending, to be run by the user**; B07 / B09 / B10 / B11 reuse historical test_v2 runs |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

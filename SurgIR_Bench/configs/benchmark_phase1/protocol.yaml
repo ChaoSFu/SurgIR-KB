@@ -1,0 +1,86 @@
+# Benchmark phase 1 (UFG-SIC comparative evaluation): the frozen protocol. Committed before any phase-1 training or
+# test evaluation; docs/benchmark_phase1_ufgsic_protocol.md explains every entry. Holds no labels, images or KB text.
+version: bp1_protocol_v1
+
+data:
+  dataset_root: FGVC12_CVPR2025_Datasets            # the server passes its own root (--dataset-root / --run-config)
+  split_manifest: benchmark/splits/splits_v2_seed42_manifest.json
+  dev:
+    sample_list: benchmark/splits/dev_v2_seed42.json
+    sha256: f0d98ddbd224ae58b3c3a879e03a576b0b610ab71454559dd8129e86ecbe6349
+    expected_records: 124
+    expected_unique_pairs: 94
+  test:
+    sample_list: benchmark/splits/test_v2_seed42.json
+    sha256: 177712d3478b53079eaf93405dfe54ff49e19faf4f18ce422a3449ee24db7c7f
+    expected_records: 516                           # unique pairs are recounted on the evaluation side
+  dev_ground_truth:                                 # the training side reads only this dev-only file
+    path: benchmark/dev_v2_ground_truth.jsonl
+    sha256: 0f25a8a11c063a6dfe401e3643904425b5cf2ec754f20aeb9193b50b0ba9ef60
+  near_duplicate_hamming: 200                       # of 4096 dHash bits, the benchmark audit rule
+
+taxonomy:                                           # scripts/bp1_freeze_taxonomy.py (deterministic)
+  path: benchmark/phase1_taxonomy_v1.json
+  sha256: 6880812cd9f8bebef81b79e3c8062489080fe816490cbc07c03343b12f3f19a8
+
+supervised:
+  image_size: 384
+  batch_size: 8                                     # image pairs per step (16 images through the shared backbone)
+  max_epochs: 50
+  epoch_candidates: [10, 20, 30, 50]                # chosen by grouped validation inside dev_v2, no other search
+  warmup_epochs: 5
+  weight_decay: 1.0e-4
+  lr:
+    efficientnet_b7: {linear_probe: {head: 1.0e-3}, finetune: {backbone: 1.0e-4, head: 1.0e-3}}
+    vit_b_16: {linear_probe: {head: 1.0e-3}, finetune: {backbone: 1.0e-5, head: 1.0e-3}}
+  precision: bf16                                   # CUDA autocast; fp32 elsewhere
+  seeds: [42, 123, 2026]
+  augmentation: {rotation_deg: 10, translate: 0.05, brightness: 0.1, contrast: 0.1}   # fine-tuning only
+  selection:
+    folds: 2                                        # fold k holds out the k-th unique pair unit of every class
+    metric: mean held-out type accuracy over the 2 folds and 3 seeds
+    tie_break: fewer epochs
+  workers: 4
+
+zero_shot:
+  template: "a photo of a surgical instrument called {name}."
+  vocabulary: the 94 canonical type names of the taxonomy (names only)
+  view_fusion: mean of the two views' cosine similarities
+  common_space: dev_v2-seen types (sensitivity)
+
+methods:
+  B01: {name: EfficientNet-B7 Linear Probe, kind: supervised, experiment_id: BP1B01, backbone: efficientnet_b7, mode: linear_probe,
+        training: dev_v2, external_kb: false, weights: {torchvision_file: efficientnet_b7_lukemelas-c5b4e57e.pth}}
+  B02: {name: EfficientNet-B7 Fine-tuning, kind: supervised, experiment_id: BP1B02, backbone: efficientnet_b7, mode: finetune,
+        training: dev_v2, external_kb: false, weights: {torchvision_file: efficientnet_b7_lukemelas-c5b4e57e.pth}}
+  B03: {name: ViT-B/16 Linear Probe, kind: supervised, experiment_id: BP1B03, backbone: vit_b_16, mode: linear_probe,
+        training: dev_v2, external_kb: false, weights: {torchvision_file: vit_b_16-c867db91.pth}}
+  B04: {name: ViT-B/16 Fine-tuning, kind: supervised, experiment_id: BP1B04, backbone: vit_b_16, mode: finetune,
+        training: dev_v2, external_kb: false, weights: {torchvision_file: vit_b_16-c867db91.pth}}
+  B05: {name: CLIP Zero-shot, kind: zero_shot_classifier, experiment_id: BP1B05, encoder: clip, training: none, external_kb: false,
+        weights: {hf_model_id: openai/clip-vit-base-patch16, revision: null}}      # revision recorded at run time
+  B06: {name: SigLIP2 Zero-shot, kind: zero_shot_classifier, experiment_id: BP1B06, encoder: siglip2, training: none, external_kb: false,
+        weights: {hf_model_id: google/siglip2-base-patch16-384, revision: f775b65a79762255128c981547af89addcfe0f88}}
+  B07: {name: Qwen3.5-9B Zero-shot, kind: generative, training: none, external_kb: false,
+        runs: {main: results/E1/local/Qwen3.5-9B/20261127-085629_627c80eb}}
+  B08: {name: qwen4-max Zero-shot, kind: generative, training: none, external_kb: false, api: true,
+        runs: {controlled: "results/BP1B08/api/qwen4-max/*", provider_default: results/E1/api/qwen4-max/20261129-025900_52369b94},
+        cost_reference: "results/NG5M0/api/qwen4-max/*"}
+  B09: {name: Text RAG, kind: generative, training: none, external_kb: true,
+        runs: {main: results/E2/local/Qwen3.5-9B/20261128-143951_2d3f6ddd}}
+  B10: {name: FineG-RAG (Adapted), kind: generative, training: none, external_kb: true,
+        runs: {main: results/E3/local/Qwen3.5-9B/20261127-101054_01500004}}
+  B11: {name: SurgIR, kind: generative, training: none, external_kb: true,
+        runs: {main: results/TV2A/local/Qwen3.5-9B/20261203-133652_2a519a30}}
+
+evaluation:
+  version: unified_type_v1
+  aliases: configs/answer_aliases.json
+  bootstrap: {n_resamples: 10000, seed: 0, cluster: duplicate_group, sensitivity_cluster: class}
+  primary:                                          # L2 type accuracy, other - SurgIR; Holm over these five
+    - [B11, B07]
+    - [B11, B09]
+    - [B11, B10]
+    - [B11, B05]
+    - [B11, B06]
+  hard_type_family: hemostatic_forceps              # KB taxonomy family of the historically hardest types
