@@ -118,7 +118,8 @@ def rank(a, proto: dict, amend: dict) -> int:
 
 
 class Peak:
-    """Peak accelerator memory (CUDA allocator peak; MPS: driver allocation sampled after every pair)."""
+    """Peak accelerator memory (CUDA: allocator peak of the process; MPS: the process's driver allocation, sampled after
+    every pair, so it includes framework overhead and is an upper bound for the encoder)."""
 
     def __init__(self, torch, device: str):
         self.torch, self.device, self.mps_peak = torch, device, 0
@@ -217,7 +218,13 @@ def timing(a, proto: dict, amend: dict) -> int:
     run("dinov2", enc_dino, {"B12": score_r2})
     n_dino = sum(p.numel() for p in encoder.model.parameters()) if hasattr(encoder, "model") else None
     out["methods"]["B12"].update(n_params=n_dino, encoder_identity=fkb.manifest["encoder"])
-    del encoder
+    del encoder                                          # release DINOv2 before SigLIP2 is measured
+    import gc
+    gc.collect()
+    if device.startswith("cuda"):
+        torch.cuda.empty_cache()
+    elif device == "mps":
+        torch.mps.empty_cache()
     # ---- B13-B15: SigLIP2 (R14's encoder), rotated references (R12b), type texts (R13), RRF k=60 (R14)
     mgm, s3m = _script("retrieval_mg"), _script("retrieval_stage3")
     cfg = load_yaml(resolve_path("configs/retrieval_stage3.yaml"))
