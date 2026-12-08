@@ -477,3 +477,11 @@ ViT 在 384×384 下运行，用 torchvision 自带的 `interpolate_embeddings`�
 - 把 G2D 模块或 RAR 排序加入 SurgIR；新的自适应候选算法；
 - 修改 R14；为提高准确率修改提示；
 - HOSPI 正式实验。
+
+**结果**（2026-12-08 运行与评价各一次，见 `docs/benchmark_phase1_results_ufgsic.md` 第 11 节）：
+
+- 冒烟测试全部通过，没有实现错误，代码未改（5549908）。
+- test_v2 上的 L2 类型准确率：RAR (Adapted) 8.3%，G2D (Adapted) 0.0%，SurgIR 30.8%。
+- SurgIR − RAR 为 +22.5 [+17.5, +27.6]，SurgIR − G2D 为 +30.8 [+26.3, +35.6]，Holm 校正后都显著。
+- 两个基线的瓶颈首先在 CLIP 候选：kNN R@5 只有 10.1，零样本 R@10 只有 20.7。
+- G2D 没有一条记录达到 0.70，全部进入 verifier；verifier 在 GT 位于候选中的 107 条记录里一次也没有选中 GT。
