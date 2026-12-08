@@ -1,0 +1,36 @@
+# Benchmark phase 1, amendment 3 (2026-12-08): encoder ablation of the two published baselines - B16S RAR (Adapted,
+# SigLIP2) and B17S G2D (Adapted, SigLIP2): B16 / B17 with R14's SigLIP2 in place of CLIP ViT-B/16, nothing else changed.
+# EXPLORATORY and POST HOC: asked after the B16 / B17 test_v2 results were known. Committed before any B16S / B17S call.
+# protocol.yaml and amendments 1-2 (and rar.yaml, g2d.yaml, the prompts) stay byte-identical, so every earlier run stays
+# valid and the primary results (Holm families of section 9 and section 15) do not change. Holds no labels, images or KB text.
+version: bp1_amendment_3_siglip2_encoder
+
+encoder_ablation:
+  method_configs: {B16S: configs/benchmark_phase1/rar_siglip2.yaml, B17S: configs/benchmark_phase1/g2d_siglip2.yaml}
+  results_root: results/BP1                     # results/BP1/BP1B16S|BP1B17S/<smoke|test>/<run>/
+  inference_cache: results/_vlm_input_cache_bp1_siglip2_ablation   # new; VLM calls counted like B16 / B17
+  feature_cache: results/BP1/_siglip2_features  # shared by B16S and B17S (identical embeddings)
+  reference_set: knowledge/fineg_kb_v1          # the same 373 FineG representatives as B16 / R12b / R14
+  encoder:
+    kind: siglip2
+    hf_model_id: google/siglip2-base-patch16-384   # R14 and B06: the same weights and settings
+    revision: f775b65a79762255128c981547af89addcfe0f88
+    dtype: float32
+    batch_size: 16
+    text_max_length: 64                         # R14 / B06: lowercased text padded to 64 tokens
+    agreement_baseline: BP1B06                  # B06 predictions are recomputed from these features (B05 / B06 template)
+  vlm: "the same as amendment 2: the SurgIR (TV2A) server config, frozen Qwen3.5-9B, bf16, thinking off; B16S keeps the
+    generation block, B17S uses max_new_tokens 30"
+
+methods:
+  B16S: {name: "RAR (Adapted, SigLIP2)", kind: retrieval_vlm, experiment_id: BP1B16S, training: none, external_kb: true, base_method: B16,
+         knowledge: "KB reference images (class names via their types)"}
+  B17S: {name: "G2D (Adapted, SigLIP2)", kind: retrieval_vlm, experiment_id: BP1B17S, training: none, external_kb: false, base_method: B17,
+         knowledge: "canonical class names only (vocabulary prior, no KB text or images)"}
+
+evaluation:
+  exploratory_amendment_3:                      # L2 type accuracy, first - second; Holm over these four (descriptive, post hoc)
+    - [B11, B16S]                               # SurgIR - RAR with SigLIP2
+    - [B11, B17S]                               # SurgIR - G2D with SigLIP2
+    - [B16S, B16]                               # the encoder swap inside RAR
+    - [B17S, B17]                               # the encoder swap inside G2D

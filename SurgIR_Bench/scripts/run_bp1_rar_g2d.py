@@ -5,6 +5,7 @@
   python scripts/run_bp1_rar_g2d.py --method B17 --split smoke --run-config configs/e4new_qwen35_9b_local.server.yaml
   python scripts/run_bp1_rar_g2d.py --method B16 --split test  --run-config configs/e4new_qwen35_9b_local.server.yaml
   python scripts/run_bp1_rar_g2d.py --method B17 --split test  --run-config configs/e4new_qwen35_9b_local.server.yaml
+  (amendment 3, exploratory: --method B16S / B17S = the same methods with R14's SigLIP2 in place of CLIP)
 
 * Frozen settings: configs/benchmark_phase1/amendment_2_rar_g2d.yaml, rar.yaml, g2d.yaml, the two prompts; their sha256
   are recorded and the evaluator accepts only runs made with the committed files.
@@ -18,7 +19,12 @@
 * smoke = the first 3 unique image pairs of dev_v2 (engineering checks only; accuracy is not looked at). B17 smoke also
   runs the verifier and the trie re-generation on every smoke pair (diagnostic, not the prediction) and checks the trie
   of all 94 names under the real tokenizer. A second pass must be served entirely from the cache.
-No ground truth is read here. Outputs: results/BP1/BP1B16|BP1B17/<smoke|test>/<run>/ (metadata.json, predictions.jsonl).
+* Amendment 3 (B16S / B17S, configs/benchmark_phase1/amendment_3_siglip2_encoder.yaml): every B16 / B17 setting is kept
+  (base_config); only the discriminative encoder is R14's SigLIP2 (pinned revision, R14 / B06 settings), with its own
+  feature cache, VLM cache and agreement check against B06. G2D's softmax uses SigLIP2's own logits (scale * cosine + bias;
+  the bias cancels). The metadata block "clip" then holds the SigLIP2 features (kind recorded).
+No ground truth is read here. Outputs: results/BP1/BP1B16|BP1B17|BP1B16S|BP1B17S/<smoke|test>/<run>/ (metadata.json,
+predictions.jsonl).
 """
 from __future__ import annotations
 
@@ -43,7 +49,9 @@ from surgir_bench.methods import rar as R  # noqa: E402
 
 PROTOCOL = "configs/benchmark_phase1/protocol.yaml"
 AMENDMENT = "configs/benchmark_phase1/amendment_2_rar_g2d.yaml"
+AMENDMENT_3 = "configs/benchmark_phase1/amendment_3_siglip2_encoder.yaml"
 PROMPTS = {"B16": "prompts/bp1_rar_rank_icl_v1.yaml", "B17": "prompts/bp1_g2d_verifier_v1.yaml"}
+BASE = {"B16": "B16", "B17": "B17", "B16S": "B16", "B17S": "B17"}      # the algorithm each method id runs
 
 
 # ----------------------------------------------------------------------------------------------- inputs
@@ -62,12 +70,21 @@ def smoke_ids(dev_ids: list[str], questions: dict[str, dict], n: int = 3) -> lis
 
 
 def frozen_files(method: str) -> dict:
-    amend = load_yaml(resolve_path(AMENDMENT))
-    mcfg_path = amend["rar_g2d"]["method_configs"][method]
+    if method in ("B16", "B17"):
+        amend = load_yaml(resolve_path(AMENDMENT))
+        mcfg_path = amend["rar_g2d"]["method_configs"][method]
+        return {"protocol": {"path": PROTOCOL, "sha256": sha256_file(resolve_path(PROTOCOL))},
+                "amendment": {"path": AMENDMENT, "sha256": sha256_file(resolve_path(AMENDMENT)), "version": amend["version"]},
+                "method_config": {"path": mcfg_path, "sha256": sha256_file(resolve_path(mcfg_path))},
+                "prompt": {"path": PROMPTS[method], "sha256": sha256_file(resolve_path(PROMPTS[method]))}}
+    amend = load_yaml(resolve_path(AMENDMENT_3))                          # B16S / B17S: base config + encoder change
+    mcfg_path = amend["encoder_ablation"]["method_configs"][method]
+    base_path = load_yaml(resolve_path(mcfg_path))["base_config"]
     return {"protocol": {"path": PROTOCOL, "sha256": sha256_file(resolve_path(PROTOCOL))},
-            "amendment": {"path": AMENDMENT, "sha256": sha256_file(resolve_path(AMENDMENT)), "version": amend["version"]},
+            "amendment": {"path": AMENDMENT_3, "sha256": sha256_file(resolve_path(AMENDMENT_3)), "version": amend["version"]},
             "method_config": {"path": mcfg_path, "sha256": sha256_file(resolve_path(mcfg_path))},
-            "prompt": {"path": PROMPTS[method], "sha256": sha256_file(resolve_path(PROMPTS[method]))}}
+            "base_config": {"path": base_path, "sha256": sha256_file(resolve_path(base_path))},
+            "prompt": {"path": PROMPTS[BASE[method]], "sha256": sha256_file(resolve_path(PROMPTS[BASE[method]]))}}
 
 
 def query_images(q: dict, dataset_root: Path, image_cfg: dict, png: bool) -> list:
@@ -214,24 +231,25 @@ def run_g2d(ids, questions, feats, type_ids, names, name_to_type, tpl, cfg, clie
 
 
 # ----------------------------------------------------------------------------------------------- B05 agreement
-def b05_agreement(ids: list[str], feats: dict, type_ids: list[str], split: str, bp1_root: Path) -> dict:
-    """The cached image features against B05's own predictions (same weights and preprocessing, B05 template)."""
+def b05_agreement(ids: list[str], feats: dict, type_ids: list[str], split: str, bp1_root: Path, baseline: str = "BP1B05") -> dict:
+    """The cached image features against the zero-shot baseline of the same encoder (B05 for CLIP, B06 for SigLIP2: same
+    weights and preprocessing, their shared template "a photo of a surgical instrument called {name}.")."""
     pred = {s: type_ids[int(np.argmax((feats["q_top"][i] @ feats["text_b05"].T + feats["q_side"][i] @ feats["text_b05"].T) / 2))]
             for i, s in enumerate(ids)}
-    runs = sorted(p.parent for p in (bp1_root / "BP1B05" / ("test" if split == "test" else "smoke")).glob("*/metadata.json")
+    runs = sorted(p.parent for p in (bp1_root / baseline / ("test" if split == "test" else "smoke")).glob("*/metadata.json")
                   if read_json(p).get("status") == "completed")
     if not runs:
-        return {"status": "no B05 run on this machine", "compared": 0}
+        return {"status": f"no {baseline} run on this machine", "compared": 0}
     b05 = {r["sample_id"]: r["pred_type"] for r in read_jsonl(runs[-1] / "predictions.jsonl")}
     common = [s for s in ids if s in b05]
-    return {"status": "compared", "run": rel_to_bench(runs[-1]), "compared": len(common), "agree": sum(pred[s] == b05[s] for s in common),
+    return {"status": "compared", "baseline": baseline, "run": rel_to_bench(runs[-1]), "compared": len(common), "agree": sum(pred[s] == b05[s] for s in common),
             "disagree_ids": [s for s in common if pred[s] != b05[s]][:20]}
 
 
 # ----------------------------------------------------------------------------------------------- main
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--method", required=True, choices=["B16", "B17"])
+    ap.add_argument("--method", required=True, choices=["B16", "B17", "B16S", "B17S"])
     ap.add_argument("--split", required=True, choices=["smoke", "test"])
     ap.add_argument("--run-config", required=True, help="the SurgIR (TV2A) server config: dataset root, model, image, generation")
     ap.add_argument("--dataset-root")
@@ -242,10 +260,12 @@ def main() -> int:
     a = ap.parse_args()
 
     files = frozen_files(a.method)
+    base = BASE[a.method]
+    variant = a.method != base                                           # amendment 3: the SigLIP2 encoder ablation
     proto = load_yaml(resolve_path(PROTOCOL))
-    amend = load_yaml(resolve_path(AMENDMENT))
-    rg = amend["rar_g2d"]
-    mcfg = load_yaml(resolve_path(files["method_config"]["path"]))
+    amend = load_yaml(resolve_path(AMENDMENT_3 if variant else AMENDMENT))
+    rg = amend["encoder_ablation"] if variant else amend["rar_g2d"]
+    mcfg = load_yaml(resolve_path(files["base_config" if variant else "method_config"]["path"]))   # algorithm settings (B16 / B17)
     tpl = load_yaml(resolve_path(files["prompt"]["path"]))
     m = amend["methods"][a.method]
     tax = T.load(resolve_path(proto["taxonomy"]["path"]), proto["taxonomy"]["sha256"])
@@ -279,30 +299,38 @@ def main() -> int:
     reps = fkb.reps
     if len(reps) != 373 or len({r["type_id"] for r in reps}) != 94:
         raise SystemExit("the FineG reference set must be the frozen 373 images of 94 types")
-    cc = rg["clip"]
-    ident = {**CF.snapshot_identity(cc["hf_model_id"], cc.get("revision")), "dtype": cc["dtype"]}
-    enc = Z.CLIPEncoder({"model_id": cc["hf_model_id"], "model_revision": cc.get("revision"), "device": a.clip_device, "dtype": cc["dtype"],
-                         "local_files_only": not a.allow_clip_download, "batch_size": cc["batch_size"]})
+    if variant:
+        cc = rg["encoder"]
+        ident = {**CF.snapshot_identity(cc["hf_model_id"], cc.get("revision")), "dtype": cc["dtype"], "kind": cc["kind"]}
+        enc = Z.make_encoder(cc["kind"], {"model_id": cc["hf_model_id"], "model_revision": cc.get("revision"), "device": a.clip_device,
+                                          "dtype": cc["dtype"], "local_files_only": True, "batch_size": cc["batch_size"],
+                                          "text_max_length": cc["text_max_length"]})
+    else:
+        cc = rg["clip"]
+        ident = {**CF.snapshot_identity(cc["hf_model_id"], cc.get("revision")), "dtype": cc["dtype"]}
+        enc = Z.CLIPEncoder({"model_id": cc["hf_model_id"], "model_revision": cc.get("revision"), "device": a.clip_device, "dtype": cc["dtype"],
+                             "local_files_only": not a.allow_clip_download, "batch_size": cc["batch_size"]})
     ck = CF.cache_key(ident, ids, qsha, [r["image_id"] for r in reps], [names[t] for t in type_ids])
 
     def build():
         arrays, timing = CF.compute(enc, [questions[s] for s in ids], root, CF.reference_images(fkb.root, reps), [names[t] for t in type_ids], G.TEMPLATE)
         return arrays, {"identity": {**ident, **enc.identity(), "n_params": sum(x.numel() for x in enc.model.parameters())}, "timing": timing,
                         "ids_sha256": sha256_text("\n".join(ids)), "n_ids": len(ids), "device": getattr(enc, "dev", None)}
-    feats, fmeta = CF.get(resolve_path(rg["clip_cache"]), ck, build)
+    feature_cache = rg["feature_cache"] if variant else rg["clip_cache"]
+    feats, fmeta = CF.get(resolve_path(feature_cache), ck, build)
     if enc.model is not None:                                # free the GPU for the VLM
         import torch
         enc.model = None
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
     bp1_root = resolve_path(rg["results_root"])
-    agree = b05_agreement(ids, feats, type_ids, a.split, bp1_root)
+    agree = b05_agreement(ids, feats, type_ids, a.split, bp1_root, cc.get("agreement_baseline", "BP1B05"))
 
     # ---- VLM
     from surgir_bench.methods.candidate_rec import InferenceCache
     from surgir_bench.models.factory import make_client
     gen = dict(cfg["generation"])
-    if a.method == "B17":
+    if base == "B17":
         gen.update({k: v for k, v in mcfg["verifier"]["generation"].items()})
     if cfg["model"].get("backend") != "local":
         raise SystemExit("B16 / B17 run on the local frozen Qwen3.5-9B backend (the SurgIR model)")
@@ -317,12 +345,14 @@ def main() -> int:
             "split": a.split, "n_samples": len(ids), "sample_ids_sha256": sha256_text("\n".join(ids)), "image_check": vi,
             "protocol": {"is_protocol_run": True, "path": PROTOCOL, "sha256": files["protocol"]["sha256"], "version": proto["version"]},
             "frozen_files": files, "taxonomy_sha256": tax["sha256"], "questions_sha256": qsha,
-            "upstream": R.UPSTREAM if a.method == "B16" else G.UPSTREAM, "method_version": R.VERSION if a.method == "B16" else G.VERSION,
+            "upstream": R.UPSTREAM if base == "B16" else G.UPSTREAM, "method_version": R.VERSION if base == "B16" else G.VERSION,
+            "base_method": base, "encoder_variant": cc.get("kind", "clip") if variant else "clip",
             "run_config": {"path": rel_to_bench(resolve_path(a.run_config)), "sha256": sha256_file(resolve_path(a.run_config)),
                            "model": {k: cfg["model"].get(k) for k in ("name", "torch_dtype", "enable_thinking", "device_map", "processor_min_pixels",
                                                                       "processor_max_pixels")},
                            "image": cfg["image"], "generation": gen},
-            "clip": {"cache": rel_to_bench(resolve_path(rg["clip_cache"])), "key": ck, "cache_hit": fmeta.get("cache_hit"),
+            "clip": {"kind": cc.get("kind", "clip") if variant else "clip", "cache": rel_to_bench(resolve_path(feature_cache)), "key": ck,
+                     "cache_hit": fmeta.get("cache_hit"), "logit_bias": float(feats["logit_bias"]) if "logit_bias" in feats else None,
                      "identity": fmeta.get("identity"), "timing": fmeta.get("timing"), "logit_scale": float(feats["logit_scale"]),
                      "embedding_dim": int(feats["q_top"].shape[1]), "normalisation": "L2 per embedding", "b05_agreement": agree},
             "inference_cache": rel_to_bench(resolve_path(rg["inference_cache"])), "packages": package_versions(["torch", "transformers", "numpy", "pillow"]),
@@ -340,7 +370,7 @@ def main() -> int:
     png = client.needs_png_bytes()
     t0 = time.time()
     checks = {}
-    if a.method == "B16":
+    if base == "B16":
         memory = R.build_memory(reps, feats["refs"], tax)
         meta["memory"] = {"n_references": len(memory["entries"]), "n_types": len(set(memory["types"])), "source": rg["reference_set"],
                           "fineg_kb_content_hash": fkb.manifest.get("content_hash"),

@@ -12,6 +12,11 @@
 - 写在 `configs/benchmark_phase1/amendment_2_rar_g2d.yaml`、`rar.yaml`、`g2d.yaml` 和两个提示文件中；`protocol.yaml` 与补充 1 一字节不改。
 - 在 15 组方法的 test_v2 评价（第 14 节）**之后**、任何 B16 / B17 模型调用之前提交。设置全部取自原论文与官方代码，不在 dev_v2 或 test_v2 上选择。
 
+**补充 3（2026-12-08，第 16 节，探索性、事后提出）：** 把 B16 / B17 的 CLIP 换成 R14 的 SigLIP2（B16S、B17S），其余设置不变。
+
+- 在看到 B16 / B17 结果之后提出，任何 B16S / B17S 调用之前提交。
+- 只作描述性分析，不改变第 9 节和第 15 节的主要结论。
+
 ## 1. 定位
 
 - 本阶段是**补充的 Benchmark 对照实验**，不是新的预注册确认实验：test_v2 已在 `docs/test_v2_confirmation_report.md` 中揭盲。
@@ -485,3 +490,54 @@ ViT 在 384×384 下运行，用 torchvision 自带的 `interpolate_embeddings`�
 - SurgIR − RAR 为 +22.5 [+17.5, +27.6]，SurgIR − G2D 为 +30.8 [+26.3, +35.6]，Holm 校正后都显著。
 - 两个基线的瓶颈首先在 CLIP 候选：kNN R@5 只有 10.1，零样本 R@10 只有 20.7。
 - G2D 没有一条记录达到 0.70，全部进入 verifier；verifier 在 GT 位于候选中的 107 条记录里一次也没有选中 GT。
+
+## 16. 补充 3（探索性、事后提出）：RAR 与 G2D 改用 SigLIP2（B16S、B17S）
+
+**问题：** 第 15 节的结果显示，两个基线的瓶颈首先在 CLIP 候选。若把 CLIP ViT-B/16 换成 SurgIR 检索使用的 SigLIP2，SurgIR − RAR 与 SurgIR − G2D 会不会改变？
+
+**定位：**
+
+- 这是在 B16 / B17 的 test_v2 结果已知后提出的**事后探索性**分析，只用于描述，不是预先登记的比较。
+- 第 9 节（5 项）和第 15 节（2 项）的主要比较及其结论都不变。
+- 不改任何其他设置，不根据结果调参。
+
+**冻结文件**（运行时记录 sha256，评价器只接受与已提交文件一致的运行）：
+
+| 文件 | sha256（前 12 位） |
+|---|---|
+| `configs/benchmark_phase1/amendment_3_siglip2_encoder.yaml` | `02dc64651bc0` |
+| `configs/benchmark_phase1/rar_siglip2.yaml` | `fbfcc66447ef` |
+| `configs/benchmark_phase1/g2d_siglip2.yaml` | `e0db7d37d287` |
+
+`protocol.yaml`、补充 1 与补充 2 的全部文件（含 `rar.yaml`、`g2d.yaml` 和两个提示）一字节不改，B16 / B17 的运行仍然有效。
+
+**唯一的改动：判别式编码器。**
+
+- 编码器为 `google/siglip2-base-patch16-384`，固定版本 `f775b65a…`，与 R14、B06 相同。
+  - 设置与 R14、B06 一致：自带图像处理器（384×384 直接缩放，不裁剪），文本小写并填充到 64 个 token，768 维 L2 归一化嵌入。
+- 其余全部沿用 B16 / B17 的配置文件（`base_config`）：
+  - 同一套 373 张参考图；双视角平均；5 个不同类型的候选；
+  - 同一排序提示和解析规则；
+  - 同一 G2D 模板、0.70 阈值、自适应 K、verifier 提示和三阶段投影；
+  - 同一 Qwen3.5-9B 与解码设置。
+- **B16S（RAR）：** 参考图和两个查询视角都用 SigLIP2 编码。参考图不做旋转（RAR 没有这一步；R12b 有），所以 B16S 的检索与 R12b（B13）不同。
+- **B17S（G2D）：**
+  - SigLIP2 以 sigmoid 损失训练，它的 logits 是 `logit_scale.exp() × 余弦 + logit_bias`（本快照约 112.85 与 −16.77）。
+  - 两个视角的 logits 平均后，在 94 类上做 softmax；bias 在 softmax 中抵消。
+  - 保留 softmax 是因为 G2D 的分流、熵和自适应 K 都需要一个类别分布，逐类 sigmoid 不构成分布。
+  - 这些 logits 并未针对 softmax 校准，所以 0.70 阈值、熵阈值和 K 规则都不重新调整，只报告实际的路由比例和 K。
+- **缓存与核对：**
+  - 特征缓存：`results/BP1/_siglip2_features`，B16S / B17S 共用；
+  - VLM 输入缓存：新建 `results/_vlm_input_cache_bp1_siglip2_ablation`，因此调用次数与 B16 / B17 可比；
+  - 用这些特征和 B05 / B06 模板重算 B06 的预测，并与 B06 的运行逐条比较。
+
+**评价：** 使用统一评价器，与第 15 节相同的主表、诊断表和分组。比较（L2 类型准确率，前者减后者）如下，这 4 项单独做 Holm 校正，只作描述：
+
+1. SurgIR − B16S；
+2. SurgIR − B17S；
+3. B16S − B16（RAR 内部换编码器的效果）；
+4. B17S − B17（G2D 内部换编码器的效果）。
+
+区间与检验和第 9 节相同：重复组和类别 bootstrap（10,000 次，种子 0），唯一图像对上的 McNemar 检验。
+
+**执行：** 冒烟测试（dev_v2 前 3 个唯一图像对，只查工程问题）→ test_v2 各一次（先 B16S 后 B17S，共用特征缓存）→ Mac 上统一评价一次。命令见 README §10r。

@@ -1,4 +1,5 @@
-"""Benchmark phase 1, amendment 2: the shared CLIP ViT-B/16 features of B16 (RAR) and B17 (G2D).
+"""Benchmark phase 1, amendment 2: the shared CLIP ViT-B/16 features of B16 (RAR) and B17 (G2D) - and, amendment 3, the
+shared SigLIP2 features of B16S / B17S (the same arrays from R14's SigLIP2 encoder, plus its logit_bias).
 
 One encoder for both methods and for B05: bp1/zeroshot.CLIPEncoder (transformers CLIPModel, openai/clip-vit-base-patch16,
 the model's own CLIPImageProcessor: resize shortest side 224 bicubic, centre crop 224, CLIP mean / std; projected pooled
@@ -35,7 +36,15 @@ def snapshot_identity(model_id: str, revision: str | None, model_path: str | Non
             p = Path(model_path)
         else:
             from huggingface_hub import snapshot_download
-            p = Path(snapshot_download(model_id, revision=revision, local_files_only=True))
+            try:
+                p = Path(snapshot_download(model_id, revision=revision, local_files_only=True))
+            except Exception:  # noqa: BLE001 - e.g. a cached snapshot without its README: locate it through a file the model loads
+                from huggingface_hub import try_to_load_from_cache
+                f = try_to_load_from_cache(model_id, "config.json", revision=revision)
+                if not isinstance(f, str):
+                    raise
+                p = Path(f).parent
+                out["located_by"] = "config.json in the local cache (snapshot incomplete for snapshot_download)"
         if p.parent.name == "snapshots":
             out["snapshot_commit"] = p.name
         files = sorted(p.glob("*.safetensors")) or sorted(p.glob("*.bin"))
@@ -97,6 +106,8 @@ def compute(encoder, queries: list[dict], dataset_root: Path, ref_images: list, 
     t_text = time.perf_counter() - t4
     scale = float(encoder.model.logit_scale.exp().item())
     arrays = {"q_top": q_top, "q_side": q_side, "refs": refs, "text_g2d": text_g2d, "text_b05": text_b05, "logit_scale": np.array(scale)}
+    if getattr(encoder.model, "logit_bias", None) is not None:           # SigLIP2 (amendment 3): recorded; it cancels in the softmax
+        arrays["logit_bias"] = np.array(float(encoder.model.logit_bias.item()))
     n = max(1, len(queries))
     timing = {"model_load_seconds": round(t_load, 2), "image_read_seconds": round(t_read, 2), "query_encode_seconds": round(t_query, 3),
               "query_encode_ms_per_pair": round(1000 * t_query / n, 3), "reference_encode_seconds": round(t_refs, 3),

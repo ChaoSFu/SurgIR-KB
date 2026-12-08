@@ -1,0 +1,12 @@
+# B17S G2D (Adapted, SigLIP2): amendment 3 encoder ablation. Every setting of B17 (base_config) is kept; only the
+# discriminator changes. Exploratory, post hoc. Holds no labels, images or KB text.
+version: bp1_g2d_siglip2_config_v1
+base_config: configs/benchmark_phase1/g2d.yaml  # template, vocabulary, theta 0.70, adaptive K, prompt, projection: unchanged
+changes:
+  encoder: "SigLIP2 (amendment_3 encoder_ablation.encoder) instead of CLIP ViT-B/16"
+  text: "the G2D template a photo of a {classname}. over the 94 names, lowercased and padded to 64 tokens by the encoder (R14 / B06)"
+  logits: "logit_scale.exp() * cosine + logit_bias of the checkpoint (SigLIP2 is trained with a sigmoid loss); the two views'
+    logits averaged, then softmax over the 94 names, as B17 (the bias cancels). The categorical softmax is kept because G2D's
+    dispatch, entropy and adaptive K need a distribution over classes; per-class sigmoids are not one."
+  calibration: "SigLIP2 logits are not calibrated for this softmax: theta 0.70, the entropy thresholds and K stay as in B17 and
+    nothing is retuned; the route shares and K are reported"

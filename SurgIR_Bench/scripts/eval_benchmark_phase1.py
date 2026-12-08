@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Benchmark phase 1: unified evaluation of B01-B17 on test_v2 (evaluation side, Mac; run once, after every run).
+"""Benchmark phase 1: unified evaluation of B01-B17 (+ B16S / B17S) on test_v2 (evaluation side, Mac; after every run).
 
   python scripts/eval_benchmark_phase1.py [--allow-missing]
 
@@ -14,6 +14,8 @@
 * Efficiency: parameters, training samples, training / inference time, peak GPU memory, latency, KB / API use.
 * Amendment 2 (B16 RAR, B17 G2D; kind retrieval_vlm): runs made with the committed amendment, method configs and prompts
   only; SurgIR - B16 / B17 with their own Holm family; RAR / G2D / SurgIR diagnostics (bp1/rar_g2d_eval.py).
+* Amendment 3 (B16S / B17S: RAR / G2D with SigLIP2; exploratory, post hoc): the same checks against amendment 3 and its
+  base configs; SurgIR - B16S / B17S and the encoder swaps B16S - B16, B17S - B17 in a separate descriptive Holm family.
 Runs must be protocol runs of the frozen protocol (supervised / zero-shot) or the frozen run paths (generative).
 Outputs (local, reports/ is not in Git): reports/benchmark_phase1_results.{md,json,csv}, reports/benchmark_phase1_cases.html,
 reports/benchmark_phase1_figures/ (confusion matrices, training curves).
@@ -41,7 +43,8 @@ from surgir_bench.evaluation.normalization import load_aliases  # noqa: E402
 from surgir_bench.evaluation.scoring import class_signature, score_sample  # noqa: E402
 
 PROTOCOL = "configs/benchmark_phase1/protocol.yaml"
-AMENDMENTS = ["configs/benchmark_phase1/amendment_1_retrieval.yaml", "configs/benchmark_phase1/amendment_2_rar_g2d.yaml"]
+AMENDMENTS = ["configs/benchmark_phase1/amendment_1_retrieval.yaml", "configs/benchmark_phase1/amendment_2_rar_g2d.yaml",
+              "configs/benchmark_phase1/amendment_3_siglip2_encoder.yaml"]
 
 
 def load_protocol(path: Path, amendments: list[str]) -> tuple[dict, str, list[dict]]:
@@ -58,6 +61,8 @@ def load_protocol(path: Path, amendments: list[str]) -> tuple[dict, str, list[di
             proto["retrieval"] = d["retrieval"]
         if d.get("rar_g2d"):
             proto["rar_g2d"] = {**d["rar_g2d"], "_amendment": {"path": am, "sha256": sha256_file(ap_)}}
+        if d.get("encoder_ablation"):
+            proto["encoder_ablation"] = {**d["encoder_ablation"], "_amendment": {"path": am, "sha256": sha256_file(ap_)}}
         applied.append({"path": am, "version": d["version"], "sha256": sha256_file(ap_)})
     return proto, sha256_file(path), applied
 
@@ -77,11 +82,16 @@ def check_protocol_run(meta: dict, proto_sha: str, tax_sha: str, where: Path) ->
 
 
 def check_amendment_2_run(meta: dict, proto: dict, proto_sha: str, tax_sha: str, where: Path) -> None:
-    """A B16 / B17 run counts only if it used the committed protocol, taxonomy, amendment 2, method config and prompt."""
+    """A B16 / B17 run counts only if it used the committed protocol, taxonomy, amendment 2, method config and prompt;
+    a B16S / B17S run the same with amendment 3, its method config and the B16 / B17 base config it builds on."""
     check_protocol_run(meta, proto_sha, tax_sha, where)
     ff = meta.get("frozen_files") or {}
-    want = {"amendment": proto["rar_g2d"]["_amendment"]["path"], "method_config": proto["rar_g2d"]["method_configs"][meta.get("method")]}
-    for k in ("amendment", "method_config", "prompt"):
+    block = next((b for b in (proto.get("rar_g2d"), proto.get("encoder_ablation")) if b and meta.get("method") in b["method_configs"]), None)
+    if block is None:
+        raise SystemExit(f"{rel_to_bench(where)}: method {meta.get('method')} belongs to no applied amendment")
+    want = {"amendment": block["_amendment"]["path"], "method_config": block["method_configs"][meta.get("method")]}
+    keys = ["amendment", "method_config", "prompt"] + (["base_config"] if block is proto.get("encoder_ablation") else [])
+    for k in keys:
         f = ff.get(k) or {}
         if not f.get("path") or (k in want and f["path"] != want[k]) or f.get("sha256") != sha256_file(resolve_path(f["path"])):
             raise SystemExit(f"{rel_to_bench(where)} was not made with the committed {k} ({f.get('path')})")
@@ -312,6 +322,17 @@ def main() -> int:
     for k, h in U.holm(pv2).items():
         prim2[k]["p_holm"] = h
     results["primary_amendment_2"] = prim2
+    prim3, pv3 = {}, {}
+    for ref, other in proto["evaluation"].get("exploratory_amendment_3", []):
+        key = f"{ref} - {other}"
+        if ref in corr and other in corr:
+            prim3[key] = U.compare(corr[other], corr[ref], cl_dup, cl_cls, [units[s] for s in test], B["n_resamples"], B["seed"])
+            pv3[key] = prim3[key]["p_mcnemar"]
+        else:
+            prim3[key] = {"status": "pending: a method has no run yet"}
+    for k, h in U.holm(pv3).items():
+        prim3[k]["p_holm"] = h
+    results["exploratory_amendment_3"] = prim3
     results["rar_g2d"] = rar_g2d_diagnostics(methods, gtl, test, reps, tax, units)
     results["efficiency"] = efficiency(methods, proto)
     out = resolve_path(a.out)
@@ -327,7 +348,7 @@ def main() -> int:
 
 def rar_g2d_diagnostics(methods: dict, gtl: dict, test: list[str], reps: list[str], tax: dict, units: dict) -> dict:
     out = {}
-    for mid, fn in (("B16", RG.rar), ("B17", RG.g2d)):
+    for mid, fn in (("B16", RG.rar), ("B17", RG.g2d), ("B16S", RG.rar), ("B17S", RG.g2d)):
         x = (methods.get(mid) or {}).get("arms", {}).get("main")
         if x:
             out[mid] = fn(x["rows"], x["pred"], gtl, test, reps, tax, units, x["meta"])
@@ -537,6 +558,7 @@ def report(res: dict, tax: dict, proto: dict) -> str:
         if ev and "common_space" in ev:
             L.append(f"| {mid} | {pct(ev['all']['L2']['accuracy'])} | {pct(ev['common_space']['L2']['accuracy'])} |")
     L += report_amendment_2(res)
+    L += report_amendment_3(res)
     L += ["", "## Efficiency", "", "```json", json.dumps(res["efficiency"], indent=1, ensure_ascii=False, default=str), "```"]
     return "\n".join(L) + "\n"
 
@@ -580,36 +602,88 @@ def report_amendment_2(res: dict) -> list[str]:
         L.append(f"| {name} | {pct(x[dk])} | {pct(x[ck])} | {pct(x['final_L2'])} | {x['corrections']} | {x['corruptions']} | {x['vlm_calls']} | "
                  f"{lat if lat is not None else '–'} |")
     if dg.get("B16"):
-        x = dg["B16"]
-        pa = x["parse"]
-        L += ["", "### RAR (B16) details", "", "| set | " + " | ".join(f"R@{k}" for k in (1, 3, 5, 10, 20)) + " | MRR |", "|---|" + "---|" * 6]
-        for name in ("all", "unique_pairs", "seen_types"):
-            m = x["knn"][name]
-            L.append(f"| CLIP-kNN {name} ({m['n']}) | " + " | ".join(pct(m["eval_type"][f"R@{k}"]) for k in (1, 3, 5, 10, 20)) +
-                     f" | {m['eval_type']['MRR']:.3f} |")
-        L += ["", f"* in-candidate accuracy {pct(x['in_candidate_accuracy'])} ({x['n_gt_in_candidates']} records with the GT among the 5); "
-                  f"corrections / corruptions on unique pairs: {x.get('corrections_unique_pairs')} / {x.get('corruptions_unique_pairs')}",
-              f"* parse: {pa['ok']} ok ({pa['complete_permutation']} complete permutations, {pa['with_duplicates']} with duplicates, {pa['incomplete']} "
-              f"incomplete, {pa['first_outside_candidates']} first item outside the candidates), {pa['format_error']} format errors "
-              f"{pa['format_error_reasons']} (retrieval order kept); non-permutation rate {pct(pa['non_permutation_rate'])}",
-              f"* inference errors {x['inference_errors']}; VLM calls {x['vlm_calls']} for {x['records_answered_by_vlm']} records "
-              f"({x['cache_hits']} duplicate inputs from the cache); official instance-level top 5 with duplicate types in "
-              f"{x['official_instance_top5']['records_with_duplicate_types']} records"]
+        L += rar_details(dg["B16"], "### RAR (B16) details", "CLIP-kNN")
     if dg.get("B17"):
-        x = dg["B17"]
-        r, pj, hc = x["routes"], x["projection"], x["high_confidence_clip_errors"]
-        L += ["", "### G2D (B17) details", "",
-              f"* CLIP zero-shot (G2D template) L2 {pct(x['clip_direct_L2'])}; adaptive-K recall {pct(x['candidate_recall_at_K'])} "
-              f"(Route B {pct(x['candidate_recall_at_K_route_B'])}); K mean {x['K']['mean']}, median {x['K']['median']}, distribution {x['K']['distribution']} "
-              f"(official-code top-10 K differs in {x['K']['records_where_official_code_K_differs']} records)",
-              f"* routes: A (CLIP, p >= 0.70) {r['A_clip']} ({pct(r['share_A'])}), accuracy {pct(r['accuracy_A'])}; B (verifier) {r['B_verifier']} "
-              f"({pct(r['share_B'])}), accuracy {pct(r['accuracy_B'])} (CLIP top-1 on these {pct(r['clip_accuracy_B'])})",
-              f"* Route B corrections / corruptions {x['corrections']} / {x['corruptions']}; projection exact {pj['exact']}, fuzzy {pj['fuzzy']} "
-              f"{pj['fuzzy_rules']}, trie {pj['trie']}, trie errors {pj['trie_error']}; raw answers not exactly a candidate {pj['raw_not_a_candidate']}; "
-              f"inference errors {pj['inference_errors']}",
-              f"* VLM calls {x['vlm_calls']} (per record {x['vlm_calls_per_record']}); VLM time {x['vlm_seconds_total']} s",
-              f"* high-confidence CLIP errors (Route A wrong): {hc['records']} of {hc['of_route_A']} records ({pct(hc['rate'])}), "
-              f"{hc['unique_pairs']} of {hc['route_A_unique_pairs']} unique pairs; theta_high stays 0.70"]
+        L += g2d_details(dg["B17"], "### G2D (B17) details", "CLIP")
+    return L
+
+
+def rar_details(x: dict, title: str, enc: str) -> list[str]:
+    pa = x["parse"]
+    L = ["", title, "", "| set | " + " | ".join(f"R@{k}" for k in (1, 3, 5, 10, 20)) + " | MRR |", "|---|" + "---|" * 6]
+    for name in ("all", "unique_pairs", "seen_types"):
+        m = x["knn"][name]
+        L.append(f"| {enc} {name} ({m['n']}) | " + " | ".join(pct(m["eval_type"][f"R@{k}"]) for k in (1, 3, 5, 10, 20)) +
+                 f" | {m['eval_type']['MRR']:.3f} |")
+    L += ["", f"* in-candidate accuracy {pct(x['in_candidate_accuracy'])} ({x['n_gt_in_candidates']} records with the GT among the 5); "
+              f"corrections / corruptions on unique pairs: {x.get('corrections_unique_pairs')} / {x.get('corruptions_unique_pairs')}",
+          f"* parse: {pa['ok']} ok ({pa['complete_permutation']} complete permutations, {pa['with_duplicates']} with duplicates, {pa['incomplete']} "
+          f"incomplete, {pa['first_outside_candidates']} first item outside the candidates), {pa['format_error']} format errors "
+          f"{pa['format_error_reasons']} (retrieval order kept); non-permutation rate {pct(pa['non_permutation_rate'])}",
+          f"* inference errors {x['inference_errors']}; VLM calls {x['vlm_calls']} for {x['records_answered_by_vlm']} records "
+          f"({x['cache_hits']} duplicate inputs from the cache); official instance-level top 5 with duplicate types in "
+          f"{x['official_instance_top5']['records_with_duplicate_types']} records"]
+    return L
+
+
+def g2d_details(x: dict, title: str, enc: str) -> list[str]:
+    r, pj, hc = x["routes"], x["projection"], x["high_confidence_clip_errors"]
+    L = ["", title, "",
+         f"* {enc} zero-shot (G2D template) L2 {pct(x['clip_direct_L2'])}; adaptive-K recall {pct(x['candidate_recall_at_K'])} "
+         f"(Route B {pct(x['candidate_recall_at_K_route_B'])}); K mean {x['K']['mean']}, median {x['K']['median']}, distribution {x['K']['distribution']} "
+         f"(official-code top-10 K differs in {x['K']['records_where_official_code_K_differs']} records)",
+         f"* routes: A ({enc}, p >= 0.70) {r['A_clip']} ({pct(r['share_A'])}), accuracy {pct(r['accuracy_A'])}; B (verifier) {r['B_verifier']} "
+         f"({pct(r['share_B'])}), accuracy {pct(r['accuracy_B'])} ({enc} top-1 on these {pct(r['clip_accuracy_B'])})",
+         f"* Route B corrections / corruptions {x['corrections']} / {x['corruptions']}; projection exact {pj['exact']}, fuzzy {pj['fuzzy']} "
+         f"{pj['fuzzy_rules']}, trie {pj['trie']}, trie errors {pj['trie_error']}; raw answers not exactly a candidate {pj['raw_not_a_candidate']}; "
+         f"inference errors {pj['inference_errors']}",
+         f"* VLM calls {x['vlm_calls']} (per record {x['vlm_calls_per_record']}); VLM time {x['vlm_seconds_total']} s",
+         f"* high-confidence {enc} errors (Route A wrong): {hc['records']} of {hc['of_route_A']} records ({pct(hc['rate'])}), "
+         f"{hc['unique_pairs']} of {hc['route_A_unique_pairs']} unique pairs; theta_high stays 0.70"]
+    return L
+
+
+def report_amendment_3(res: dict) -> list[str]:
+    """Amendment 3 (exploratory, post hoc): RAR and G2D with SigLIP2 in place of CLIP, next to their CLIP runs and SurgIR."""
+    ms, dg = res["methods"], res.get("rar_g2d") or {}
+    head = "## Amendment 3 (exploratory, post hoc): SigLIP2 instead of CLIP in RAR and G2D"
+    if not any(m in ms and ms[m]["arms"] for m in ("B16S", "B17S")):
+        return ["", head, "", "* not run yet"]
+    L = ["", head, "", "Asked after the B16 / B17 results; descriptive. Everything but the discriminative encoder is B16 / B17.", "",
+         "| Method | Encoder | L1 Acc | L2 Acc | L2 Macro-F1 | L2 Acc (unique pairs) |", "|---|---|---|---|---|---|"]
+    for mid, enc in (("B16", "CLIP ViT-B/16"), ("B16S", "SigLIP2"), ("B17", "CLIP ViT-B/16"), ("B17S", "SigLIP2"), ("B11", "SigLIP2 (R14)")):
+        r = ms.get(mid)
+        ev = (r or {}).get("arms", {}).get((r or {}).get("main_arm", "main"))
+        if not ev:
+            L.append(f"| {(r or {}).get('name', mid)} ({mid}) | {enc} | not run | | | |")
+            continue
+        a = ev["all"]
+        L.append(f"| {r['name']} ({mid}) | {enc} | {pct(a['L1']['accuracy'])} | {pct(a['L2']['accuracy'])} | {pct(a['L2']['macro_f1'])} | "
+                 f"{pct(ev['unique_pairs']['L2']['accuracy'])} |")
+    L += ["", "### Comparisons (L2 type accuracy, first - second; Holm over these four, descriptive)", "",
+          "| comparison | diff | 95% CI dup groups | 95% CI classes | unique pairs +/- | McNemar p | Holm p |", "|---|---|---|---|---|---|---|"]
+    for k, c in (res.get("exploratory_amendment_3") or {}).items():
+        if "diff" not in c:
+            L.append(f"| {k} | {c['status']} | | | | | |")
+            continue
+        L.append(f"| {k} | {100 * c['diff']:+.1f} | [{100 * c['ci_dup'][0]:+.1f}, {100 * c['ci_dup'][1]:+.1f}] | [{100 * c['ci_class'][0]:+.1f}, "
+                 f"{100 * c['ci_class'][1]:+.1f}] | +{c['unique_gained']} / -{c['unique_lost']} | {c['p_mcnemar']:.3g} | {c['p_holm']:.3g} |")
+    L += ["", "| Method | Direct Top-1 L2 | Candidate Coverage | Final L2 | Correction | Corruption | VLM Calls | Latency (ms / VLM call) |",
+          "|---|---|---|---|---|---|---|---|"]
+    for mid, dk, ck in (("B16", "direct_top1_L2", "candidate_coverage"), ("B16S", "direct_top1_L2", "candidate_coverage"),
+                        ("B17", "clip_direct_L2", "candidate_recall_at_K"), ("B17S", "clip_direct_L2", "candidate_recall_at_K"),
+                        ("B11", "direct_top1_L2", "candidate_coverage")):
+        x = dg.get(mid)
+        if not x:
+            L.append(f"| {mid} | not run | | | | | | |")
+            continue
+        lat = x.get("vlm_latency_ms_mean")
+        L.append(f"| {ms[mid]['name']} ({mid}) | {pct(x[dk])} | {pct(x[ck])} | {pct(x['final_L2'])} | {x['corrections']} | {x['corruptions']} | "
+                 f"{x['vlm_calls']} | {lat if lat is not None else '–'} |")
+    if dg.get("B16S"):
+        L += rar_details(dg["B16S"], "### RAR with SigLIP2 (B16S) details", "SigLIP2-kNN")
+    if dg.get("B17S"):
+        L += g2d_details(dg["B17S"], "### G2D with SigLIP2 (B17S) details", "SigLIP2")
     return L
 
 

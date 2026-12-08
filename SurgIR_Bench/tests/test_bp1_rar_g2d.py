@@ -494,7 +494,7 @@ def test_upstream_pins_and_method_configs_agree():
 # ============================================================================== evaluation side
 def test_amendment_2_leaves_earlier_files_untouched_and_adds_b16_b17():
     ev = load_script("eval_benchmark_phase1")
-    proto, sha, applied = ev.load_protocol(BENCH / "configs/benchmark_phase1/protocol.yaml", ev.AMENDMENTS)
+    proto, sha, applied = ev.load_protocol(BENCH / "configs/benchmark_phase1/protocol.yaml", ev.AMENDMENTS[:2])   # amendments 1-2
     assert sha == "0e20bdfae8cc24d34838023edc647c2a90a96bdc0e325181f637374f3b235f48"
     assert [a["version"] for a in applied] == ["bp1_amendment_1_retrieval", "bp1_amendment_2_rar_g2d"]
     assert list(proto["methods"])[-2:] == ["B16", "B17"] and len(proto["methods"]) == 17
@@ -503,30 +503,14 @@ def test_amendment_2_leaves_earlier_files_untouched_and_adds_b16_b17():
     assert proto["methods"]["B16"]["external_kb"] is True and proto["methods"]["B17"]["external_kb"] is False
 
 
-@pytest.mark.skipif(not (REAL_TAX and (BENCH / "results/E1/local/Qwen3.5-9B/20261127-085629_627c80eb").exists()), reason="needs local runs")
-def test_evaluation_end_to_end_with_b16_b17_on_dev_records(tmp_path, monkeypatch):
+def fake_runs(root: Path, mids, psha: str, tsha: str, ids: list[str], types: list[str], seed: int = 0) -> None:
+    """Completed retrieval_vlm runs with random but well-formed rows (RAR rows for B16*, G2D rows for B17*)."""
     import random
 
-    import yaml
-
     from surgir_bench.common import write_json, write_jsonl
-    ev = load_script("eval_benchmark_phase1")
-    p = load_yaml(BENCH / "configs/benchmark_phase1/protocol.yaml")
-    dev = p["data"]["dev"]
-    p["data"]["test"] = {"sample_list": dev["sample_list"], "sha256": dev["sha256"], "expected_records": 124}
-    p["methods"] = {"B07": p["methods"]["B07"], "B11": {"name": "SurgIR", "kind": "generative", "training": "none", "external_kb": True,
-                                                         "runs": {"main": "results/P3A/local/Qwen3.5-9B/*"}}}
-    p["evaluation"]["primary"] = [["B11", "B07"]]
-    proto = tmp_path / "protocol.yaml"
-    proto.write_text(yaml.safe_dump(p))
-    psha, tsha = sha256_file(proto), p["taxonomy"]["sha256"]
-    ids = read_json(BENCH / dev["sample_list"])["sample_ids"]
-    tax = read_json(BENCH / p["taxonomy"]["path"])
-    types = [t["type_id"] for t in tax["types"]]
     run = load_script("run_bp1_rar_g2d")
-    rng = random.Random(0)
-    root = tmp_path / "bp1"
-    for mid in ("B16", "B17"):
+    rng = random.Random(seed)
+    for mid in mids:
         d = root / f"BP1{mid}" / "test" / "r"
         d.mkdir(parents=True)
         write_json(d / "metadata.json", {"status": "completed", "method": mid, "protocol": {"is_protocol_run": True, "sha256": psha}, "taxonomy_sha256": tsha,
@@ -534,7 +518,7 @@ def test_evaluation_end_to_end_with_b16_b17_on_dev_records(tmp_path, monkeypatch
         rows = []
         for s in ids:
             rk = rng.sample(types, len(types))
-            if mid == "B16":
+            if mid.startswith("B16"):
                 ok = rng.random() < 0.8
                 pr = {"status": "ok", "type_ids": [rk[1]], "complete_permutation": True, "n_items": 5, "duplicates": 0, "outside_candidates": 0} if ok else \
                     {"status": "format_error", "reason": "no [...] list"}
@@ -550,6 +534,34 @@ def test_evaluation_end_to_end_with_b16_b17_on_dev_records(tmp_path, monkeypatch
                 rows.append({"sample_id": s, "route": "A_clip" if a else "B_verifier", "clip": c, "verifier": v, "pred_type": rk[0] if a else rng.choice(rk[:k]),
                              "vlm_calls": 0 if a else 1})
         write_jsonl(d / "predictions.jsonl", rows)
+
+
+def dev_protocol(tmp_path: Path) -> tuple[Path, str, str, list[str], list[str]]:
+    """The frozen protocol with dev_v2 standing in for test (B07 and the P3A SurgIR run only)."""
+    import yaml
+    p = load_yaml(BENCH / "configs/benchmark_phase1/protocol.yaml")
+    dev = p["data"]["dev"]
+    p["data"]["test"] = {"sample_list": dev["sample_list"], "sha256": dev["sha256"], "expected_records": 124}
+    p["methods"] = {"B07": p["methods"]["B07"], "B11": {"name": "SurgIR", "kind": "generative", "training": "none", "external_kb": True,
+                                                         "runs": {"main": "results/P3A/local/Qwen3.5-9B/*"}}}
+    p["evaluation"]["primary"] = [["B11", "B07"]]
+    proto = tmp_path / "protocol.yaml"
+    proto.write_text(yaml.safe_dump(p))
+    ids = read_json(BENCH / dev["sample_list"])["sample_ids"]
+    types = [t["type_id"] for t in read_json(BENCH / p["taxonomy"]["path"])["types"]]
+    return proto, sha256_file(proto), p["taxonomy"]["sha256"], ids, types
+
+
+LOCAL_RUNS = REAL_TAX and (BENCH / "results/E1/local/Qwen3.5-9B/20261127-085629_627c80eb").exists()
+
+
+@pytest.mark.skipif(not LOCAL_RUNS, reason="needs local runs")
+def test_evaluation_end_to_end_with_b16_b17_on_dev_records(tmp_path, monkeypatch):
+    from surgir_bench.common import write_json
+    ev = load_script("eval_benchmark_phase1")
+    proto, psha, tsha, ids, types = dev_protocol(tmp_path)
+    root = tmp_path / "bp1"
+    fake_runs(root, ("B16", "B17"), psha, tsha, ids, types)
     out = tmp_path / "reports" / "benchmark_phase1_results"
     monkeypatch.setattr(sys, "argv", ["x", "--protocol", str(proto), "--bp1-root", str(root), "--out", str(out), "--amendments",
                                       "configs/benchmark_phase1/amendment_2_rar_g2d.yaml"])
@@ -576,7 +588,7 @@ LOCAL_DATA = REAL_TAX and (BENCH / "FGVC12_CVPR2025_Datasets").is_dir() and (BEN
 
 
 @pytest.mark.skipif(not LOCAL_DATA, reason="needs the local dataset, taxonomy and FineG KB")
-@pytest.mark.parametrize("method", ["B16", "B17"])
+@pytest.mark.parametrize("method", ["B16", "B17", "B16S", "B17S"])
 def test_main_smoke_end_to_end_with_stub_clip_and_tiny_qwen(method, tiny_qwen, tmp_path, monkeypatch):
     """The whole script path (frozen files, smoke ids, image and reference checks, feature cache, client, decoder, checks,
     metadata) with a stub CLIP and random model outputs: an engineering check only, the outputs are meaningless."""
@@ -589,12 +601,16 @@ def test_main_smoke_end_to_end_with_stub_clip_and_tiny_qwen(method, tiny_qwen, t
     monkeypatch.setattr(run, "resolve_path", lambda p, *a, **k: (tmp_path / str(p)) if str(p).startswith("results") else real(p, *a, **k))
 
     class StubCLIP:
+        scale, bias = 100.0, None
+
         def __init__(self, cfg):
             self.cfg, self.model, self.dev = cfg, None, "cpu"
 
         def load(self):
             self.model = torch.nn.Module()
-            self.model.logit_scale = torch.nn.Parameter(torch.tensor(math.log(100.0)))
+            self.model.logit_scale = torch.nn.Parameter(torch.tensor(math.log(self.scale)))
+            if self.bias is not None:
+                self.model.logit_bias = torch.nn.Parameter(torch.tensor(self.bias))
             return self
 
         def encode_images(self, ims):
@@ -605,7 +621,15 @@ def test_main_smoke_end_to_end_with_stub_clip_and_tiny_qwen(method, tiny_qwen, t
 
         def identity(self):
             return {"encoder": "stub"}
+    class StubSigLIP2(StubCLIP):
+        scale, bias = 112.846, -16.772
+    made = []
+
+    def make_encoder(kind, cfg):
+        made.append((kind, cfg))
+        return StubSigLIP2(cfg)
     monkeypatch.setattr(run.Z, "CLIPEncoder", StubCLIP)
+    monkeypatch.setattr(run.Z, "make_encoder", make_encoder)
     cfg = yaml.safe_load((BENCH / "configs/e4new_qwen35_9b_local.example.yaml").read_text())
     cfg["dataset"]["root"] = "FGVC12_CVPR2025_Datasets"
     cfg["model"].update(model_path=str(tiny_qwen), device="cpu", device_map=None, torch_dtype="float32")
@@ -616,14 +640,99 @@ def test_main_smoke_end_to_end_with_stub_clip_and_tiny_qwen(method, tiny_qwen, t
     assert run.main() == 0
     d = next((tmp_path / "results/BP1" / f"BP1{method}" / "smoke").iterdir())
     meta, rows = read_json(d / "metadata.json"), read_jsonl(d / "predictions.jsonl")
-    assert meta["status"] == "completed" and len(rows) == 3 and meta["image_check"]["ok"] and meta["clip"]["logit_scale"] == pytest.approx(100.0)
-    assert meta["frozen_files"]["prompt"]["sha256"] == sha256_file(BENCH / run.PROMPTS[method]) and meta["protocol"]["is_protocol_run"]
+    variant = method.endswith("S")
+    assert meta["status"] == "completed" and len(rows) == 3 and meta["image_check"]["ok"]
+    assert meta["clip"]["logit_scale"] == pytest.approx(112.846 if variant else 100.0, rel=1e-5)
+    assert meta["frozen_files"]["prompt"]["sha256"] == sha256_file(BENCH / run.PROMPTS[run.BASE[method]]) and meta["protocol"]["is_protocol_run"]
+    if variant:                                  # amendment 3: SigLIP2 at R14's pinned revision, its own caches, B06 as reference
+        assert made and made[0][0] == "siglip2" and made[0][1]["model_revision"] == "f775b65a79762255128c981547af89addcfe0f88"
+        assert made[0][1]["text_max_length"] == 64 and made[0][1]["local_files_only"] is True
+        assert meta["clip"]["kind"] == "siglip2" and meta["clip"]["logit_bias"] == pytest.approx(-16.772, rel=1e-5)
+        assert meta["base_method"] == run.BASE[method] and meta["frozen_files"]["base_config"]["path"].endswith(("rar.yaml", "g2d.yaml"))
+        assert meta["clip"]["b05_agreement"]["status"] == "no BP1B06 run on this machine"
+    else:
+        assert not made and meta["clip"]["kind"] == "clip" and meta["clip"]["logit_bias"] is None and "base_config" not in meta["frozen_files"]
     assert [r["sample_id"] for r in rows] == ["ufg_major_18fd770d_06", "ufg_major_18fd770d_09", "ufg_major_2648cfab_03"]
     c = meta["smoke_checks"]
-    if method == "B16":
+    if run.BASE[method] == "B16":
         assert c["memory_373_refs_94_types"] and c["five_distinct_candidates"] and c["predictions_in_vocabulary"] and c["second_pass_all_cache_hits"]
         assert all(r["pred_source"] in ("vlm_rank1", "format_error_fallback_retrieval_top1") for r in rows)
     else:
         assert c["probabilities_sum_to_1"] and c["K_in_range"] and c["route_A_no_vlm_call"]
         assert not c["trie_vocabulary_ok"]          # the tiny tokenizer cannot encode the names: reported, never hidden
-    assert (tmp_path / "results/BP1/_clip_vitb16_features").is_dir() and (tmp_path / "results/_vlm_input_cache_bp1_rar_g2d").is_dir()
+    feat, vlm = (("_siglip2_features", "_vlm_input_cache_bp1_siglip2_ablation") if variant else ("_clip_vitb16_features", "_vlm_input_cache_bp1_rar_g2d"))
+    assert (tmp_path / "results/BP1" / feat).is_dir() and (tmp_path / "results" / vlm).is_dir()
+    assert not (tmp_path / "results/BP1" / ("_clip_vitb16_features" if variant else "_siglip2_features")).exists()
+
+
+# ============================================================================== amendment 3: SigLIP2 in place of CLIP (exploratory)
+# sha256 prefixes recorded by the committed B16 / B17 test runs (protocol section 15): they must never change
+FROZEN_AMENDMENT_2 = {"configs/benchmark_phase1/amendment_2_rar_g2d.yaml": "1a89c5ef172a", "configs/benchmark_phase1/rar.yaml": "33b96ea0bb54",
+                      "configs/benchmark_phase1/g2d.yaml": "597f20225fc2", "prompts/bp1_rar_rank_icl_v1.yaml": "575ead687c63",
+                      "prompts/bp1_g2d_verifier_v1.yaml": "bd3be5e24115", "configs/benchmark_phase1/protocol.yaml": "0e20bdfae8cc"}
+
+
+def test_amendment_3_adds_b16s_b17s_and_leaves_every_earlier_file_untouched():
+    for f, prefix in FROZEN_AMENDMENT_2.items():
+        assert sha256_file(BENCH / f).startswith(prefix), f
+    ev = load_script("eval_benchmark_phase1")
+    proto, _, applied = ev.load_protocol(BENCH / "configs/benchmark_phase1/protocol.yaml", ev.AMENDMENTS)
+    assert [a["version"] for a in applied][-1] == "bp1_amendment_3_siglip2_encoder" and len(proto["methods"]) == 19
+    assert list(proto["methods"])[-2:] == ["B16S", "B17S"]
+    assert proto["evaluation"]["primary_amendment_2"] == [["B11", "B16"], ["B11", "B17"]]       # amendment 2 family unchanged
+    assert proto["evaluation"]["exploratory_amendment_3"] == [["B11", "B16S"], ["B11", "B17S"], ["B16S", "B16"], ["B17S", "B17"]]
+    enc = proto["encoder_ablation"]["encoder"]
+    r14 = load_yaml(BENCH / "configs/retrieval_stage3.yaml")["encoders"]["siglip2"]
+    assert (enc["hf_model_id"], enc["revision"], enc["text_max_length"]) == (r14["model_id"], r14["model_revision"], r14["text_max_length"])
+    b06 = load_yaml(BENCH / "configs/benchmark_phase1/protocol.yaml")["methods"]["B06"]["weights"]
+    assert enc["revision"] == b06["revision"] and enc["agreement_baseline"] == "BP1B06"
+    run = load_script("run_bp1_rar_g2d")
+    assert set(run.frozen_files("B16")) == {"protocol", "amendment", "method_config", "prompt"}          # B16 / B17 records unchanged
+    f16s, f17s = run.frozen_files("B16S"), run.frozen_files("B17S")
+    assert f16s["base_config"]["path"] == "configs/benchmark_phase1/rar.yaml" and f17s["base_config"]["path"] == "configs/benchmark_phase1/g2d.yaml"
+    assert f16s["prompt"] == run.frozen_files("B16")["prompt"] and f17s["prompt"] == run.frozen_files("B17")["prompt"]
+    caches = {proto["encoder_ablation"]["inference_cache"], proto["rar_g2d"]["inference_cache"]}
+    assert len(caches) == 2 and proto["encoder_ablation"]["feature_cache"] != proto["rar_g2d"]["clip_cache"]
+
+
+def test_siglip2_bias_cancels_in_the_g2d_softmax():
+    rng = np.random.default_rng(0)
+    T = R.l2n(rng.normal(size=(94, 8)))
+    top, side = R.l2n(rng.normal(size=8)), R.l2n(rng.normal(size=8))
+    logits, p = G.dual_view_probs(top, side, T, 112.846)
+    assert G.softmax(logits - 16.772) == pytest.approx(p) and p.sum() == pytest.approx(1.0)
+    assert G.adaptive_k(G.softmax(logits - 16.772)) == G.adaptive_k(p)
+
+
+@pytest.mark.skipif(not LOCAL_RUNS, reason="needs local runs")
+def test_evaluation_end_to_end_with_the_siglip2_ablation_on_dev_records(tmp_path, monkeypatch):
+    from surgir_bench.common import write_json
+    ev = load_script("eval_benchmark_phase1")
+    proto, psha, tsha, ids, types = dev_protocol(tmp_path)
+    root = tmp_path / "bp1"
+    fake_runs(root, ("B16", "B17", "B16S", "B17S"), psha, tsha, ids, types)
+    out = tmp_path / "reports" / "benchmark_phase1_results"
+    monkeypatch.setattr(sys, "argv", ["x", "--protocol", str(proto), "--bp1-root", str(root), "--out", str(out), "--amendments",
+                                      "configs/benchmark_phase1/amendment_2_rar_g2d.yaml", "configs/benchmark_phase1/amendment_3_siglip2_encoder.yaml"])
+    assert ev.main() == 0
+    r = read_json(out.with_suffix(".json"))
+    assert set(r["primary_amendment_2"]) == {"B11 - B16", "B11 - B17"}
+    ex = r["exploratory_amendment_3"]
+    assert set(ex) == {"B11 - B16S", "B11 - B17S", "B16S - B16", "B17S - B17"} and all("p_holm" in c for c in ex.values())
+    b16, b16s = r["methods"]["B16"]["arms"]["main"]["all"]["L2"]["accuracy"], r["methods"]["B16S"]["arms"]["main"]["all"]["L2"]["accuracy"]
+    assert ex["B16S - B16"]["diff"] == pytest.approx(b16s - b16, abs=1e-5)                    # first - second (accuracies rounded to 1e-6)
+    assert {"B16", "B17", "B16S", "B17S", "B11"} <= set(r["rar_g2d"])
+    text = out.with_suffix(".md").read_text()
+    assert "## Amendment 3 (exploratory, post hoc): SigLIP2 instead of CLIP in RAR and G2D" in text
+    assert "### RAR with SigLIP2 (B16S) details" in text and "### G2D with SigLIP2 (B17S) details" in text and "SigLIP2-kNN all" in text
+    meta = read_json(root / "BP1B16S/test/r/metadata.json")                                    # a variant built on another base config is refused
+    meta["frozen_files"]["base_config"]["sha256"] = "0" * 64
+    write_json(root / "BP1B16S/test/r/metadata.json", meta)
+    with pytest.raises(SystemExit, match="committed base_config"):
+        ev.main()
+    meta["frozen_files"]["base_config"] = run_files = load_script("run_bp1_rar_g2d").frozen_files("B16S")["base_config"]
+    meta["frozen_files"]["amendment"] = load_script("run_bp1_rar_g2d").frozen_files("B16")["amendment"]   # claims amendment 2
+    write_json(root / "BP1B16S/test/r/metadata.json", meta)
+    with pytest.raises(SystemExit, match="committed amendment"):
+        ev.main()
+    assert run_files["path"] == "configs/benchmark_phase1/rar.yaml"

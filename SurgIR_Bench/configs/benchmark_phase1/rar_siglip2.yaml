@@ -1,0 +1,8 @@
+# B16S RAR (Adapted, SigLIP2): amendment 3 encoder ablation. Every setting of B16 (base_config) is kept; only the
+# discriminative encoder changes. Exploratory, post hoc. Holds no labels, images or KB text.
+version: bp1_rar_siglip2_config_v1
+base_config: configs/benchmark_phase1/rar.yaml  # memory, retrieval rule, 5 distinct types, prompt, parser, fallback: unchanged
+changes:
+  encoder: "SigLIP2 (amendment_3 encoder_ablation.encoder) instead of CLIP ViT-B/16, for the 373 references and both query views"
+  preprocessing: "the SigLIP2 image processor (384 x 384 resize, no crop), as R14 / B06; no reference rotation (RAR has none, unlike R12b)"
+  similarity: "cosine of L2-normalised SigLIP2 image embeddings (768-d), mean of the two views per reference, as B16"
