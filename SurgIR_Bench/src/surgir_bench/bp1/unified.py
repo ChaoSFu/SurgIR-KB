@@ -144,3 +144,43 @@ def group_rate(values: list[float], keys: list[str]) -> dict[str, dict]:
     for v, k in zip(values, keys):
         acc[k].append(float(v))
     return {k: {"n": len(v), "rate": round(float(np.mean(v)), 6)} for k, v in sorted(acc.items())}
+
+
+def as_eval_types(ranking: list[str], tax: dict) -> list[str]:
+    """A type ranking read over evaluation types: merged types take the position of their best member."""
+    seen, out = set(), []
+    for t in ranking:
+        e = tax["eval_type"].get(t, t)
+        if e not in seen:
+            seen.add(e)
+            out.append(e)
+    return out
+
+
+def retrieval_metrics(rankings: dict[str, list[str]], gtl: dict, ids: list[str], tax: dict, ks=(1, 3, 5, 10, 20)) -> dict:
+    """R@k and MRR of the GT at the evaluation-type level (a ranking is read as its sequence of evaluation types, so R@1
+    equals the top-1 type accuracy) and at the KB-type level (the historical definition)."""
+    out = {"n": len(ids)}
+    for level in ("eval_type", "kb_type"):
+        ranks = []
+        for s in ids:
+            want = gtl[s]["type"] if level == "eval_type" else gtl[s]["kb_type"]
+            seq = as_eval_types(rankings[s], tax) if level == "eval_type" else rankings[s]
+            ranks.append(seq.index(want) + 1 if want in seq else None)
+        out[level] = {**{f"R@{k}": round(float(np.mean([r is not None and r <= k for r in ranks])), 6) for k in ks},
+                      "MRR": round(float(np.mean([1.0 / r if r else 0.0 for r in ranks])), 6)} if ids else {}
+    return out
+
+
+def retrieval_outcome_split(rankings: dict[str, list[str]], vlm: list[float], ret: list[float], gtl: dict, ids: list[str], tax: dict,
+                            k: int = 5) -> dict:
+    """Records grouped by the frozen ranking (top 1 correct / GT in the top k only / GT outside the top k): the direct
+    top-1 accuracy and the accuracy with the VLM in each group (descriptive)."""
+    groups = {"top-1 correct": [], f"GT in top {k}, top 1 wrong": [], f"GT outside top {k}": []}
+    for i, s in enumerate(ids):
+        seq = as_eval_types(rankings[s], tax)
+        g = gtl[s]["type"]
+        key = "top-1 correct" if seq[0] == g else (f"GT in top {k}, top 1 wrong" if g in seq[:k] else f"GT outside top {k}")
+        groups[key].append(i)
+    return {name: {"n": len(ix), "retrieval_correct": float(np.mean([ret[i] for i in ix])) if ix else None,
+                   "vlm_correct": float(np.mean([vlm[i] for i in ix])) if ix else None} for name, ix in groups.items()}

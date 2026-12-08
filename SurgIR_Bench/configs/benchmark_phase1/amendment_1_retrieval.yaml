@@ -1,0 +1,24 @@
+# Benchmark phase 1, amendment 1 (2026-12-08): retrieval-based recognition B12-B15. Written before any phase-1 test
+# evaluation. protocol.yaml stays byte-identical, so runs already recorded under it stay valid; the evaluator merges
+# this file into the protocol. Holds no labels, images or KB text.
+version: bp1_amendment_1_retrieval
+
+retrieval:
+  rankings_root: retrieval/bp1_test_v2               # scripts/bp1_direct_retrieval.py rank (local, not in Git)
+  timing: retrieval/bp1_test_v2/timing.json          # scripts/bp1_direct_retrieval.py timing
+  sources:                                           # frozen configurations, nothing retuned
+    B12: {config: R2, how: "recomputed from the cached DINOv2 query vectors with the stage-1 R2 rule; dev gate: identical to retrieval/diag_dev_v2/R2"}
+    B13: {config: R12b, how: "reused: retrieval/confirm_test_v2/rankings/R12b.jsonl (sha256 checked against its manifest)"}
+    B14: {config: R13, how: "reused: retrieval/confirm_test_v2/rankings/R13.jsonl (sha256 checked against its manifest)"}
+    B15: {config: R14, how: "reused: retrieval/confirm_test_v2/rankings/B0.jsonl = R14 (sha256 checked against its manifest)"}
+  k: [1, 3, 5, 10, 20]
+
+methods:
+  B12: {name: DINOv2 Direct Retrieval, kind: direct_retrieval, config: R2, training: none, external_kb: true}
+  B13: {name: SigLIP2 I2I Direct Retrieval, kind: direct_retrieval, config: R12b, training: none, external_kb: true}
+  B14: {name: SigLIP2 I2T Direct Retrieval, kind: direct_retrieval, config: R13, training: none, external_kb: true}
+  B15: {name: R14 Direct Retrieval, kind: direct_retrieval, config: R14, training: none, external_kb: true}
+
+evaluation:
+  ablation:                                          # separate from the Holm family of the five primary comparisons
+    - [B11, B15]                                     # SurgIR - R14 direct retrieval: the generative VLM's own contribution

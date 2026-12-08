@@ -142,7 +142,9 @@ def history_audit(proto: dict) -> dict:
     out = {}
     for mid, m in proto["methods"].items():
         e = {"name": m["name"], "kind": m["kind"], "training": m.get("training"), "external_kb": m.get("external_kb")}
-        if m["kind"] in ("supervised", "zero_shot_classifier"):
+        if m["kind"] == "direct_retrieval":
+            e.update(direct_retrieval_source(mid, test))
+        elif m["kind"] in ("supervised", "zero_shot_classifier"):
             run = latest(f"results/BP1/{m['experiment_id']}/final/*/metadata.json") if m["kind"] == "supervised" else \
                 latest(f"results/BP1/{m['experiment_id']}/*/metadata.json")
             e.update(status="needs training" if m["kind"] == "supervised" else "needs inference", existing=coverage(run, test) if run else None)
@@ -173,6 +175,25 @@ def history_audit(proto: dict) -> dict:
                                       "cost_usd_at_historical_recorded_price": round(per * n_calls, 2), "reference_run": rel_to_bench(ref) if ref else None,
                                       "price_note": "the price is not confirmed; the recorded phase-5 price is historical, not the current official price"}
     return out
+
+
+def direct_retrieval_source(mid: str, test: list[str]) -> dict:
+    """B12: the cached DINOv2 query vectors (R2 is recomputed from them); B13-B15: the frozen confirmation rankings."""
+    import numpy as np
+    from surgir_bench.common import sha256_file
+    if mid == "B12":
+        z = np.load(resolve_path("retrieval/fineg_kb_v1__mean/query_vectors.npz"))
+        have = set(str(x) for x in z["sample_ids"])
+        n = sum(s in have for s in test)
+        return {"status": f"fill: R2 test rankings recomputed from cached query vectors ({n}/{len(test)} test samples cached)",
+                "source": "retrieval/fineg_kb_v1__mean/query_vectors.npz", "covered": n}
+    arm = {"B13": "R12b", "B14": "R13", "B15": "B0"}[mid]
+    cm = read_json(resolve_path("retrieval/confirm_test_v2/manifest.json"))
+    src = resolve_path(f"retrieval/confirm_test_v2/rankings/{arm}.jsonl")
+    ok = src.exists() and sha256_file(src) == cm["outputs"][f"rankings/{arm}.jsonl"]
+    n = sum(1 for r in read_jsonl(src) if r["sample_id"] in set(test)) if src.exists() else 0
+    return {"status": "reuse: frozen confirmation rankings" if ok and n == len(test) else "missing or modified", "source": rel_to_bench(src),
+            "sha256_matches_manifest": ok, "covered": n}
 
 
 def weights_status(m: dict) -> dict:
@@ -210,7 +231,8 @@ def report(d: dict, h: dict) -> str:
         L.append(f"| {cid} | {c['L1']} | {c['L2']} | {c['type']} | {c['dev_records']} / {c['dev_units']} | {c['test_records']} / {c['test_units']} |")
     L += ["", "## History (B01-B11)", "", "| id | method | status | details |", "|---|---|---|---|"]
     for mid, e in h.items():
-        det = e.get("weights") or {a: {k: c[k] for k in ("run", "covered", "success", "prompt_sha256", "generation", "extra_body")} for a, c in (e.get("arms") or {}).items()}
+        det = e.get("weights") or ({"source": e["source"], "covered": e["covered"]} if "source" in e else
+                                   {a: {k: c[k] for k in ("run", "covered", "success", "prompt_sha256", "generation", "extra_body")} for a, c in (e.get("arms") or {}).items()})
         L.append(f"| {mid} | {e['name']} | {e['status']} | `{json.dumps(det, ensure_ascii=False)}` |")
     if "api_estimate" in h.get("B08", {}):
         L += ["", f"* B08 controlled, API estimate: {h['B08']['api_estimate']}"]
@@ -221,9 +243,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--protocol", default=PROTOCOL)
     ap.add_argument("--skip-near-duplicates", action="store_true")
+    ap.add_argument("--amendments", nargs="*", default=["configs/benchmark_phase1/amendment_1_retrieval.yaml"])
     ap.add_argument("--out", default="reports/benchmark_phase1_audit")
     a = ap.parse_args()
     proto = load_yaml(resolve_path(a.protocol))
+    for am in a.amendments:
+        proto["methods"].update(load_yaml(resolve_path(am)).get("methods") or {})
     tax = T.load(resolve_path(proto["taxonomy"]["path"]), proto["taxonomy"]["sha256"])
     d = data_audit(proto, tax, not a.skip_near_duplicates)
     h = history_audit(proto)

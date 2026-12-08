@@ -1379,6 +1379,14 @@ committed before any phase-1 training or test evaluation.
 * **Statistics.** SurgIR - {B07, B09, B10, B05, B06} in L2 type accuracy: duplicate-group cluster bootstrap (10,000,
   seed 0) and McNemar on unique pairs, with Holm over the five. The supervised models are compared on seed means,
   descriptively.
+* **Amendment 1: direct retrieval B12-B15** (`configs/benchmark_phase1/amendment_1_retrieval.yaml`; `protocol.yaml`
+  unchanged, so runs recorded under it stay valid).
+  * The top-1 type of a frozen retrieval is the L2 prediction: B12 R2 (DINOv2), B13 R12b, B14 R13, B15 R14. No VLM.
+  * B13-B15 reuse the frozen test_v2 confirmation rankings (sha256 checked). B12 is recomputed from the cached DINOv2
+    query vectors with the stage-1 R2 code, which first reproduces the dev R2 rankings exactly.
+  * Reported: R@1/3/5/10/20 and MRR at the evaluation-type and KB-type levels, plus the online cost per pair (Mac MPS,
+    re-encoding the queries).
+  * Ablation, separate from the Holm family: SurgIR - R14 direct retrieval, split by the retrieval outcome.
 
 Commands, from `SurgIR_Bench`; `$PY` is the environment's Python and `$RUNCFG` the server experiment config (for
 `dataset.root`).
@@ -1395,6 +1403,9 @@ for M in B05 B06; do $PY scripts/run_discriminative_baseline.py --method $M --sp
 # formal: per method, epoch selection in dev, then the final 3 seeds with test predictions; then the zero-shot test runs
 for M in B01 B02 B03 B04; do $PY scripts/train_supervised.py --method $M --stage select --run-config $RUNCFG && $PY scripts/train_supervised.py --method $M --stage final --run-config $RUNCFG; done
 for M in B05 B06; do $PY scripts/run_discriminative_baseline.py --method $M --split test --run-config $RUNCFG; done
+# Mac (amendment 1): direct-retrieval rankings B12-B15, then the online cost (re-encodes the test queries; no GT)
+$PY scripts/bp1_direct_retrieval.py rank
+$PY scripts/bp1_direct_retrieval.py timing --dataset-root FGVC12_CVPR2025_Datasets
 # B08 controlled (API, by the user; about 394 calls after the duplicate cache)
 $PY scripts/run_experiment.py --config configs/ng5_m0_api.local.yaml --overlay configs/ng5_decoding_main.yaml --sample-list benchmark/splits/test_v2_seed42.json --set experiment.id=BP1B08 --set evaluation.run_after_inference=false --yes
 # Mac, after syncing results/BP1 and results/BP1B08 back: one evaluation
@@ -1424,7 +1435,7 @@ $PY scripts/eval_benchmark_phase1.py
 | Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 5, cross-VLM validation (§10p) | implemented, tested and run (API runs by the user, 2026-12-07), exploratory: candidate assistance holds for both models; the top-20 degradation is model-dependent (interaction +20.2, Holm p=0.0024); H4 gives no recognition gain under controlled decoding; see `docs/ng5_cross_vlm_dev_v2.md`; M4 not run; **not run on test_v2** |
 | Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | implemented, tested and run (6A on one A100, 6B / 6C API runs by the user, 2026-12-08), exploratory: R14 beats the image-only retrievers but not R13; controlled thinking gives H4 no reliable gain; fixed references add nothing reliable; 6C ran about 2 h after T0 / T1 (amendment 6a); see `docs/ng6_reasoning_visual_knowledge_dev_v2.md`; **not run on test_v2** |
-| Benchmark phase 1, UFG-SIC comparative evaluation B01-B11 (§10r) | protocol, data / history audit, unified type evaluator, supervised dual-view baselines, CLIP / SigLIP2 zero-shot and evaluator implemented and tested (offline, random weights; dev-only checks); **training, zero-shot test runs and the controlled qwen4-max run pending, to be run by the user**; B07 / B09 / B10 / B11 reuse historical test_v2 runs |
+| Benchmark phase 1, UFG-SIC comparative evaluation B01-B15 (§10r) | protocol (+ amendment 1: direct retrieval B12-B15), data / history audit, unified type evaluator, supervised dual-view baselines, CLIP / SigLIP2 zero-shot, direct retrieval and evaluator implemented and tested (offline, random weights; dev-only checks); **training, zero-shot test runs and the controlled qwen4-max run pending, to be run by the user**; B07 / B09 / B10 / B11 and B13-B15 reuse historical test_v2 outputs |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

@@ -230,7 +230,7 @@ def test_evaluation_end_to_end_on_dev_records(tmp_path, monkeypatch):
 
     import yaml
 
-    from surgir_bench.common import read_json, write_json, write_jsonl
+    from surgir_bench.common import read_json, read_jsonl, write_json, write_jsonl
     p = load_yaml(BENCH / "configs/benchmark_phase1/protocol.yaml")
     dev = p["data"]["dev"]
     p["data"]["test"] = {"sample_list": dev["sample_list"], "sha256": dev["sha256"], "expected_records": 124}
@@ -240,6 +240,15 @@ def test_evaluation_end_to_end_on_dev_records(tmp_path, monkeypatch):
     p["evaluation"]["primary"] = [["B11", "B07"], ["B11", "B05"]]
     proto = tmp_path / "protocol.yaml"
     proto.write_text(yaml.safe_dump(p))
+    amend = load_yaml(BENCH / "configs/benchmark_phase1/amendment_1_retrieval.yaml")
+    amend["methods"] = {"B15": amend["methods"]["B15"]}
+    amend["retrieval"]["timing"] = str(tmp_path / "timing.json")
+    (tmp_path / "amend.yaml").write_text(yaml.safe_dump(amend))
+    rroot = tmp_path / "rank"
+    (rroot / "B15").mkdir(parents=True)
+    write_jsonl(rroot / "B15" / "rankings.jsonl", [{"sample_id": r["sample_id"], "ranking": r["ranking"]}
+                                                   for r in read_jsonl(BENCH / "retrieval/candidates_ng6_dev_v2/B0/candidates.jsonl")])
+    write_json(rroot / "manifest.json", {"test_split_sha256": dev["sha256"], "methods": {"B15": {"sha256": sha256_file(rroot / "B15" / "rankings.jsonl")}}})
     psha = sha256_file(proto)
     tsha = p["taxonomy"]["sha256"]
     ids = read_json(BENCH / dev["sample_list"])["sample_ids"]
@@ -265,7 +274,8 @@ def test_evaluation_end_to_end_on_dev_records(tmp_path, monkeypatch):
                                            "pred_type_seen": rng.choice(tax["dev_seen_types"])} for s in ids])
     ev = load_script("eval_benchmark_phase1")
     out = tmp_path / "reports" / "benchmark_phase1_results"
-    monkeypatch.setattr(sys, "argv", ["x", "--protocol", str(proto), "--bp1-root", str(root), "--out", str(out)])
+    monkeypatch.setattr(sys, "argv", ["x", "--protocol", str(proto), "--bp1-root", str(root), "--out", str(out),
+                                      "--amendments", str(tmp_path / "amend.yaml"), "--retrieval-root", str(rroot)])
     assert ev.main() == 0
     r = read_json(out.with_suffix(".json"))
     assert r["n_records"] == 124 and r["n_unique_pairs"] == 94 and r["dev_unseen_test_records"] == 0
@@ -276,3 +286,46 @@ def test_evaluation_end_to_end_on_dev_records(tmp_path, monkeypatch):
     assert set(r["primary"]) == {"B11 - B07", "B11 - B05"} and all("p_holm" in c for c in r["primary"].values())
     assert "B11 - B01" in r["secondary"] and len(r["secondary"]["B11 - B01"]["per_seed_diff"]) == 3
     assert (out.parent / "benchmark_phase1_cases.html").exists() and (out.parent / "benchmark_phase1_figures" / "curve_B01.png").exists()
+    b15 = r["methods"]["B15"]["arms"]["main"]
+    assert b15["retrieval"]["all"]["eval_type"]["R@1"] == pytest.approx(b15["all"]["L2"]["accuracy"], abs=1e-6)     # R@1 = top-1 L2
+    assert b15["retrieval"]["all"]["eval_type"]["R@5"] >= b15["retrieval"]["all"]["kb_type"]["R@5"] - 1e-9
+    ab = r["ablation"]["B11 - B15"]
+    assert {"L1", "L2", "by_retrieval_outcome"} <= set(ab) and sum(v["n"] for v in ab["by_retrieval_outcome"].values()) == 124
+    assert r["protocol"]["amendments"][0]["version"] == "bp1_amendment_1_retrieval"
+
+
+# ----------------------------------------------------------------------------- amendment 1: direct retrieval B12-B15
+def test_retrieval_metrics_read_rankings_as_evaluation_types():
+    tax = {"eval_type": {"t:a": "m:ab", "t:b": "m:ab", "t:c": "t:c", "t:d": "t:d"}}
+    gtl = {"s1": {"type": "m:ab", "kb_type": "t:b"}, "s2": {"type": "t:c", "kb_type": "t:c"}}
+    rk = {"s1": ["t:a", "t:b", "t:c"], "s2": ["t:d", "t:a", "t:b", "t:c"]}
+    m = U.retrieval_metrics(rk, gtl, ["s1", "s2"], tax, (1, 3))
+    assert m["eval_type"]["R@1"] == 0.5 and m["kb_type"]["R@1"] == 0.0              # the merged sibling counts at the type level
+    assert m["eval_type"]["MRR"] == pytest.approx((1 + 1 / 3) / 2) and m["kb_type"]["MRR"] == pytest.approx((1 / 2 + 1 / 4) / 2)
+    assert m["eval_type"]["R@3"] == 1.0                                               # s2 over evaluation types: [t:d, m:ab, t:c]
+    split = U.retrieval_outcome_split(rk, [1.0, 1.0], [1.0, 0.0], gtl, ["s1", "s2"], tax, k=2)
+    assert split["top-1 correct"]["n"] == 1 and split["GT outside top 2"]["n"] == 1
+
+
+def test_amendment_leaves_the_protocol_file_untouched_and_adds_b12_to_b15():
+    ev = load_script("eval_benchmark_phase1")
+    proto, sha, applied = ev.load_protocol(BENCH / "configs/benchmark_phase1/protocol.yaml", ev.AMENDMENTS)
+    assert sha == "0e20bdfae8cc24d34838023edc647c2a90a96bdc0e325181f637374f3b235f48"     # as committed in a5b6cb7: earlier runs stay valid
+    assert [k for k in proto["methods"]][-4:] == ["B12", "B13", "B14", "B15"] and len(proto["methods"]) == 15
+    assert {proto["methods"][b]["config"] for b in ("B12", "B13", "B14", "B15")} == {"R2", "R12b", "R13", "R14"}
+    assert proto["evaluation"]["ablation"] == [["B11", "B15"]] and len(proto["evaluation"]["primary"]) == 5
+    assert applied[0]["version"] == "bp1_amendment_1_retrieval"
+
+
+@pytest.mark.skipif(not (BENCH / "retrieval/diag_dev_v2/R2/rankings.jsonl").exists(), reason="needs the local frozen R2 rankings")
+def test_r2_recomputation_reproduces_the_frozen_dev_rankings():
+    from surgir_bench.common import read_json, read_jsonl
+    from surgir_bench.retrieval.candidates import load_query_vectors
+    from surgir_bench.retrieval.visual import load_fineg_kb
+    dr = load_script("bp1_direct_retrieval")
+    fkb = load_fineg_kb(BENCH / "knowledge/fineg_kb_v1")
+    bm = read_json(BENCH / "benchmark/benchmark_manifest.json")
+    qv, idx, _ = load_query_vectors(BENCH / "retrieval/fineg_kb_v1__mean/query_vectors.npz", fkb.manifest, bm["files"]["questions.jsonl"]["sha256"])
+    stored = {r["sample_id"]: r["ranking"] for r in read_jsonl(BENCH / "retrieval/diag_dev_v2/R2/rankings.jsonl")}
+    rows = dr.r2_rows(sorted(stored), qv, idx, fkb)
+    assert all(r["ranking"] == stored[r["sample_id"]] for r in rows) and len(rows) == 124

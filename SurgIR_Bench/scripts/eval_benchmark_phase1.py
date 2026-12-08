@@ -38,6 +38,23 @@ from surgir_bench.evaluation.normalization import load_aliases  # noqa: E402
 from surgir_bench.evaluation.scoring import class_signature, score_sample  # noqa: E402
 
 PROTOCOL = "configs/benchmark_phase1/protocol.yaml"
+AMENDMENTS = ["configs/benchmark_phase1/amendment_1_retrieval.yaml"]
+
+
+def load_protocol(path: Path, amendments: list[str]) -> tuple[dict, str, list[dict]]:
+    """The frozen protocol plus its amendments (methods and evaluation entries added; protocol.yaml itself unchanged)."""
+    proto = load_yaml(path)
+    applied = []
+    for am in amendments:
+        ap_ = resolve_path(am)
+        d = load_yaml(ap_)
+        proto["methods"].update(d.get("methods") or {})
+        for k, v in (d.get("evaluation") or {}).items():
+            proto["evaluation"][k] = v
+        if d.get("retrieval"):
+            proto["retrieval"] = d["retrieval"]
+        applied.append({"path": am, "version": d["version"], "sha256": sha256_file(ap_)})
+    return proto, sha256_file(path), applied
 
 
 def pct(x):
@@ -54,7 +71,8 @@ def check_protocol_run(meta: dict, proto_sha: str, tax_sha: str, where: Path) ->
         raise SystemExit(f"{rel_to_bench(where)} is not a protocol run of the frozen protocol / taxonomy")
 
 
-def collect(proto: dict, proto_sha: str, tax: dict, al, gt: dict, test: list[str], allow_missing: bool, bp1_root: Path) -> dict:
+def collect(proto: dict, proto_sha: str, tax: dict, al, gt: dict, test: list[str], allow_missing: bool, bp1_root: Path,
+            retrieval_root: Path | None = None) -> dict:
     classes = class_signature(list(gt.values()))
     out = {}
     for mid, m in proto["methods"].items():
@@ -75,6 +93,19 @@ def collect(proto: dict, proto_sha: str, tax: dict, al, gt: dict, test: list[str
                                             "pred": {s: U.classifier_prediction(rows.get(s, {}).get("pred_type"), tax) for s in test}}
             sel = completed(bp1_root, f"{m['experiment_id']}/select/*/selection.json")
             e["selection"] = read_json(sel[-1] / "selection.json") if sel else None
+        elif m["kind"] == "direct_retrieval":
+            d = Path(retrieval_root) / mid
+            if (d / "rankings.jsonl").exists():
+                man = read_json(Path(retrieval_root) / "manifest.json")
+                if sha256_file(d / "rankings.jsonl") != man["methods"][mid]["sha256"] or man["test_split_sha256"] != proto["data"]["test"]["sha256"]:
+                    raise SystemExit(f"{mid}: rankings differ from their manifest or were made for another split")
+                rk = {r["sample_id"]: r["ranking"] for r in read_jsonl(d / "rankings.jsonl")}
+                if any(s not in rk for s in test):
+                    raise SystemExit(f"{mid}: rankings do not cover the test split")
+                e["arms"]["main"] = {"run": rel_to_bench(d), "meta": man["methods"][mid], "rankings": {s: rk[s] for s in test},
+                                     "pred": {s: U.classifier_prediction(rk[s][0], tax) for s in test}}
+            elif not allow_missing:
+                raise SystemExit(f"{mid}: no rankings at {rel_to_bench(d)} (run scripts/bp1_direct_retrieval.py rank)")
         elif m["kind"] == "zero_shot_classifier":
             runs = completed(bp1_root, f"{m['experiment_id']}/test/*/metadata.json")
             if runs:
@@ -142,9 +173,12 @@ def main() -> int:
     ap.add_argument("--allow-missing", action="store_true", help="evaluate what exists (missing methods are listed, never filled in)")
     ap.add_argument("--out", default="reports/benchmark_phase1_results")
     ap.add_argument("--bp1-root", default="results/BP1", help="where train_supervised.py / run_discriminative_baseline.py wrote their runs")
+    ap.add_argument("--amendments", nargs="*", default=AMENDMENTS)
+    ap.add_argument("--retrieval-root", help="direct-retrieval rankings (default: the amendment's rankings_root)")
     a = ap.parse_args()
     proto_path = resolve_path(a.protocol)
-    proto, proto_sha = load_yaml(proto_path), sha256_file(proto_path)
+    proto, proto_sha, amendments = load_protocol(proto_path, a.amendments)
+    retrieval_root = resolve_path(a.retrieval_root or (proto.get("retrieval") or {}).get("rankings_root", "retrieval/bp1_test_v2"))
     tax = T.load(resolve_path(proto["taxonomy"]["path"]), proto["taxonomy"]["sha256"])
     if sha256_file(resolve_path(proto["evaluation"]["aliases"])) != tax["inputs"]["aliases_sha256"]:
         raise SystemExit("the answer aliases differ from the ones the taxonomy was frozen with")
@@ -159,9 +193,9 @@ def main() -> int:
     reps = [r["sample_id"] for r in U.representatives(list(gt.values()), T.unit_of)]
     units = {s: T.unit_of(gt[s]) for s in test}
     B = proto["evaluation"]["bootstrap"]
-    methods = collect(proto, proto_sha, tax, al, gt, test, a.allow_missing, resolve_path(a.bp1_root))
+    methods = collect(proto, proto_sha, tax, al, gt, test, a.allow_missing, resolve_path(a.bp1_root), retrieval_root)
 
-    results = {"created_at": utc_now(), "protocol": {"sha256": proto_sha, "version": proto["version"]}, "taxonomy_sha256": tax["sha256"],
+    results = {"created_at": utc_now(), "protocol": {"sha256": proto_sha, "version": proto["version"], "amendments": amendments}, "taxonomy_sha256": tax["sha256"],
                "evaluator": U.VERSION, "n_records": len(test), "n_unique_pairs": len(reps),
                "dev_unseen_test_records": sum(gtl[s]["kb_type"] not in set(tax["dev_seen_types"]) for s in test), "methods": {}}
     corr = {}                                           # method -> per-record L2 type correctness (seed mean for supervised)
@@ -178,6 +212,10 @@ def main() -> int:
                                     "unmapped_with_correct_raw_L1": sum(1 for s, ok in zip(test, raw_l1) if ok and x["pred"][s]["pred_type"] is None),
                                     "strict_correct_but_not_unified": sum(1 for s in test if x["strict"][s]["L2"] and x["pred"][s]["pred_type"] != gtl[s]["type"]),
                                     "unified_correct_but_not_strict": sum(1 for s in test if not x["strict"][s]["L2"] and x["pred"][s]["pred_type"] == gtl[s]["type"])}
+            if "rankings" in x:
+                ks = (proto.get("retrieval") or {}).get("k", [1, 3, 5, 10, 20])
+                seen = [s for s in test if gtl[s]["kb_type"] in set(tax["dev_seen_types"])]
+                ev["retrieval"] = {name: U.retrieval_metrics(x["rankings"], gtl, ids, tax, ks) for name, ids in (("all", test), ("unique_pairs", reps), ("seen_types", seen))}
             if "pred_seen" in x:
                 ev["common_space"] = evaluate_arm(x["pred_seen"], gtl, gt, test, reps, tax, proto)["all"]
             r["arms"][arm] = ev
@@ -218,7 +256,22 @@ def main() -> int:
                 sec[f"B11 - {mid}"]["per_seed_diff"] = {arm: results["methods"]["B11"]["arms"][results["methods"]["B11"]["main_arm"]]["all"]["L2"]["accuracy"]
                                                         - ev["all"]["L2"]["accuracy"] for arm, ev in results["methods"][mid]["arms"].items()}
                 sec[f"B11 - {mid}"]["note"] = "task-specific training differs: B11 uses no labelled task data, the supervised model 94 dev pairs"
-    results["primary"], results["secondary"] = prim, sec
+    abl = {}
+    for ref, other in proto["evaluation"].get("ablation", []):
+        key = f"{ref} - {other}"
+        if ref not in corr or other not in corr:
+            abl[key] = {"status": "pending: a method has no run yet"}
+            continue
+        abl[key] = {"L2": U.compare(corr[other], corr[ref], cl_dup, cl_cls, [units[s] for s in test], B["n_resamples"], B["seed"])}
+        l1 = {m: [float(c) for c in correctness(methods[m]["arms"][results["methods"][m]["main_arm"]]["pred"], gtl, test, "L1")] for m in (ref, other)}
+        abl[key]["L1"] = U.compare(l1[other], l1[ref], cl_dup, cl_cls, [units[s] for s in test], B["n_resamples"], B["seed"])
+        if methods[other]["kind"] == "direct_retrieval":
+            abl[key]["by_retrieval_outcome"] = U.retrieval_outcome_split(methods[other]["arms"]["main"]["rankings"], corr[ref], corr[other], gtl, test, tax)
+            rows = methods[ref]["arms"][results["methods"][ref]["main_arm"]].get("rows") or {}
+            shown = [(rows[s].get("candidates") or {}).get("types") for s in test]
+            if all(shown):
+                abl[key]["candidates_equal_ranking_top5"] = sum(sh == methods[other]["arms"]["main"]["rankings"][s][: len(sh)] for s, sh in zip(test, shown))
+    results["primary"], results["secondary"], results["ablation"] = prim, sec, abl
     results["efficiency"] = efficiency(methods, proto)
     out = resolve_path(a.out)
     write_json(out.with_suffix(".json"), results)
@@ -242,6 +295,15 @@ def efficiency(methods: dict, proto: dict) -> dict:
                      train_seconds_mean=statistics.mean(m["train_seconds"] for m in metas), peak_gpu_memory_mb=max(m.get("peak_gpu_memory_mb") or 0 for m in metas),
                      latency_ms_per_pair=statistics.mean(m["inference"]["latency_ms_per_pair_mean"] for m in metas), gpu=metas[0].get("gpu"),
                      selection_train_seconds=sum(r["train_seconds"] for r in (e.get("selection") or {}).get("runs", [])))
+        elif e["kind"] == "direct_retrieval" and arms:
+            tp = resolve_path((proto.get("retrieval") or {}).get("timing", "retrieval/bp1_test_v2/timing.json"))
+            t = read_json(tp) if tp.exists() else {}
+            mt = (t.get("methods") or {}).get(mid, {})
+            x.update(total_params=mt.get("n_params", "not measured"), trainable_params=0, training_samples=0,
+                     latency_ms_per_pair=mt.get("online_ms_per_pair", "not measured"), encode_ms_per_pair=mt.get("encode_ms_per_pair_mean"),
+                     rank_ms_per_pair=mt.get("rank_ms_per_pair_mean"), peak_gpu_memory_mb=mt.get("peak_accelerator_memory_mb", "not measured"),
+                     gpu=t.get("gpu"), device=t.get("device"), frozen_agreement=mt.get("ranking_agrees_with_frozen"),
+                     offline=t.get("offline"), vlm_calls=0)
         elif e["kind"] == "zero_shot_classifier" and arms:
             m = arms["main"]["meta"]
             x.update(total_params=(m.get("encoder") or {}).get("n_params"), trainable_params=0, training_samples=0,
@@ -364,6 +426,34 @@ def report(res: dict, tax: dict, proto: dict) -> str:
             continue
         L.append(f"| {k} | {100 * c['diff']:+.1f} | [{100 * c['ci_dup'][0]:+.1f}, {100 * c['ci_dup'][1]:+.1f}] | [{100 * c['ci_class'][0]:+.1f}, {100 * c['ci_class'][1]:+.1f}] | "
                  f"+{c['unique_gained']} / -{c['unique_lost']} | {c['p_mcnemar']:.3g} | {c['p_holm']:.3g} |")
+    rr = [(mid, r["arms"]["main"]["retrieval"]) for mid, r in res["methods"].items() if r["arms"].get("main", {}).get("retrieval")]
+    if rr:
+        ks = sorted(int(k[2:]) for k in rr[0][1]["all"]["eval_type"] if k.startswith("R@"))
+        L += ["", "## Direct retrieval (B12-B15): retrieval metrics", "",
+              "Evaluation-type level (R@1 equals the L2 type accuracy); KB-type level in brackets (the historical definition).", "",
+              "| id | set | " + " | ".join(f"R@{k}" for k in ks) + " | MRR |", "|---|---|" + "---|" * (len(ks) + 1)]
+        for mid, ret in rr:
+            for name in ("all", "unique_pairs", "seen_types"):
+                m = ret[name]
+                L.append(f"| {mid} | {name} ({m['n']}) | " + " | ".join(f"{pct(m['eval_type'][f'R@{k}'])} [{pct(m['kb_type'][f'R@{k}'])}]" for k in ks) +
+                         f" | {m['eval_type']['MRR']:.3f} [{m['kb_type']['MRR']:.3f}] |")
+    if res.get("ablation"):
+        L += ["", "## Ablation: what the generative VLM adds to the frozen retrieval", "",
+              "| comparison | level | diff | 95% CI dup groups | 95% CI classes | unique pairs +/- | McNemar p |", "|---|---|---|---|---|---|---|"]
+        for k, c in res["ablation"].items():
+            if "L2" not in c:
+                L.append(f"| {k} | {c['status']} | | | | | |")
+                continue
+            for lvl in ("L2", "L1"):
+                x = c[lvl]
+                L.append(f"| {k} | {lvl} | {100 * x['diff']:+.1f} | [{100 * x['ci_dup'][0]:+.1f}, {100 * x['ci_dup'][1]:+.1f}] | "
+                         f"[{100 * x['ci_class'][0]:+.1f}, {100 * x['ci_class'][1]:+.1f}] | +{x['unique_gained']} / -{x['unique_lost']} | {x['p_mcnemar']:.3g} |")
+            if c.get("by_retrieval_outcome"):
+                L += ["", "| retrieval outcome (frozen ranking) | records | retrieval top 1 correct | with the VLM correct |", "|---|---|---|---|"]
+                for name, v in c["by_retrieval_outcome"].items():
+                    L.append(f"| {name} | {v['n']} | {pct(v['retrieval_correct'])} | {pct(v['vlm_correct'])} |")
+            if "candidates_equal_ranking_top5" in c:
+                L.append(f"\n* the VLM's shown candidates equal the ranking's top 5 in {c['candidates_equal_ranking_top5']} records")
     L += ["", "## Secondary (descriptive; different training resources)", "", "| comparison | diff | 95% CI dup groups | per seed |", "|---|---|---|---|"]
     for k, c in res["secondary"].items():
         L.append(f"| {k} | {100 * c['diff']:+.1f} | [{100 * c['ci_dup'][0]:+.1f}, {100 * c['ci_dup'][1]:+.1f}] | "
