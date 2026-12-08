@@ -1420,6 +1420,8 @@ committed before any phase-1 training or test evaluation.
 | B07 Qwen3.5-9B zero-shot | 3.9 | 22.5 | B15 R14 direct | 30.8 | 77.1 |
 | B08 qwen4-max (controlled / provider default) | 8.3 / 30.6 | 43.8 / 61.0 | B16 RAR (Adapted), amendment 2 | 8.3 | 26.4 |
 | | | | B17 G2D (Adapted), amendment 2 | 0.0 | 17.1 |
+| | | | B16S RAR with SigLIP2, amendment 3 (exploratory) | 23.4 | 65.1 |
+| | | | B17S G2D with SigLIP2, amendment 3 (exploratory) | 14.3 | 56.6 |
 
 * **Among methods without task labels, SurgIR is best.** It beats B07 / B09 / B10 / B05 / B06 by +26.9 / +24.0 /
   +20.5 / +27.7 / +14.9; every Holm p < 1e-7.
@@ -1433,6 +1435,10 @@ committed before any phase-1 training or test evaluation.
   RAR's ranking is right in 43 of the 52 records whose GT is among its 5 candidates. G2D never reaches theta 0.70,
   and its verifier never picks the GT, even in the 107 records where it is among the 10 candidates
   (`docs/benchmark_phase1_results_ufgsic.md` section 11).
+* **Amendment 3 (exploratory, post hoc): with SigLIP2 the gap shrinks but stays.** SigLIP2 instead of CLIP lifts RAR
+  by +15.1 and G2D by +14.3. SurgIR - RAR (SigLIP2) is +7.4 [+2.1, +12.9], but the class-resampled interval crosses 0
+  ([-3.6, +19.0]). SurgIR - G2D (SigLIP2) is +16.5 [+11.2, +21.9]. With SigLIP2, RAR's ranking ends 1.4 below its own
+  k-NN top 1 (section 12).
 
 Commands, from `SurgIR_Bench`; `$PY` is the environment's Python and `$RUNCFG` the server experiment config (for
 `dataset.root`).
@@ -1491,7 +1497,7 @@ $PY scripts/eval_benchmark_phase1.py
 | Next Generation phase 4, hierarchical retrieval validation (§10o) | implemented, tested and run (retrieval on the Mac, recognition on one A100), exploratory: H3 / H4 family priors raise R@5 to 75.8% / 79.8% but no prior beats P0 in L2 (H2 -4.8, H3 -5.6, H4 -1.6 points); see `docs/ng4_hierarchy_validation_dev_v2.md`; **not run on test_v2** |
 | Next Generation phase 5, cross-VLM validation (§10p) | implemented, tested and run (API runs by the user, 2026-12-07), exploratory: candidate assistance holds for both models; the top-20 degradation is model-dependent (interaction +20.2, Holm p=0.0024); H4 gives no recognition gain under controlled decoding; see `docs/ng5_cross_vlm_dev_v2.md`; M4 not run; **not run on test_v2** |
 | Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | implemented, tested and run (6A on one A100, 6B / 6C API runs by the user, 2026-12-08), exploratory: R14 beats the image-only retrievers but not R13; controlled thinking gives H4 no reliable gain; fixed references add nothing reliable; 6C ran about 2 h after T0 / T1 (amendment 6a); see `docs/ng6_reasoning_visual_knowledge_dev_v2.md`; **not run on test_v2** |
-| Benchmark phase 1, UFG-SIC comparative evaluation B01-B15 (§10r) | run and evaluated once on test_v2 (2026-12-08; supplementary benchmark, test_v2 was already unblinded): SurgIR best without task labels (L2 30.8%), equal to its own R14 retrieval (VLM adds +0.0); supervised baselines 85-91% under image-pair-level isolation only; see `docs/benchmark_phase1_results_ufgsic.md`; amendment 2 (B16 RAR, B17 G2D; `docs/benchmark_rar_g2d_method_audit.md`) run and evaluated once (2026-12-08): L2 8.3% / 0.0%, SurgIR better by +22.5 / +30.8 |
+| Benchmark phase 1, UFG-SIC comparative evaluation B01-B15 (§10r) | run and evaluated once on test_v2 (2026-12-08; supplementary benchmark, test_v2 was already unblinded): SurgIR best without task labels (L2 30.8%), equal to its own R14 retrieval (VLM adds +0.0); supervised baselines 85-91% under image-pair-level isolation only; see `docs/benchmark_phase1_results_ufgsic.md`; amendment 2 (B16 RAR, B17 G2D; `docs/benchmark_rar_g2d_method_audit.md`) run and evaluated once (2026-12-08): L2 8.3% / 0.0%, SurgIR better by +22.5 / +30.8; amendment 3 (exploratory, SigLIP2 instead of CLIP): L2 23.4% / 14.3%, SurgIR better by +7.4 (class interval crosses 0) / +16.5 |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
