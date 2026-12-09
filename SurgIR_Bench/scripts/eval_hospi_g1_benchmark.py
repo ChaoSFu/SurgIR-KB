@@ -393,6 +393,12 @@ def retrieval_recognition(c: Ctx, M: dict) -> dict:
             cov = [gt[s]["type"] in U.as_eval_types(cand[s], c.tax) for s in ids]
             corr = PE.correction(direct, final)
             corr["candidate_mismatch_with_B15_top5"] = len(mism)
+            ranks_c = []
+            for s in ids:
+                seq = U.as_eval_types(cand[s], c.tax)
+                p = t11["pred"][s].get("pred_type")
+                ranks_c.append(seq.index(p) + 1 if p in seq else "outside the candidates / no type")
+            corr["chosen_candidate_rank"] = {str(k): v for k, v in sorted(Counter(ranks_c).items(), key=lambda x: (isinstance(x[0], str), str(x[0])))}
             by = {}
             ranks = {s: PE.rank_of(b15[s], gt[s], c.tax) for s in ids}
             keyfns = {"gt_rank": lambda s: PE.rank_bucket(ranks[s]), "L1_family": lambda s: gt[s]["L1"],
@@ -489,7 +495,7 @@ def efficiency(c: Ctx, M: dict) -> dict:
             calls = {"B09": 2}.get(b, 1)
             meta = t["meta"]
             r.update(trainable_params=0, online_latency_ms=round(float(np.mean(lat)), 1) if lat else None, vlm_calls_per_image=calls,
-                     vlm_calls=calls * len(rows), hardware=meta.get("gpu"), batch_size=(meta.get("generation") or {}).get("batch_size", 1),
+                     vlm_calls=calls * len(rows), hardware=f"API ({rows[0].get('model_version') or rows[0].get('model')})" if b == "B08" else meta.get("gpu"), batch_size=(meta.get("generation") or {}).get("batch_size", 1),
                      input_tokens_mean=round(float(np.mean([x["input_tokens"] for x in rows if x.get("input_tokens")])), 1)
                      if any(x.get("input_tokens") for x in rows) else None,
                      cost_usd=round(sum(x.get("cost_usd") or 0 for x in rows), 4) if b == "B08" else None, cache=meta.get("inference_cache"))
@@ -501,6 +507,10 @@ def efficiency(c: Ctx, M: dict) -> dict:
             else:
                 rows = list(t["rows"].values())
                 calls = sum(x.get("vlm_calls", 0) for x in rows)
+                vl = [((x.get("vlm") or (x.get("verifier") or {}).get("vlm") or {})) for x in rows]
+                lat = [v["latency_ms"] for v in vl if v.get("latency_ms") is not None and not (v.get("cache") or {}).get("hit")]
+                r["online_latency_ms"] = round(float(np.mean(lat)), 1) if lat else None
+                r["latency_note"] = "mean VLM call latency of fresh calls (Route-A G2D images need no call)"
                 r.update(trainable_params=0, vlm_calls=calls, vlm_calls_per_image=round(calls / len(rows), 3), timing=meta.get("timing"),
                          hardware=(meta.get("model") or {}).get("device") or None, cache="results/_vlm_input_cache_hospi3")
         out[b] = r
@@ -681,7 +691,8 @@ def write_reports(c: Ctx, M: dict, res: dict, a) -> None:
             R += ["", f"### SurgIR-V vs SurgIR-R ({title})", "", "| Direct retrieval | VLM correct | VLM incorrect |", "|---|---:|---:|",
                   f"| Correct | Retained {cb['retained']} | Corrupted {cb['corrupted']} |", f"| Incorrect | Corrected {cb['corrected']} | Unresolved {cb['unresolved']} |", "",
                   f"Correction rate {pct(cb['correction_rate'])}, corruption rate {pct(cb['corruption_rate'])}, net VLM gain {pp(cb['net_gain'])} "
-                  f"(check final - direct: {cb['net_gain_check']}); candidate lists differing from the frozen R14 top 5: {cb['candidate_mismatch_with_B15_top5']}.", "",
+                  f"(check final - direct: {cb['net_gain_check']}); candidate lists differing from the frozen R14 top 5: {cb['candidate_mismatch_with_B15_top5']}.",
+                  f"Position of the SurgIR-V answer in its candidate list (evaluation types): {cb['chosen_candidate_rank']}.", "",
                   "| Group | n | Direct | Final | Corrected | Corrupted | Net gain |", "|---|---:|---:|---:|---:|---:|---:|"]
             for name, groups in cb["by"].items():
                 for g, v in groups.items():
