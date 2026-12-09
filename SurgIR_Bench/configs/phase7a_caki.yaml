@@ -1,0 +1,92 @@
+# Phase 7A - CAKI: Coverage-Aware Knowledge Intervention for reliable multimodal retrieval (dev_v2 only, exploratory).
+# Frozen before any CAKI computation; docs/phase7a_caki_protocol.md explains every entry. No labels, images or KB text here.
+# Nothing is trained, nothing is tuned on the dev ground truth, no VLM / LLM is called, the KB is read-only.
+version: phase7a_caki_v1
+
+data:
+  split: benchmark/splits/dev_v2_seed42.json        # test splits are refused
+  split_sha256: f0d98ddbd224ae58b3c3a879e03a576b0b610ab71454559dd8129e86ecbe6349
+  expected_records: 124
+  expected_unique_pairs: 94
+  questions: benchmark/questions.jsonl              # inference side: image paths and hashes only
+  benchmark_manifest: benchmark/benchmark_manifest.json
+  dev_ground_truth: benchmark/dev_v2_ground_truth.jsonl          # evaluation side only
+  dev_ground_truth_sha256: 0f25a8a11c063a6dfe401e3643904425b5cf2ec754f20aeb9193b50b0ba9ef60
+  taxonomy: benchmark/phase1_taxonomy_v1.json                    # evaluation side only (unified L1 / L2)
+  taxonomy_sha256: 6880812cd9f8bebef81b79e3c8062489080fe816490cbc07c03343b12f3f19a8
+
+frozen:                                             # R12b / R13 / R14 exactly as in retrieval stage 3 (never re-optimised)
+  stage3_config: configs/retrieval_stage3.yaml
+  stage3_config_sha256: a4f80067a133193508c8c4b66ff2b73773f9890e537c82d6b8b178f6cfe3b291
+  feature_cache: retrieval/diag_dev_v2/_cache/stage3          # dev query, reference x angle and type-text SigLIP2 features
+  fineg_kb: knowledge/fineg_kb_v1
+  fineg_kb_content_hash: 51316b15d85cf5d2b49c16f15a1e11832bfec28e503a7d38f9cb561e645b49c6
+  type_cards: data/knowledge_cards/instrument_type_cards.jsonl  # relative to --kb-root (the SurgIR-KB root)
+  name_dictionary: data/text_knowledge/name_dictionary.jsonl
+  kb_v1_hash: 7ffc2306b2d328a30b3b55e8762a4669c428a6091d9171e64542018b1ecad190   # surgir_kb.kb_v2.registry.kb_v1_hash(data)
+  rankings:
+    R12b: {path: retrieval/diag_dev_v2/R12b/rankings.jsonl, sha256: 217ee23eb83ba42262c2ff517a6f60c6f87396f3a6445a4272f0bcfb83919728}
+    R13: {path: retrieval/diag_dev_v2/R13/rankings.jsonl, sha256: 73ea8b5fe665f8e273dc924e19a8342b9896a9f29efe31b676adf61536af8c9c}
+    R14: {path: retrieval/diag_dev_v2/R14/rankings.jsonl, sha256: 6c1d096fa768ed3271cb9d09365a26f3ac56394b6eb2d50032b77591806d6c13}
+    B0: {path: retrieval/candidates_ng6_dev_v2/B0/candidates.jsonl, sha256: 254d6de0fe8512836f0f4b5eb929dc12644280ca813dc28298da510a79869e90}
+  rrf_k: 60                                         # R14: 1 / (k + rank); a type missing from a ranking gets rank n_types + 1
+  ties: type_id                                     # every ranking: score descending, then type id
+
+reference_metadata:
+  manufacturer: product_ids prefix (one manufacturer per reference image; checked against the KB folder)
+  source: KB folder under data/images (a manufacturer's website or catalogue PDF)
+  representation: FineG modality (photo / illustration)
+  rotations: derived at encoding time (0 / 90 / 180 / 270), never counted as separate references
+  near_duplicate:                                   # fixed from the KB images alone, before any query-level computation
+    hash: dhash_4096                                # dataset/audit.py dhash (64 x 64 bits)
+    rotations: [0, 90, 180, 270]                    # minimum Hamming distance over the right-angle rotations
+    max_hamming: 100                                # the benchmark's 200-bit tray-photo rule is reported as a sensitivity
+  group: connected components over all references (a component may span two KB types; removing it removes every member)
+
+candidates:
+  k: 10                                             # C_x = top 10 of frozen R14; only these are re-ordered
+  k_sensitivity: [5, 20]
+
+evidence:
+  tie_eps: 1.0e-4                                   # |score margin| below this (cosine units) is a tie; numerical, not tuned
+  coverage_min_groups: 1                            # V = 1 if the type keeps >= 1 reference group (sensitivity: 2)
+  coverage_min_groups_sensitivity: 2
+  i2i_families: [MFR, RG, REP, BAL]                 # structured knowledge interventions on the reference gallery
+  control_family: RND                               # matched random removal (control of MFR)
+  text_family: TXT                                  # I2T text-field intervention: NOT a knowledge-source intervention
+  bal_subsets: 5                                    # balanced subsets per pair (all combinations when there are fewer)
+  rnd_replicates: 5
+  text_fields: [name, family, attribute]
+
+reliability:
+  nu: 2                                             # h = Q * N_valid / (N_valid + nu)
+  nu_sensitivity: [0, 5]
+  family_aggregation: equal weight over the families with valid interventions (R) / eligible interventions (Q)
+
+signals:                                            # baseline reliability signals (no parameters)
+  entropy: softmax of the per-query z-scored type scores, normalised by log(n_types)
+  rotation_angles: [90, 180, 270]                   # query rotation consistency: lossless rotations of both query views
+  pairwise_confidence: sigmoid(|z(c) - z(c')|)      # CAKI-07
+
+diagnostics:
+  bootstrap: {n_resamples: 10000, seed: 0, cluster: duplicate_group}
+  reliability_bins: [0.0, 0.25, 0.5, 0.75, 1.0]
+  gate:                                             # GO iff coverage and (signal or routing)
+    coverage_min_share: 0.5                         # records whose I2I top-1 has a valid structured intervention
+    signal: CI lower bound > 0 for AUROC(coverage-aware stability) - AUROC(best of max-sim / margin / entropy) AND - AUROC(matched random)
+    routing: CI lower bound > 0.5 for routing accuracy in I2I / I2T conflicts, and point estimate > the R14 order
+
+fusion:                                             # run only after GO (or by an explicit, recorded owner override)
+  primary: [[CAKI-08, CAKI-00], [CAKI-08, CAKI-06], [CAKI-08, CAKI-04]]   # strict unified L2 accuracy, Holm over the three
+  metric: unified L2 (bp1_taxonomy_v1 evaluation types)
+
+robustness:
+  seeds: [0, 1, 2, 3, 4]
+  conditions:
+    O0: original KB
+    O1: random 10% of reference groups removed
+    O2: random 30% of reference groups removed
+    O3: leave one manufacturer out (one condition per manufacturer)
+    O4: exact duplicates of 30% of reference groups injected
+    O5: imbalanced - a random half of the types keep one random reference group
+  methods: [CAKI-B0, CAKI-B1, CAKI-00, CAKI-06, CAKI-08]
