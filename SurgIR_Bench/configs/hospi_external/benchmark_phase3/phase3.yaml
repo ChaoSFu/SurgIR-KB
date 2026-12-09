@@ -1,0 +1,72 @@
+# HOSPI external validation, phase 3: full cross-domain benchmark on HOSPI G1 (docs/hospi_phase3_cross_domain_protocol.md).
+# Fixed before any phase-3 call. Nothing here may change after seeing a phase-3 result.
+version: hospi_phase3_v1
+protocol: SurgIR_Bench/docs/hospi_phase3_cross_domain_protocol.md
+
+inputs:
+  root: data/hospi/phase3                          # built by scripts/hospi_phase3_prepare.py build (git-ignored)
+  alias_dir: data/hospi/phase3/aliases_g1          # <sample_id>.jpg -> original HOSPI image (label-free inference paths)
+  amendment: configs/hospi_external/amendment_1_single_instrument.json
+  expected_g1: 1010                                 # HOSPI G1 single-instrument images (frozen primary set)
+  expected_ufg_shared: 288                          # UFG-SIC test_v2 records of the 10 shared L2 types
+
+reuse:                                              # frozen results reused unchanged (re-scored only)
+  hospi_run: retrieval/hospi_frozen_kb_g12          # H01-H04 = B12-B15 on HOSPI
+  ufg_view_ablation: retrieval/view_ablation_test_v2   # phase 1: D01 (DINOv2), V01 (I2I), V04 (I2T), V07 (R14), TopCam only
+  map: {B12: [H01, D01], B13: [H02, V01], B14: [H03, V04], B15: [H04, V07]}
+
+methods:                                            # HOSPI run ids (new) never overwrite UFG-SIC benchmark runs
+  B01: {name: EfficientNet-B7 Linear Probe, kind: supervised, backbone: efficientnet_b7, mode: linear_probe, run: HOSPI3_B01}
+  B02: {name: EfficientNet-B7 Fine-tuning, kind: supervised, backbone: efficientnet_b7, mode: finetune, run: HOSPI3_B02}
+  B03: {name: ViT-B/16 Linear Probe, kind: supervised, backbone: vit_b_16, mode: linear_probe, run: HOSPI3_B03}
+  B04: {name: ViT-B/16 Fine-tuning, kind: supervised, backbone: vit_b_16, mode: finetune, run: HOSPI3_B04}
+  B05: {name: CLIP Zero-shot, kind: zero_shot_classifier, encoder: clip, run: HOSPI3_B05}
+  B06: {name: SigLIP2 Zero-shot, kind: zero_shot_classifier, encoder: siglip2, run: HOSPI3_B06}
+  B07: {name: Qwen3.5-9B Zero-shot, kind: generative, base_config: configs/e1_qwen35_9b_local.server.yaml, run: HOSPI3_B07}
+  B08: {name: qwen4-max Zero-shot, kind: generative, api: true, base_config: configs/ng5_m0_api.local.yaml,
+        overlays: [configs/ng5_decoding_main.yaml], run: HOSPI3_B08}
+  B09: {name: Text RAG, kind: generative, base_config: configs/e2_text_rag_qwen35_9b_local.server.yaml, run: HOSPI3_B09}
+  B10: {name: FineG-RAG (Adapted), kind: generative, base_config: configs/e3_fineg_rag_qwen35_9b_local.server.yaml, run: HOSPI3_B10}
+  B11: {name: SurgIR-V, kind: generative, base_config: configs/e4new_qwen35_9b_local.server.yaml, run: HOSPI3_B11}
+  B12: {name: DINOv2 Direct Retrieval, kind: retrieval, reuse: true}
+  B13: {name: SigLIP2 I2I Direct Retrieval, kind: retrieval, reuse: true}
+  B14: {name: SigLIP2 I2T Direct Retrieval, kind: retrieval, reuse: true}
+  B15: {name: SurgIR-R, kind: retrieval, reuse: true}
+  B16: {name: RAR (Adapted), kind: rar, run: HOSPI3_B16}
+  B17: {name: G2D (Adapted), kind: g2d, run: HOSPI3_B17}
+
+targets:
+  hospi: {sample_list: data/hospi/phase3/hospi_g1.json, smoke: data/hospi/phase3/hospi_g1_smoke.json, input_mode: single_view}
+  ufg_topcam: {sample_list: data/hospi/phase3/ufg_test_shared_topcam.json, smoke: data/hospi/phase3/ufg_shared_smoke.json, input_mode: top_only}
+
+supervised:                                         # B01-B04 TopCam-only source training (UFG-SIC dev_v2 only)
+  view: topCam
+  reuse_settings_of: configs/benchmark_phase1/protocol.yaml   # image size, lr, wd, batch, epochs, augmentation, seeds, selection
+  out_root: results/HOSPI3_supervised
+
+statistics:
+  bootstrap: {n_resamples: 10000, seed: 0}
+  hospi_cluster: "capture folder (collection_group_id); sensitivity: class (canonical L2) and near-duplicate group"
+  ufg_cluster: "TopCam image (sha256) for the matched UFG-SIC TopCam comparison"
+  families:                                         # Holm within each family (fixed before any phase-3 result)
+    retrieval_contribution: [[B15, B12], [B15, B13], [B15, B14]]
+    knowledge_vs_existing: [[B15, B05], [B15, B06], [B11, B07], [B11, B09], [B11, B10], [B11, B16], [B11, B17]]
+    vlm_contribution: [[B11, B15]]
+    supervised: [[B15, B01], [B15, B02], [B15, B03], [B15, B04], [B11, B01], [B11, B02], [B11, B03], [B11, B04]]
+  supervised_seed_rule: per-image correctness averaged over the 3 seeds (one value per image, never 3 samples)
+
+protocol_b:                                         # matched-vocabulary sensitivity (dev_v2-seen types)
+  vocabulary: dev_seen_types of bp1_taxonomy_v1 (24 KB types)
+  methods: [B05, B06, B12, B13, B14, B15]
+  rrf: restrict both branch rankings to the vocabulary, re-rank by the frozen rule, then RRF k=60
+
+b08_plan:
+  pricing_source: configs/ng5_m0_api.local.yaml model.pricing (user verifies before running)
+
+hard_types:                                         # "UFG-SIC historically difficult types" in the correction analysis (no HOSPI result used)
+  bp1_family: hemostatic_forceps                    # primary: the frozen BP1 protocol's evaluation.hard_type_family (KB family)
+  ufg_low_recall:                                   # secondary grouping, fixed from frozen UFG-SIC results only
+    rule: shared L2 types with UFG-SIC test_v2 L2 recall below 50% for the frozen dual-view SurgIR-R (phase-1 V09)
+    source: retrieval/view_ablation_test_v2/V09/rankings.jsonl
+    types: [type:allis_tissue_forceps, type:babcock_tissue_forceps, type:crile_hemostatic_forceps, type:metzenbaum_scissors,
+            type:scalpel_handle, type:sponge_holding_forceps]

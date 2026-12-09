@@ -35,7 +35,7 @@ except ImportError:                       # not POSIX: no cross-process lock; co
 
 from ..common import load_yaml, read_json, utc_now, write_json
 from ..models.base import PreparedImage, VLMResult, prepare_image
-from .zero_shot import ZeroShotMethod
+from .zero_shot import INPUT_MODES, ZeroShotMethod, query_parts
 
 KNOWLEDGE = {"names": "A", "names_text": "B", "names_text_image": "C", "names_image": "D"}
 SELECTIONS = ("fixed", "query")
@@ -98,9 +98,11 @@ class CandidateRecMethod(ZeroShotMethod):
                  image_cfg: dict, experiment_id: str, run_id: str, cr_cfg: dict, candidates: dict[str, list[str]], generator: dict,
                  kb_types: dict[str, dict], kb_manifest: dict, fineg_root: Path, cache_root: Path | None,
                  refsel: dict[str, dict] | None = None, refsel_info: dict | None = None):
-        if input_mode != "dual_view":
-            raise NotImplementedError("E4-New is implemented for dual_view input")
+        if input_mode not in ("dual_view", "top_only", "single_view"):
+            raise NotImplementedError("E4-New is implemented for dual_view and (with single-view prompts) top_only / single_view input")
         self.tpl = load_yaml(prompt_path)
+        if len(self.tpl["query_image_labels"]) != len(INPUT_MODES[input_mode]):
+            raise NotImplementedError(f"input_mode={input_mode} needs a prompt with {len(INPUT_MODES[input_mode])} query image label(s)")
         super().__init__(client, "", prompt_version, prompt_sha256, input_mode, dataset_root, image_cfg, experiment_id, run_id)
         self.cfg = {"knowledge": "names", "top_k": 5, "reference_max_side": 512, "reference_selection": "fixed", **(cr_cfg or {})}
         if self.cfg["knowledge"] not in KNOWLEDGE:
@@ -160,9 +162,8 @@ class CandidateRecMethod(ZeroShotMethod):
     def build_parts(self, q: dict) -> tuple[list, list[dict], list[dict]]:
         t, kn = self.tpl, self.cfg["knowledge"]
         q_imgs = self.build_images(q)
-        parts = [f"{t['intro']}\n\n{t['query_intro']}\n{t['query_image_labels'][0]}", q_imgs[0], t["query_image_labels"][1], q_imgs[1],
-                 t["candidates_intro"]]
-        roles = [{"view": "topCam"}, {"view": "sideView"}]
+        parts = [*query_parts(f"{t['intro']}\n\n{t['query_intro']}", t["query_image_labels"], q_imgs), t["candidates_intro"]]
+        roles = [{"view": v} for v in INPUT_MODES[self.input_mode]]
         shown = []
         for i, tid in enumerate(self.candidate_list(q["sample_id"]), 1):
             k = self.kb[tid]

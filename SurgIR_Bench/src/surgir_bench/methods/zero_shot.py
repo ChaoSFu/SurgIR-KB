@@ -20,7 +20,28 @@ from ..common import utc_now
 from ..models.base import BaseVLMClient, prepare_image
 from .parsing import parse_response
 
-INPUT_MODES = {"dual_view": ("topCam", "sideView"), "top_only": ("topCam",), "side_only": ("sideView",)}
+INPUT_MODES = {"dual_view": ("topCam", "sideView"), "top_only": ("topCam",), "side_only": ("sideView",),
+               "single_view": ("image",)}           # single_view: one image of an external single-image benchmark (HOSPI)
+SINGLE_VIEW_CAPABLE = ("dual_view", "top_only", "single_view")
+
+
+def query_parts(head: str, labels: list[str], images: list) -> list:
+    """[head + newline + label 1, image 1, label 2, image 2, ...]: the query block of E3 / E4-New for any number of
+    views (for two views exactly the original dual-view sequence)."""
+    if len(labels) != len(images):
+        raise ValueError(f"{len(images)} query images but {len(labels)} image labels in the prompt template")
+    out = [f"{head}\n{labels[0]}", images[0]]
+    for lab, im in zip(labels[1:], images[1:]):
+        out += [lab, im]
+    return out
+
+
+def check_single_view_texts(input_mode: str, *texts: str) -> None:
+    """A single-view input mode needs prompt texts written for one image (no reference to a second image)."""
+    if input_mode != "dual_view":
+        bad = [t[:60] for t in texts if "Image 2" in t or "two images" in t]
+        if bad:
+            raise NotImplementedError(f"input_mode={input_mode} needs single-view prompt variants; dual-view text found: {bad}")
 
 
 class ZeroShotMethod:

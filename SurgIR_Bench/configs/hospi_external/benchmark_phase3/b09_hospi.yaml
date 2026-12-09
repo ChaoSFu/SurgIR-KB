@@ -1,0 +1,15 @@
+# Phase-3 overlay: B09 on HOSPI G1 (single image, label-free aliases).
+# Applied on top of the method's frozen UFG-SIC benchmark config (base_config in phase3.yaml); only the listed keys change.
+experiment:
+  id: HOSPI3_B09
+  input_mode: single_view
+  prompt: prompts/hospi_phase3/e2_text_rag_single_view_v2.yaml
+  prompt_version: text_rag_v2__single_view_v1
+evaluation:
+  run_after_inference: false
+dataset:
+  root: data/hospi/phase3/aliases_g1
+  benchmark_root: data/hospi/phase3/benchmark_g1
+  verify_images: true
+text_rag:
+  describe_prompt: prompts/hospi_phase3/e2_describe_single_view_v1.txt

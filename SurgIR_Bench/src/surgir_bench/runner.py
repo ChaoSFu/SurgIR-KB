@@ -199,7 +199,7 @@ class Runner:
         if not self.samples:
             raise SystemExit("no samples selected")
         if self.cfg["dataset"].get("verify_images", True):
-            vr = verify_images(self.samples, self.dataset_root)
+            vr = verify_images(self.samples, self.dataset_root, tuple(self.manifest.get("views") or ("topCam", "sideView")))
             if not vr["ok"]:
                 out = resolve_path("reports/benchmark_verification_failed.json")
                 write_json(out, {"checked_at": utc_now(), "dataset_root": str(self.dataset_root), **vr})

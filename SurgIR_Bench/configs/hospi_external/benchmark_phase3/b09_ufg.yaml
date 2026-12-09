@@ -1,0 +1,11 @@
+# Phase-3 overlay: B09 on UFG-SIC test_v2 shared types, TopCam only.
+# Applied on top of the method's frozen UFG-SIC benchmark config (base_config in phase3.yaml); only the listed keys change.
+experiment:
+  id: UFGTOP3_B09
+  input_mode: top_only
+  prompt: prompts/hospi_phase3/e2_text_rag_single_view_v2.yaml
+  prompt_version: text_rag_v2__single_view_v1
+evaluation:
+  run_after_inference: false
+text_rag:
+  describe_prompt: prompts/hospi_phase3/e2_describe_single_view_v1.txt

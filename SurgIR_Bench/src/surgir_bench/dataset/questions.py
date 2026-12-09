@@ -38,8 +38,9 @@ def load_questions(benchmark_root: Path) -> tuple[list[dict], dict]:
     return qs, manifest
 
 
-def verify_images(questions: list[dict], dataset_root: Path) -> dict:
-    """Existence + SHA-256 of every image the selected questions reference."""
+def verify_images(questions: list[dict], dataset_root: Path, views: tuple[str, ...] = ("topCam", "sideView")) -> dict:
+    """Existence + SHA-256 of every image the selected questions reference; every question must list exactly the
+    benchmark's views in order (UFG-SIC: topCam, sideView; a single-view benchmark declares its one view)."""
     missing, mismatched = [], []
     for q in questions:
         for im in q["images"]:
@@ -48,7 +49,7 @@ def verify_images(questions: list[dict], dataset_root: Path) -> dict:
                 missing.append(im["path"])
             elif im.get("sha256") and sha256_file(p) != im["sha256"]:
                 mismatched.append(im["path"])
-    views_ok = all([im["view"] for im in q["images"]] == ["topCam", "sideView"] for q in questions)
+    views_ok = all([im["view"] for im in q["images"]] == list(views) for q in questions)
     return {"checked_images": sum(len(q["images"]) for q in questions), "missing": missing, "hash_mismatch": mismatched,
             "view_order_ok": views_ok, "ok": not missing and not mismatched and views_ok}
 

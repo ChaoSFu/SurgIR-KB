@@ -18,7 +18,7 @@ from ..common import load_yaml
 from ..models.base import prepare_image
 from ..retrieval.visual import FineGKB
 from .parsing import parse_response
-from .zero_shot import ZeroShotMethod
+from .zero_shot import INPUT_MODES, ZeroShotMethod, query_parts
 
 AUGMENTATIONS = ("image_description", "description_only")
 GROUP_IMAGES = ("retrieved", "all_representatives")
@@ -30,9 +30,11 @@ class FineGRAGMethod(ZeroShotMethod):
     def __init__(self, client, prompt_path: Path, prompt_version: str, prompt_sha256: str, input_mode: str, dataset_root: Path,
                  image_cfg: dict, experiment_id: str, run_id: str, fineg_cfg: dict, kb: FineGKB, retrieval_manifest: dict,
                  retrieval: dict[str, dict]):
-        if input_mode != "dual_view":
-            raise NotImplementedError("FineG-RAG (E3) is implemented for dual_view input")
+        if input_mode not in ("dual_view", "top_only", "single_view"):
+            raise NotImplementedError("FineG-RAG (E3) is implemented for dual_view and (with single-view prompts) top_only / single_view input")
         self.tpl = load_yaml(prompt_path)
+        if len(self.tpl["query_image_labels"]) != len(INPUT_MODES[input_mode]):
+            raise NotImplementedError(f"input_mode={input_mode} needs a prompt with {len(INPUT_MODES[input_mode])} query image label(s)")
         super().__init__(client, "", prompt_version, prompt_sha256, input_mode, dataset_root, image_cfg, experiment_id, run_id)
         self.cfg = {"top_m": 1, "augmentation": "image_description", "group_images": "retrieved",
                     "perspectives": ["hierarchical", "appearance", "category_specific"], "reference_max_side": 512, **(fineg_cfg or {})}
@@ -86,11 +88,11 @@ class FineGRAGMethod(ZeroShotMethod):
     def build_parts(self, q: dict) -> tuple[list, list[dict], list[dict]]:
         t = self.tpl
         fmt = {"super_class": t["super_class"], "class_unit": t["class_unit"]}
-        q_imgs = self.build_images(q)                          # anonymised top + side view (E1 code path)
+        q_imgs = self.build_images(q)                          # anonymised query view(s) (E1 code path)
         groups = self.groups(q["sample_id"])
         with_images = self.cfg["augmentation"] == "image_description"
-        parts = [f"{t['intro']}\n\n{t['query_intro']}\n{t['query_image_labels'][0]}", q_imgs[0], t["query_image_labels"][1], q_imgs[1]]
-        roles = [{"view": "topCam"}, {"view": "sideView"}]
+        parts = query_parts(f"{t['intro']}\n\n{t['query_intro']}", t["query_image_labels"], q_imgs)
+        roles = [{"view": v} for v in INPUT_MODES[self.input_mode]]
         parts.append((t["reference_intro"] if with_images else t["reference_intro_description_only"]).format(**fmt))
         for i, g in enumerate(groups, 1):
             if with_images:

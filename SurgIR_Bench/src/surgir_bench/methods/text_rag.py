@@ -138,9 +138,11 @@ class TextRAGMethod(ZeroShotMethod):
 
     def __init__(self, client, prompt_path, prompt_version, prompt_sha256, input_mode, dataset_root, image_cfg, experiment_id, run_id,
                  rag_cfg: dict, retriever, describe_text: str, describe_sha256: str, kb_info: dict, type_names: dict[str, dict]):
-        if input_mode != "dual_view":
-            raise NotImplementedError("E2 text RAG is implemented for dual_view input")
+        if input_mode not in ("dual_view", "top_only", "single_view"):
+            raise NotImplementedError("E2 text RAG is implemented for dual_view and (with single-view prompts) top_only / single_view input")
         self.tpl = load_yaml(prompt_path)
+        from .zero_shot import check_single_view_texts
+        check_single_view_texts(input_mode, describe_text, *(str(v) for v in self.tpl.values()))
         super().__init__(client, "", prompt_version, prompt_sha256, input_mode, dataset_root, image_cfg, experiment_id, run_id)
         self.cfg = {"query_mode": "description+candidates", "query_builder": "strict_v2", "top_k": 5,
                     "card_types": ["instrument_type", "instrument_variant"],

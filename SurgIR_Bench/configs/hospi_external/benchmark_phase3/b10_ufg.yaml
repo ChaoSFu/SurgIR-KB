@@ -1,0 +1,11 @@
+# Phase-3 overlay: B10 on UFG-SIC test_v2 shared types, TopCam only.
+# Applied on top of the method's frozen UFG-SIC benchmark config (base_config in phase3.yaml); only the listed keys change.
+experiment:
+  id: UFGTOP3_B10
+  input_mode: top_only
+  prompt: prompts/hospi_phase3/fineg_rag_single_view_v1.yaml
+  prompt_version: fineg_rag_v1__single_view_v1
+evaluation:
+  run_after_inference: false
+fineg:
+  retrieval_root: data/hospi/phase3/fineg_ufg_topcam
