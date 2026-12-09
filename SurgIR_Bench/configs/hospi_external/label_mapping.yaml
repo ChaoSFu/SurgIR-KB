@@ -1,0 +1,167 @@
+# HOSPI-Tools raw folder -> object kind -> canonical L2 -> L1 (docs/hospi_taxonomy_mapping_rules.md).
+# Written from the folder names, the frozen taxonomy (benchmark/phase1_taxonomy_v1.json: 94 KB v1 retrieval types,
+# canonical names, verified aliases, benchmark L1, frozen L2 normaliser / name index), the KB v1 type taxonomy
+# (../configs/taxonomy.yaml, 118 types: a type there without retrieval references is NOT covered), the dataset
+# hierarchy and a visual check of a few images per folder. No model output was used.
+#
+# status: proposed  -> the phase-2 runner refuses to run; approved after the user's review (review list in
+# reports/hospi_phase0_mapping_review.html). Changing an entry after any HOSPI retrieval result is not allowed.
+version: hospi_label_mapping_v1
+status: proposed
+reviewed_by: null
+reviewed_at: null
+
+statuses:            # mapping_status values; only the first two enter the main (G1 / G2) L2 evaluation
+  - exact_match      # the folder name (size / variant tokens removed, spelling normalised as noted) is the KB canonical name or one of its "/" alternatives
+  - verified_alias   # the folder name is a verified KB alias, or the frozen L2 normaliser maps it to the type through the frozen name index
+  - family_only      # L1 reliable, L2 not reliably one KB type (G4)
+  - ambiguous        # neither reliable (Excluded)
+  - novel_type       # reliable L2 that the 94 KB retrieval types do not cover (G3 pool)
+  - excluded         # out of scope (implants, fixation components, attachments, sets, trays, documents)
+
+# HOSPI evaluator L1 (hospi_eval_v1). Covered types keep their frozen benchmark L1 (bp1_taxonomy_v1). The KB types
+# whose benchmark L1 is None get the extension L1 below; new types of the G3 / G4 pools get an L1 from the same list
+# (or a benchmark L1 when their KB-taxonomy family has one). Fixed before any HOSPI encoding.
+l1_extension:
+  benchmark_l1: [Clamps, Forceps, Needle Holders, Retractors, Scissors, Scalpel Handles, Speculums, Calipers, Hooks, Cannulas, Depressors]
+  new_l1:
+    - Elevators
+    - Holding & Reduction Forceps
+    - Bone Cutting Instruments
+    - Pliers & Benders
+    - Impactors & Mallets
+    - Drilling & Tapping Instruments
+    - Drill Guides & Sleeves
+    - Screwdrivers & Drivers
+    - Depth Gauges
+    - Wrenches & Keys
+    - Awls, Probes & Trocars
+    - Spreading & Tensioning Instruments
+    - Electrosurgical Instruments
+    - Other Orthopaedic Instruments
+  kb_type_l1:                       # the 11 KB retrieval types without a benchmark L1
+    type:periosteal_elevator: Elevators
+    type:cobb_elevator: Elevators
+    type:freer_elevator: Elevators
+    type:bone_holding_forceps: Holding & Reduction Forceps
+    type:bone_cutting_forceps: Bone Cutting Instruments
+    type:bone_rongeur: Bone Cutting Instruments
+    type:osteotome: Bone Cutting Instruments
+    type:bone_curette: Bone Cutting Instruments
+    type:wire_cutting_pliers: Pliers & Benders
+    type:surgical_mallet: Impactors & Mallets
+    type:bone_lever: Retractors          # same function and L1 as Hohmann (alias "Hohmann Bone Lever")
+
+# ---------------------------------------------------------------------------------------------------------------
+# Explicit folders (path relative to the dataset root). Every General Surgery folder is listed.
+folders:
+  # ---- General Surgery / General_Major
+  - path: General_Surgery/General_Major
+    object_kind: instrument_set
+    status: excluded
+    reason: "62 images stored above the tool folders: bundles of many instruments (visual check), no tool label"
+  - path: General_Surgery/General_Major/General_Set
+    object_kind: instrument_set
+    status: excluded
+    reason: "whole set photograph"
+  - {path: General_Surgery/General_Major/38_Deaver_Retractor, object_kind: surgical_instrument, status: exact_match, kb_type: "type:deaver_retractor", raw_variant: "38 (unit not stated)", evidence: [kb_canonical_name, frozen_name_index], rationale: "Deaver Retractor; the number is a size code (blade width in mm was only an unreviewed KB-audit assumption), kept as variant"}
+  - {path: General_Surgery/General_Major/50_Deaver_Retractor, object_kind: surgical_instrument, status: exact_match, kb_type: "type:deaver_retractor", raw_variant: "50 (unit not stated)", evidence: [kb_canonical_name, frozen_name_index], rationale: "as 38_Deaver_Retractor"}
+  - {path: General_Surgery/General_Major/75_Deaver_Retractor, object_kind: surgical_instrument, status: exact_match, kb_type: "type:deaver_retractor", raw_variant: "75 (unit not stated)", evidence: [kb_canonical_name, frozen_name_index], rationale: "as 38_Deaver_Retractor"}
+  - {path: General_Surgery/General_Major/6_Babcock_Tissue_Forceps, object_kind: surgical_instrument, status: exact_match, kb_type: "type:babcock_tissue_forceps", raw_variant: "6 (unit not stated)", evidence: [kb_canonical_name, frozen_name_index], rationale: "Babcock Tissue Forceps"}
+  - {path: General_Surgery/General_Major/8_Babcock_Tissue_Forceps, object_kind: surgical_instrument, status: exact_match, kb_type: "type:babcock_tissue_forceps", raw_variant: "8 (unit not stated)", evidence: [kb_canonical_name, frozen_name_index], rationale: "Babcock Tissue Forceps"}
+  - {path: General_Surgery/General_Major/6_Mayo_Needle_Holder, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:mayo_hegar_needle_holder", raw_variant: "6 (unit not stated)", evidence: [kb_verified_alias, frozen_name_index, visual_check], review: true, rationale: "'Mayo Needle Holder' is a verified alias of Mayo-Hegar Needle Holder in KB v1 and the frozen name index maps it there; images show ring-handled needle holders with short jaws and gold (tungsten-carbide) rings. The KB-v1 coverage audit had matched it only at family level, so the equivalence needs confirmation"}
+  - {path: General_Surgery/General_Major/8_Mayo_Needle_Holder, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:mayo_hegar_needle_holder", raw_variant: "8 (unit not stated)", evidence: [kb_verified_alias, frozen_name_index, visual_check], review: true, rationale: "as 6_Mayo_Needle_Holder"}
+  - {path: General_Surgery/General_Major/7_Metzenbaum_Scissors, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:metzenbaum_scissors", raw_variant: "7 (unit not stated)", evidence: [kb_verified_alias, frozen_name_index], rationale: "'Metzenbaum Scissors' is a verified alias"}
+  - {path: General_Surgery/General_Major/9_Metzenbaum_Scissors, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:metzenbaum_scissors", raw_variant: "9 (unit not stated)", evidence: [kb_verified_alias, frozen_name_index], rationale: "'Metzenbaum Scissors' is a verified alias"}
+  - {path: General_Surgery/General_Major/7_Microvascular_Needle_Holder, object_kind: surgical_instrument, status: exact_match, kb_type: "type:micro_needle_holder", raw_variant: "7 (unit not stated)", evidence: [kb_canonical_name_alternative], rationale: "canonical 'Micro / Microvascular Needle Holder'"}
+  - {path: General_Surgery/General_Major/8_Microvascular_Needle_Holder, object_kind: surgical_instrument, status: exact_match, kb_type: "type:micro_needle_holder", raw_variant: "8 (unit not stated)", evidence: [kb_canonical_name_alternative], rationale: "canonical 'Micro / Microvascular Needle Holder'"}
+  - {path: General_Surgery/General_Major/9_DeBakey_Dissector, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:debakey_atraumatic_forceps", raw_variant: "9 (unit not stated)", evidence: [kb_verified_alias, frozen_name_index], rationale: "'DeBakey Dissector' is a verified alias"}
+  - {path: General_Surgery/General_Major/9_DeBakey_Needle_Holder, object_kind: surgical_instrument, status: exact_match, kb_type: "type:debakey_needle_holder", raw_variant: "9 (unit not stated)", evidence: [kb_canonical_name, frozen_name_index], rationale: "DeBakey Needle Holder"}
+  - {path: General_Surgery/General_Major/Allis_Tissue_Forceps, object_kind: surgical_instrument, status: exact_match, kb_type: "type:allis_tissue_forceps", evidence: [kb_canonical_name, frozen_name_index], rationale: "Allis Tissue Forceps"}
+  - {path: General_Surgery/General_Major/Balfour_Retractor, object_kind: surgical_instrument, status: exact_match, kb_type: "type:balfour_retractor", evidence: [kb_canonical_name, visual_check], rationale: "the only Balfour type ('Balfour Abdominal Retractor'; the folder omits the descriptor 'Abdominal'); images show the self-retaining frame"}
+  - {path: "General_Surgery/General_Major/Ball_&_Socket_Towel_Clips", object_kind: surgical_instrument, status: novel_type, kb_taxonomy_type: "type:ball_socket_towel_clamp", l2: "Ball-and-Socket Towel Clamp", l1: Clamps, l1_basis: "KB taxonomy family towel_clamps (benchmark L1 Clamps)", evidence: [kb_taxonomy_type_without_references, visual_check], review: true, rationale: "KB v1 taxonomy defines ball_socket_towel_clamp but it has no retrieval references (not among the 94 types); must not be mapped to Backhaus. Sampled frames also show a long haemostat next to the clip"}
+  - {path: General_Surgery/General_Major/Bonneys_Non_Toothed_Dissector, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:bonney_forceps", raw_variant: non-toothed, evidence: [kb_verified_alias, frozen_name_index, frozen_variant_rule], review: true, rationale: "'Bonney's Dissector' is a verified alias; tooth pattern is a variant attribute under the frozen L2 normaliser (bp1_taxonomy_v1) and KB v1 has one Bonney type, so toothed and non-toothed share the L2"}
+  - {path: General_Surgery/General_Major/Bonneys_Toothed_Dissector, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:bonney_forceps", raw_variant: toothed, evidence: [kb_verified_alias, frozen_name_index, frozen_variant_rule], rationale: "'Bonney's Dissector' is a verified alias"}
+  - {path: General_Surgery/General_Major/Crile_Artery_Forceps, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:crile_hemostatic_forceps", evidence: [kb_verified_alias, frozen_name_index], rationale: "'Crile Artery Forceps' is a verified alias"}
+  - {path: General_Surgery/General_Major/Curved_Mayo_Scissors, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:mayo_scissors", raw_variant: curved, evidence: [kb_verified_alias, frozen_name_index], rationale: "'Mayo Scissors' is a verified alias; curvature is a variant"}
+  - {path: General_Surgery/General_Major/Dressing_Scissors, object_kind: surgical_instrument, status: family_only, l1: Scissors, candidates: ["type:standard_surgical_scissors", "type:bandage_dressing_scissors"], evidence: [frozen_name_index, kb_taxonomy_rule, visual_check], review: true, rationale: "the frozen L2 normaliser maps 'Dressing Scissors' to Standard Surgical Scissors, the KB taxonomy rule maps 'dressing scissors' to Bandage / Dressing Scissors (Lister); the images show straight sharp/blunt operating scissors without the Lister probe tip"}
+  - {path: General_Surgery/General_Major/Gillies_Toothed_Dissector, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:gillies_forceps", raw_variant: toothed, evidence: [kb_verified_alias, frozen_name_index], rationale: "'Gillies Dissector' is a verified alias"}
+  - {path: General_Surgery/General_Major/Lahey_Forceps, object_kind: surgical_instrument, status: exact_match, kb_type: "type:lahey_forceps", evidence: [kb_canonical_name, frozen_name_index, visual_check], rationale: "Lahey Forceps (the KB type covers the Lahey designs; images show long ring-handled forceps)"}
+  - {path: General_Surgery/General_Major/Large_Langebeck_Retractor, object_kind: surgical_instrument, status: exact_match, kb_type: "type:langenbeck_retractor", raw_variant: large, evidence: [kb_canonical_name], spelling: "Langebeck -> Langenbeck", rationale: "misspelt eponym; no other type is close"}
+  - {path: General_Surgery/General_Major/Large_Olliers_Retractor, object_kind: surgical_instrument, status: novel_type, kb_taxonomy_type: "type:ollier_retractor", l2: "Ollier Rake Retractor", l1: Retractors, l1_basis: "KB taxonomy family retractors_handheld", raw_variant: large, evidence: [kb_taxonomy_type_without_references], rationale: "KB v1 taxonomy defines ollier_retractor without retrieval references"}
+  - {path: General_Surgery/General_Major/Small_Olliers_Retractor, object_kind: surgical_instrument, status: novel_type, kb_taxonomy_type: "type:ollier_retractor", l2: "Ollier Rake Retractor", l1: Retractors, l1_basis: "KB taxonomy family retractors_handheld", raw_variant: small, evidence: [kb_taxonomy_type_without_references, visual_check], rationale: "as Large_Olliers_Retractor; sampled frames also show a Morris-type retractor"}
+  - {path: General_Surgery/General_Major/Littlewood_Tissue_Forceps, object_kind: surgical_instrument, status: novel_type, kb_taxonomy_type: "type:littlewood_tissue_forceps", l2: "Littlewood Tissue Forceps", l1: Clamps, l1_basis: "KB taxonomy family tissue_grasping_forceps", evidence: [kb_taxonomy_type_without_references], rationale: "KB v1 taxonomy defines littlewood_tissue_forceps without retrieval references"}
+  - {path: General_Surgery/General_Major/Mayo_Artery_Forceps, object_kind: surgical_instrument, status: novel_type, l2: "Mayo Artery Forceps", l1: Clamps, l1_basis: "haemostatic forceps (benchmark L1 Clamps)", evidence: [visual_check], rationale: "no Mayo artery forceps type in KB v1; must not be mapped to a similar haemostat"}
+  - {path: General_Surgery/General_Major/Morris_Retractor, object_kind: surgical_instrument, status: novel_type, kb_taxonomy_type: "type:morris_retractor", l2: "Morris Retractor", l1: Retractors, l1_basis: "KB taxonomy family retractors_handheld", evidence: [kb_taxonomy_type_without_references, visual_check], rationale: "KB v1 taxonomy defines morris_retractor without retrieval references; sampled frames also show another retractor"}
+  - {path: General_Surgery/General_Major/No3_BP_Handles, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:scalpel_handle", raw_variant: "No. 3", evidence: [kb_verified_alias, frozen_name_index], rationale: "'BP Handle' is a verified alias"}
+  - {path: General_Surgery/General_Major/No4_BP_Handles, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:scalpel_handle", raw_variant: "No. 4", evidence: [kb_verified_alias, frozen_name_index], rationale: "'BP Handle' is a verified alias"}
+  - {path: General_Surgery/General_Major/No7_BP_Handles, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:scalpel_handle", raw_variant: "No. 7", evidence: [kb_verified_alias, frozen_name_index], rationale: "'BP Handle' is a verified alias"}
+  - {path: General_Surgery/General_Major/Robert_Artery_Forceps, object_kind: surgical_instrument, status: novel_type, l2: "Roberts Artery Forceps", l1: Clamps, l1_basis: "haemostatic forceps (benchmark L1 Clamps)", evidence: [visual_check], rationale: "no Roberts artery forceps type in KB v1; some sampled frames show several instruments"}
+  - {path: General_Surgery/General_Major/Sponge_Forceps, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:sponge_holding_forceps", evidence: [kb_verified_alias, frozen_name_index], rationale: "'Sponge Forceps' is a verified alias"}
+  - {path: General_Surgery/General_Major/St-Marks_Retractor, object_kind: surgical_instrument, status: novel_type, kb_taxonomy_type: "type:st_marks_retractor", l2: "St Mark's Retractor", l1: Retractors, l1_basis: "KB taxonomy family retractors_handheld", evidence: [kb_taxonomy_type_without_references, visual_check], rationale: "KB v1 taxonomy defines st_marks_retractor without retrieval references"}
+  - {path: General_Surgery/General_Major/Valley_Lab_Diathermy, object_kind: surgical_instrument, status: novel_type, l2: "Electrosurgical Pencil", l1: Electrosurgical Instruments, evidence: [visual_check], review: true, rationale: "'Valley Lab' is a brand; images show a hand-held electrosurgical pencil with its coiled cable (not the generator)"}
+  - {path: General_Surgery/General_Major/Watson_Cheyne_Probe, object_kind: surgical_instrument, status: novel_type, kb_taxonomy_type: "type:watson_cheyne_probe", l2: "Watson-Cheyne Probe / Dissector", l1: Depressors, l1_basis: "KB taxonomy family probes; bp1_taxonomy_v1 gives this family the benchmark L1 Depressors (via scleral depressors), kept unchanged", evidence: [kb_taxonomy_type_without_references, visual_check], review: true, rationale: "KB v1 taxonomy defines watson_cheyne_probe without retrieval references; sampled frames also show a dissecting forceps"}
+
+  # ---- Orthopaedics: folders the pattern rules below would get wrong or that map to a KB type
+  - {path: Orthopaedics/AO_Universal_Spinal_System/bacchus_towel_clip, object_kind: surgical_instrument, status: verified_alias, kb_type: "type:backhaus_towel_clamp", spelling: "bacchus -> Backhaus", evidence: [kb_verified_alias, visual_check], review: true, rationale: "'Towel Clip' is a verified alias of Backhaus Towel Clamp and 'bacchus' reads as a misspelling of Backhaus; images show ring-handled perforating towel clips, some frames also show a long forceps"}
+  - {path: Orthopaedics/AO_Modular_Hand_System/Hand_Instrument_Tray/Sharp_Hook, object_kind: surgical_instrument, status: exact_match, kb_type: "type:skin_hook", evidence: [kb_canonical_name_alternative, visual_check], review: true, rationale: "canonical 'Skin / Sharp Hook'; images show a single sharp hook with a long handle (orthopaedic use, larger than plastic-surgery skin hooks)"}
+  - {path: Orthopaedics/Synthes_LCP_Large_Fragment_Set/LCP_Large_Fragment_Instruments_Set/sharp_hook, object_kind: surgical_instrument, status: exact_match, kb_type: "type:skin_hook", evidence: [kb_canonical_name_alternative, visual_check], review: true, rationale: "as the AO sharp hook; some sampled frames also show a drill bit"}
+  - {path: Orthopaedics/AO_Modular_Hand_System/Hand_Instrument_Tray/Periosteal_Elevator, object_kind: surgical_instrument, status: exact_match, kb_type: "type:periosteal_elevator", evidence: [kb_canonical_name_alternative, visual_check], rationale: "canonical 'Periosteal Elevator / Raspatory'"}
+  - {path: Orthopaedics/Trimed_Wrist_Fixation_System/Trimed_Wrist_Instrument_Tray/Periosteal_Elevator, object_kind: surgical_instrument, status: exact_match, kb_type: "type:periosteal_elevator", evidence: [kb_canonical_name_alternative, visual_check], rationale: "canonical 'Periosteal Elevator / Raspatory'"}
+  - {path: Orthopaedics/AO_Modular_Hand_System/Hand_Instrument_Tray/Small_Hohman_Retractor_6mm_Short_Narrow_Tip, object_kind: surgical_instrument, status: exact_match, kb_type: "type:hohmann_retractor", raw_variant: "small, 6 mm, short narrow tip", spelling: "Hohman -> Hohmann", evidence: [kb_canonical_name, visual_check], rationale: "Hohmann Retractor"}
+  - {path: Orthopaedics/AO_Modular_Hand_System/Hand_Instrument_Tray/Small_Hohman_Retractor_8mm_Short_Narrow_Tip, object_kind: surgical_instrument, status: exact_match, kb_type: "type:hohmann_retractor", raw_variant: "small, 8 mm, short narrow tip", spelling: "Hohman -> Hohmann", evidence: [kb_canonical_name], rationale: "Hohmann Retractor"}
+  - {path: Orthopaedics/Trimed_Wrist_Fixation_System/Trimed_Wrist_Instrument_Tray/Baby_Hohman_Retractors, object_kind: surgical_instrument, status: exact_match, kb_type: "type:hohmann_retractor", raw_variant: baby, spelling: "Hohman -> Hohmann", evidence: [kb_canonical_name, visual_check], rationale: "Hohmann Retractor"}
+  - {path: Orthopaedics/AO_Modular_Hand_System/Hand_Instrument_Tray/Reduction_Forceps_with_Points_Soft_Lock_127mm, object_kind: surgical_instrument, status: exact_match, kb_type: "type:bone_holding_forceps", raw_variant: "with points, soft lock, 127 mm", evidence: [kb_canonical_name_alternative, visual_check], rationale: "canonical 'Bone Holding / Reduction Forceps'; pointed reduction forceps"}
+  - {path: Orthopaedics/AO_Modular_Hand_System/Hand_Instrument_Tray/Reduction_Forceps_with_Points_Wide_Soft_Lock_126mm, object_kind: surgical_instrument, status: exact_match, kb_type: "type:bone_holding_forceps", raw_variant: "with points, wide, soft lock, 126 mm", evidence: [kb_canonical_name_alternative], rationale: "canonical 'Bone Holding / Reduction Forceps'"}
+  - {path: Orthopaedics/Trimed_Wrist_Fixation_System/Trimed_Wrist_Instrument_Tray/Wire_Cutters, object_kind: surgical_instrument, status: exact_match, kb_type: "type:wire_cutting_pliers", evidence: [kb_canonical_name_alternative, visual_check], rationale: "canonical 'Wire Cutter / Pliers'; heavy compound wire cutter"}
+  - {path: Orthopaedics/Trimed_Wrist_Fixation_System/Trimed_Wrist_Instrument_Tray/Bone_Clamp, object_kind: surgical_instrument, status: family_only, l1: "Holding & Reduction Forceps", candidates: ["type:bone_holding_forceps"], evidence: [visual_check], review: true, rationale: "ring-handled ratcheted bone clamp with serrated jaws: a bone holding instrument, but 'Bone Clamp' is not a KB name or alias"}
+  - {path: Orthopaedics/AO_Modular_Hand_System/Hand_Instrument_Tray/Plate_Holding_Forceps_with_Swivel_Foot, object_kind: surgical_instrument, status: family_only, l1: "Holding & Reduction Forceps", candidates: ["type:bone_holding_forceps"], evidence: [visual_check], review: true, rationale: "reduction-forceps-like plate holding forceps with a swivel foot; not a KB name or alias"}
+  - {path: Orthopaedics/AO_Modular_Hand_System/Hand_Instrument_Tray/90mm_Termite_Forceps, object_kind: surgical_instrument, status: family_only, l1: "Holding & Reduction Forceps", candidates: ["type:bone_holding_forceps"], raw_variant: "90 mm", evidence: [visual_check], review: true, rationale: "small pointed reduction forceps for hand surgery ('termite'); not a KB name or alias"}
+  - {path: Orthopaedics/Centerpiece_Laminoplasty_Set/Laminoplasty_Instrument_Tray/Bone_Cutter, object_kind: surgical_instrument, status: family_only, l1: Bone Cutting Instruments, candidates: ["type:bone_cutting_forceps", "type:bone_rongeur"], evidence: [kb_taxonomy_rule, visual_check], review: true, rationale: "double-action bone cutter; the KB taxonomy rule reads 'bone cutter' as Bone Cutting Forceps, the jaws could also be a rongeur"}
+  - {path: Orthopaedics/AO_Modular_Hand_System/Hand_Instrument_Tray/Universal_Bending_Pliers, object_kind: surgical_instrument, status: family_only, l1: Pliers & Benders, candidates: ["type:wire_cutting_pliers"], evidence: [kb_taxonomy_rule, visual_check], review: true, rationale: "flat-nose bending pliers; the KB taxonomy rule puts 'bending pliers' under Wire Cutter / Pliers, but neither the canonical name nor an alias names plate-bending pliers"}
+  - {path: Orthopaedics/AO_Modular_Hand_System/Hand_Instrument_Tray/Bending_Cutting_Pliers, object_kind: surgical_instrument, status: family_only, l1: Pliers & Benders, candidates: ["type:wire_cutting_pliers"], evidence: [kb_taxonomy_rule, visual_check], review: true, rationale: "combination bending and cutting pliers"}
+  - {path: Orthopaedics/VA_Clavicle_Plating_Set/Clavicle_Instrument_Tray/Bending_Pliers, object_kind: surgical_instrument, status: family_only, l1: Pliers & Benders, candidates: ["type:wire_cutting_pliers"], evidence: [kb_taxonomy_rule, visual_check], review: true, rationale: "plate-bending pliers with a long lever"}
+  - {path: Orthopaedics/Trimed_Wrist_Fixation_System/Trimed_Wrist_Instrument_Tray/Wire_Bender, object_kind: surgical_instrument, status: family_only, l1: Pliers & Benders, candidates: ["type:wire_cutting_pliers"], evidence: [visual_check], review: true, rationale: "small wire-bending pliers"}
+  - {path: Orthopaedics/AO_Universal_Spinal_System/wires_and_drills, object_kind: ambiguous, status: ambiguous, reason: "one folder for several object types (wires, drills, an instrument with a handle) - no single label"}
+  - {path: Orthopaedics/Synthes_LCP_Large_Fragment_Set/Day8, object_kind: ambiguous, status: excluded, reason: "photographs of an inventory binder, not an instrument"}
+  - {path: Orthopaedics/Trimed_Wrist_Fixation_System/Trimed_Wrist_Instrument_Tray/Pin_Clamp, object_kind: ambiguous, status: ambiguous, review: true, reason: "'Pin Clamp' in an instrument tray: either an instrument or an external-fixation component; not decided"}
+  - {path: Orthopaedics/Trimed_Wrist_Fixation_System/Trimed_Wrist_Instrument_Tray/Pick, object_kind: surgical_instrument, status: novel_type, l2: "Pick (bent-tip probe)", l1: "Awls, Probes & Trocars", evidence: [visual_check], rationale: "probe with a bent pointed tip"}
+  - {path: Orthopaedics/Trimed_Wrist_Fixation_System/Trimed_Wrist_Instrument_Tray/TRX_Gripper, object_kind: surgical_instrument, status: novel_type, l2: "Screwdriver", l1: Screwdrivers & Drivers, evidence: [visual_check], rationale: "screwdriver-like gripper with a blue handle"}
+  - {path: Orthopaedics/Hoffman_Compact/hoffman-4-hole-guide-block, object_kind: surgical_instrument, status: novel_type, l2: "Pin Guide Block", l1: Drill Guides & Sleeves, rationale: "multi-hole pin guide of the external fixator"}
+  - {path: Orthopaedics/AO_Modular_Hand_System/1.0-1.3mm_Hand_Module_Case/1.0-1.3mm_Hand_Module_Set, object_kind: instrument_set, status: excluded, reason: "set photograph"}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Ordered rules for every other folder: the first rule whose pattern (case-insensitive regex) matches the folder
+# name is used. Written from the folder names; implants and fixation components are excluded by object, not by word:
+# instrument rules come first, so 'Plate_Holder_Forcep_Type' or 'Countersink_for_..._Screws' are instruments.
+rules:
+  # sets, trays, caddies, extra images
+  - {pattern: '(_|-)(tray|caddy)$', object_kind: tray, status: excluded, reason: "tray / caddy photograph"}
+  - {pattern: '(_|-|^)(set|extra_images)$', object_kind: instrument_set, status: excluded, reason: "set photograph / mixed extra images"}
+  - {pattern: '^(lcp_large_fragment_instruments|lcp_large_fragments_plates|lcp_clavicle_plates|va-lcp-ant-clavicle-plates)$', object_kind: instrument_set, status: excluded, reason: "group photograph of a whole set or plate collection"}
+  # instruments (G3 pool: reliable L2, not covered by the 94 KB retrieval types)
+  - {pattern: 'plate_holder|plate_holding|screw_and_plate_holding', object_kind: surgical_instrument, status: novel_type, l2: "Plate Holding Forceps", l1: "Holding & Reduction Forceps"}
+  - {pattern: 'rod_holder', object_kind: surgical_instrument, status: novel_type, l2: "Rod Holder", l1: "Holding & Reduction Forceps"}
+  - {pattern: 'spreader', object_kind: surgical_instrument, status: novel_type, l2: "Spreader Forceps", l1: "Spreading & Tensioning Instruments"}
+  - {pattern: 'tension_device', object_kind: surgical_instrument, status: novel_type, l2: "Articulated Tension Device", l1: "Spreading & Tensioning Instruments"}
+  - {pattern: 'cobra_retractor', object_kind: surgical_instrument, status: novel_type, l2: "Cobra Retractor", l1: Retractors, l1_basis: "hand-held retractor (benchmark L1 Retractors)"}
+  - {pattern: 'depth[ _-]?gu?a?u?ge|depth_measure', object_kind: surgical_instrument, status: novel_type, l2: "Depth Gauge", l1: Depth Gauges, kb_taxonomy_type: "type:depth_gauge", evidence: [kb_taxonomy_type_without_references]}
+  - {pattern: 'countersink', object_kind: surgical_instrument, status: novel_type, l2: "Countersink", l1: Drilling & Tapping Instruments}
+  - {pattern: '(^|_)tap_', object_kind: surgical_instrument, status: novel_type, l2: "Bone Tap", l1: Drilling & Tapping Instruments}
+  - {pattern: 'drill[_-]?bit|twist_drill|fluted_drill', object_kind: surgical_instrument, status: novel_type, l2: "Drill Bit", l1: Drilling & Tapping Instruments}
+  - {pattern: 'drill_guide|drill_sleeve|quick_guide|peg_guides|dorsal_guide|volar_guide|drill_sleeve_2\.7', object_kind: surgical_instrument, status: novel_type, l2: "Drill Guide / Sleeve", l1: Drill Guides & Sleeves}
+  - {pattern: 'screwdriver(?!_sleeve)|driver_shaft', object_kind: surgical_instrument, status: novel_type, l2: "Screwdriver", l1: Screwdrivers & Drivers}
+  - {pattern: 'extraction_bolt', object_kind: surgical_instrument, status: novel_type, l2: "Screw Extraction Bolt", l1: Screwdrivers & Drivers}
+  - {pattern: 'wrench|spanner|uss_key', object_kind: surgical_instrument, status: novel_type, l2: "Wrench / Spanner", l1: Wrenches & Keys}
+  - {pattern: 'bending_iron|plate_bender', object_kind: surgical_instrument, status: novel_type, l2: "Plate Bending Iron", l1: Pliers & Benders}
+  - {pattern: 'impactor', object_kind: surgical_instrument, status: novel_type, l2: "Impactor", l1: Impactors & Mallets}
+  - {pattern: 'awl', object_kind: surgical_instrument, status: novel_type, l2: "Awl", l1: "Awls, Probes & Trocars"}
+  - {pattern: 'pedicle_probe|feeler_probe', object_kind: surgical_instrument, status: novel_type, l2: "Pedicle / Feeler Probe", l1: "Awls, Probes & Trocars"}
+  - {pattern: 'trocar', object_kind: surgical_instrument, status: novel_type, l2: "Trocar", l1: "Awls, Probes & Trocars"}
+  - {pattern: 'bone_graft_funnel', object_kind: surgical_instrument, status: novel_type, l2: "Bone Graft Funnel", l1: Other Orthopaedic Instruments}
+  - {pattern: '_trial$', object_kind: surgical_instrument, status: novel_type, l2: "Laminoplasty Trial (sizer)", l1: Other Orthopaedic Instruments}
+  # attachments and modular components of instruments (excluded: not an independently used operating instrument)
+  - {pattern: 'handle|chuck|holding_sleeve|screwdriver_sleeve|uss_holding_sleeve|bolt_cutter_head|attachment|peg_extender|torque_limiter', object_kind: instrument_attachment, status: excluded, reason: "handle / chuck / sleeve / modular attachment"}
+  # implants and fixation-system components (excluded)
+  - {pattern: 'rod|coupl|post|clamp', object_kind: fixation_component, status: excluded, reason: "external / spinal fixation component (rod, coupling, post, pin clamp)"}
+  - {pattern: 'plate|screw|peg|k-wire|washer|sled|sfc_|buttress_pin|apex|lc-dcp|\d_hole', object_kind: implant, status: excluded, reason: "implant (plate, screw, peg, pin, wire, washer, clip)"}

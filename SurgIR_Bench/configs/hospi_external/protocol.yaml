@@ -1,0 +1,48 @@
+# HOSPI-Tools external validation, phases 0-2 (docs/hospi_external_validation_protocol.md).
+# Fixed before any HOSPI encoding or retrieval. Nothing here may be changed after seeing HOSPI retrieval results.
+version: hospi_external_v1
+
+dataset:
+  name: "HOSPI-Tools Dataset - DSLR"
+  source: "Zenodo record 5895068, v1 (Rodrigues, University of Waikato), CC BY 4.0, Hospitools_Dataset_DSLR.zip"
+  root: Hospitools_Dataset_DSLR            # relative to SurgIR_Bench; --dataset-root or SURGIR_HOSPI_ROOT override
+  hierarchy: "speciality / pack / [set /] tool folder; images only in tool folders (checked by the audit)"
+
+audit:
+  hash_bits: 64                            # pHash and dHash, 8x8, imagehash, on the EXIF-oriented RGB image
+  near_duplicate_max_hamming: 4            # pHash; candidates for manual review only (same threshold as the KB image QC)
+  cross_dataset_max_hamming: 4             # pHash, HOSPI against the KB / FineG references / UFG-SIC
+  comparison_sets:                         # every image file under these folders is hashed
+    kb_v1_images: ../data/images           # SurgIR-KB v1 image store (manufacturer images)
+    kb_later_versions: ../data             # everything else under the KB data folder (KB v2 / v3 sources, parts, raw)
+    fineg_kb_v1_references: knowledge/fineg_kb_v1/images     # the 373 R14 / R2 representative references
+    ufg_sic: FGVC12_CVPR2025_Datasets
+  previous_exposure:
+    pilot_predictions:                     # HOSPI retrieval pilot (2026-11-26, DINOv2, 50 General_Major images)
+      - ../experiments/hospi_retrieval_pilot/results/pad/predictions.jsonl
+      - ../experiments/hospi_retrieval_pilot/results/crop_white/predictions.jsonl
+    text_search_roots:                     # outputs searched for HOSPI file names / paths (text files only)
+      - ../data
+      - ../reports
+      - ../experiments
+      - results
+      - retrieval
+      - knowledge
+      - logs
+      - benchmark
+      - annotations
+      - reports
+    text_search_patterns: ["hospitools", "hospi-tools", "hospi_tools", "general_major", "hoffman_compact"]
+
+taxonomy:
+  mapping_table: configs/hospi_external/label_mapping.yaml
+  frozen_taxonomy: benchmark/phase1_taxonomy_v1.json         # bp1_taxonomy_v1 (94 KB types, benchmark L1, dev_seen_types)
+  frozen_taxonomy_sha256: null                               # filled by build_hospi_taxonomy.py into the freeze record
+  main_l2_statuses: [exact_match, verified_alias]            # the only statuses that enter G1 / G2
+  image_exclusions: configs/hospi_external/image_exclusions.json   # image-level review of G1 / G2 frames (optional until reviewed)
+  # frames that show an instrument of another type are excluded; several instruments of the folder's own type stay in
+
+outputs:
+  manifests: data/manifests                # git-ignored (labels + local paths)
+  audit_cache: data/hospi/_audit_cache
+  reports: reports                         # git-ignored

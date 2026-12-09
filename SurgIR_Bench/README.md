@@ -1489,6 +1489,40 @@ for C in C2 C3; do $PY scripts/run_controlled_rar_surgir.py --condition $C --spl
 $PY scripts/eval_controlled_rar_surgir.py evaluate
 ```
 
+## 10s. HOSPI-Tools external validation, phases 0-2 (frozen KB, single view, no VLM)
+
+Protocol: `docs/hospi_external_validation_protocol.md`. Mapping rules and review items: `docs/hospi_taxonomy_mapping_rules.md`.
+Results: `docs/hospi_external_validation_results.md`. Everything frozen: KB v1, the 94 types, the 373 references,
+SigLIP2 / DINOv2 and their caches, the R13 texts, RRF k = 60, the UFG-SIC taxonomy and results.
+
+* **Phase 0** (`scripts/audit_hospi_dataset.py`, `scripts/build_hospi_taxonomy.py`, `configs/hospi_external/`): full scan of
+  `Hospitools_Dataset_DSLR` (24,924 images, all valid), exact and pHash duplicates, leakage against the KB, the references,
+  UFG-SIC and the 2026-11 HOSPI pilot, the raw folder -> L1 / L2 mapping table, groups G1 / G2 / G3 pool / G4 / Excluded, label-free
+  inference manifests and a freeze record (`data/manifests/`, local). The mapping is **proposed**: 19 folders need the user's review,
+  plus the frame-level review (`scripts/hospi_image_review_page.py`).
+* **Phase 1** (`src/surgir_bench/retrieval/views.py`, `scripts/run_view_ablation.py`): R2 / R12b / R13 / R14 for any number of query
+  views; 15 regression gates (dual view identical to B12-B15 and the confirmation run); UFG-SIC test_v2 TopCam / SideView / dual ablation.
+* **Phase 2** (`scripts/run_hospi_retrieval.py`, `scripts/eval_hospi_retrieval.py`, `src/surgir_bench/evaluation/hospi_eval.py`):
+  H01 DINOv2, H02 SigLIP2 I2I, H03 SigLIP2 I2T, H04 SurgIR-R on single HOSPI images (topCam reference-rotation protocol, 94 types).
+  `run` refuses until the mapping is approved.
+
+```bash
+../.venv/bin/python scripts/audit_hospi_dataset.py
+../.venv/bin/python scripts/build_hospi_taxonomy.py
+../.venv/bin/python scripts/run_view_ablation.py rank && ../.venv/bin/python scripts/run_view_ablation.py evaluate
+../.venv/bin/python scripts/run_hospi_retrieval.py smoke
+../.venv/bin/python scripts/run_hospi_retrieval.py run && ../.venv/bin/python scripts/eval_hospi_retrieval.py   # after approval
+```
+
+Results so far (2026-12-09):
+
+| Item | Value |
+|---|---|
+| G1 / G2 / G3 pool / G4 images | 1,654 / 1,670 / 6,815 / 585 (23 KB-covered L2 of 54 eligible; image coverage GS 73.7%, Ortho 9.4%) |
+| Leakage | no HOSPI image in the KB, the references or UFG-SIC; 50 pilot images excluded; the KB vocabulary and the pilot had seen every GS G1 / G2 type |
+| UFG-SIC R14 L2, TopCam / SideView / dual | 36.4% / 5.2% / 30.8% (dual - TopCam -5.6, Holm p 0.017; exploratory) |
+| HOSPI H01-H04 | waiting for the mapping review |
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1513,6 +1547,7 @@ $PY scripts/eval_controlled_rar_surgir.py evaluate
 | Next Generation phase 5, cross-VLM validation (§10p) | implemented, tested and run (API runs by the user, 2026-12-07), exploratory: candidate assistance holds for both models; the top-20 degradation is model-dependent (interaction +20.2, Holm p=0.0024); H4 gives no recognition gain under controlled decoding; see `docs/ng5_cross_vlm_dev_v2.md`; M4 not run; **not run on test_v2** |
 | Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | implemented, tested and run (6A on one A100, 6B / 6C API runs by the user, 2026-12-08), exploratory: R14 beats the image-only retrievers but not R13; controlled thinking gives H4 no reliable gain; fixed references add nothing reliable; 6C ran about 2 h after T0 / T1 (amendment 6a); see `docs/ng6_reasoning_visual_knowledge_dev_v2.md`; **not run on test_v2** |
 | Benchmark phase 1, UFG-SIC comparative evaluation B01-B15 (§10r) | run and evaluated once on test_v2 (2026-12-08; supplementary benchmark, test_v2 was already unblinded): SurgIR best without task labels (L2 30.8%), equal to its own R14 retrieval (VLM adds +0.0); supervised baselines 85-91% under image-pair-level isolation only; see `docs/benchmark_phase1_results_ufgsic.md`; amendment 2 (B16 RAR, B17 G2D; `docs/benchmark_rar_g2d_method_audit.md`) run and evaluated once (2026-12-08): L2 8.3% / 0.0%, SurgIR better by +22.5 / +30.8; amendment 3 (exploratory, SigLIP2 instead of CLIP): L2 23.4% / 14.3%, SurgIR better by +7.4 (class interval crosses 0) / +16.5; controlled comparison C0-C4 (2026-12-09): only the retriever helps (C2 - C1 +15.9); no VLM step beats R14 direct |
+| HOSPI-Tools external validation, phases 0-2 (§10s) | phase 0 done with the mapping proposed (19 review items + frame review open); phase 1 done (TopCam-only R14 36.4% vs dual 30.8% on test_v2, exploratory); phase 2 implemented and smoke-tested, formal run waits for the review |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
