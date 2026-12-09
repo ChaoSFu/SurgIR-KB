@@ -60,6 +60,7 @@ def main() -> int:
     ap.add_argument("--dataset-root", default=os.environ.get("SURGIR_HOSPI_ROOT"))
     ap.add_argument("--cases-per-category", type=int, default=12)
     ap.add_argument("--no-html", action="store_true")
+    ap.add_argument("--cases", help="path of the local case page (default: derived from --report)")
     ap.add_argument("--exclude", help="image-level exclusion list (JSON with 'excluded': [{sample_id, reason}]), e.g. "
                                       "configs/hospi_external/amendment_1_single_instrument.json; the frozen run is scored on the rest")
     a = ap.parse_args()
@@ -168,7 +169,8 @@ def main() -> int:
                                     k["R@5"], k["R@20"], k["MRR"], v["folder_macro_L2_acc"], v["n_folders"]])
     rep.with_suffix(".md").write_text(markdown(report), encoding="utf-8")
     if not a.no_html:
-        write_cases(rep.with_name(rep.name + "_cases.html") if a.exclude else rep.with_name("hospi_frozen_kb_cases.html"), cats, rows, rk, gtl, tax, l1map, names, root, a.cases_per_category)
+        cases_path = resolve_path(a.cases) if a.cases else (rep.with_name(rep.name + "_cases.html") if a.exclude else rep.with_name("hospi_frozen_kb_cases.html"))
+        write_cases(cases_path, cats, rows, rk, gtl, tax, l1map, names, root, a.cases_per_category)
     print(f"wrote {rel_to_bench(rep)}.{{md,json,csv}}")
     return 0
 

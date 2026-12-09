@@ -3,7 +3,7 @@
 Status (2026-12-09):
 - **Phase 0:** done. The project owner approved the mapping table (all 19 review items as proposed) on 2026-12-09, before any HOSPI retrieval result. The frame-level review was not done, so the formal run uses folder labels (`--folder-labels-only`); this is recorded as a limitation.
 - **Phase 1:** done.
-- **Phase 2:** done. One formal run on G1 + G2 after the approval commit (Mac MPS, folder labels). It was re-scored on single-instrument frames under amendment 1 (§8a). Results: `docs/hospi_external_validation_results.md`.
+- **Phase 2:** done. One formal run on G1 + G2 after the approval commit (Mac MPS). Primary result: single-instrument frames (amendment 1, §8a). Sensitivity analysis: folder labels. Results: `docs/hospi_external_validation_results.md`.
 
 Results: `docs/hospi_external_validation_results.md`. Mapping rules: `docs/hospi_taxonomy_mapping_rules.md`.
 
@@ -302,7 +302,7 @@ Stop after Phase 2. A poor R14 result is reported as it is. Classes are not remo
 **Analysis.**
 - The frozen rankings of the same run are re-scored without the excluded images (`eval_hospi_retrieval.py --exclude …`). There is no re-encoding and no change to any method. Every image is retrieved independently, so its ranking does not depend on the others.
 - Same tables, statistics and units as §7.2.
-- Both analyses are reported: the pre-registered folder-label run and the amended single-instrument analysis.
+- Both analyses are reported. On 2026-12-09, after both had been seen, the project owner designated the single-instrument analysis as the **primary** result. The pre-registered folder-label analysis is reported as a sensitivity analysis. All primary comparisons agree in direction and Holm significance between the two.
 - The amendment is post hoc. It is defined by image content, not by retrieval outcome or class difficulty.
 
 ## 9. Commands (Mac, from `SurgIR_Bench/`)
@@ -347,8 +347,14 @@ Phase 2 formal run, after approval:
 ../.venv/bin/python scripts/eval_hospi_retrieval.py
 ```
 
-Amendment 1 (single-instrument frames):
+Primary result (amendment 1, single-instrument frames):
 
 ```bash
-../.venv/bin/python scripts/eval_hospi_retrieval.py --exclude configs/hospi_external/amendment_1_single_instrument.json --report reports/hospi_frozen_kb_retrieval_single_instrument
+../.venv/bin/python scripts/eval_hospi_retrieval.py --exclude configs/hospi_external/amendment_1_single_instrument.json --report reports/hospi_frozen_kb_retrieval --cases reports/hospi_frozen_kb_cases.html
+```
+
+Sensitivity analysis (folder labels):
+
+```bash
+../.venv/bin/python scripts/eval_hospi_retrieval.py --report reports/hospi_frozen_kb_retrieval_folder_labels --cases reports/hospi_frozen_kb_cases_folder_labels.html
 ```

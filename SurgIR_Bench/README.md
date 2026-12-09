@@ -1499,7 +1499,7 @@ SigLIP2 / DINOv2 and their caches, the R13 texts, RRF k = 60, the UFG-SIC taxono
   `Hospitools_Dataset_DSLR` (24,924 images, all valid), exact and pHash duplicates, leakage against the KB, the references,
   UFG-SIC and the 2026-11 HOSPI pilot, the raw folder -> L1 / L2 mapping table, groups G1 / G2 / G3 pool / G4 / Excluded, label-free
   inference manifests and a freeze record (`data/manifests/`, local). The mapping is **proposed**: 19 folders need the user's review,
-  plus the frame-level review (`scripts/hospi_image_review_page.py`); approved 2026-12-09 as proposed, frame review not done.
+  plus the frame-level review (`scripts/hospi_image_review_page.py`); approved 2026-12-09 as proposed; the G1 + G2 frames were then reviewed for multiple instruments (amendment 1, 1,139 of 3,324 excluded).
 * **Phase 1** (`src/surgir_bench/retrieval/views.py`, `scripts/run_view_ablation.py`): R2 / R12b / R13 / R14 for any number of query
   views; 15 regression gates (dual view identical to B12-B15 and the confirmation run); UFG-SIC test_v2 TopCam / SideView / dual ablation.
 * **Phase 2** (`scripts/run_hospi_retrieval.py`, `scripts/eval_hospi_retrieval.py`, `src/surgir_bench/evaluation/hospi_eval.py`):
@@ -1521,8 +1521,8 @@ Results so far (2026-12-09):
 | G1 / G2 / G3 pool / G4 images | 1,654 / 1,670 / 6,815 / 585 (23 KB-covered L2 of 54 eligible; image coverage GS 73.7%, Ortho 9.4%) |
 | Leakage | no HOSPI image in the KB, the references or UFG-SIC; 50 pilot images excluded; the KB vocabulary and the pilot had seen every GS G1 / G2 type |
 | UFG-SIC R14 L2, TopCam / SideView / dual | 36.4% / 5.2% / 30.8% (dual - TopCam -5.6, Holm p 0.017; exploratory) |
-| HOSPI G1 + G2 L2, DINOv2 / SigLIP2 I2I / I2T / SurgIR-R | 10.0 / 17.4 / 30.1 / 27.2% (G1 46.7%, G2 7.8% for SurgIR-R); SurgIR-R beats I2I (+9.7, Holm p 0.048) and DINOv2 (+17.1), not I2T (-2.9, n.s.) |
-| Same, single-instrument frames only (amendment 1, post hoc; 2,185 of 3,324 images) | 10.5 / 18.0 / 34.1 / 30.8% (G1 55.1%, G2 9.9%); SurgIR-R - I2I +12.8 and - DINOv2 +20.3 (Holm p 0.027 each), - I2T -3.2 (n.s.) |
+| HOSPI G1 + G2 L2, DINOv2 / SigLIP2 I2I / I2T / SurgIR-R, primary: single-instrument frames (2,185 images, amendment 1) | 10.5 / 18.0 / 34.1 / 30.8% (G1 55.1%, G2 9.9% for SurgIR-R); SurgIR-R - I2I +12.8 and - DINOv2 +20.3 (Holm p 0.027 each), - I2T -3.2 (n.s.) |
+| Sensitivity analysis: folder labels, all 3,324 G1 + G2 images (pre-registered) | 10.0 / 17.4 / 30.1 / 27.2% (G1 46.7%, G2 7.8%); same conclusions |
 
 ## 11. Status and known issues
 
@@ -1548,7 +1548,7 @@ Results so far (2026-12-09):
 | Next Generation phase 5, cross-VLM validation (§10p) | implemented, tested and run (API runs by the user, 2026-12-07), exploratory: candidate assistance holds for both models; the top-20 degradation is model-dependent (interaction +20.2, Holm p=0.0024); H4 gives no recognition gain under controlled decoding; see `docs/ng5_cross_vlm_dev_v2.md`; M4 not run; **not run on test_v2** |
 | Next Generation phase 6, fair retrieval baseline + controlled reasoning + visual knowledge (§10q) | implemented, tested and run (6A on one A100, 6B / 6C API runs by the user, 2026-12-08), exploratory: R14 beats the image-only retrievers but not R13; controlled thinking gives H4 no reliable gain; fixed references add nothing reliable; 6C ran about 2 h after T0 / T1 (amendment 6a); see `docs/ng6_reasoning_visual_knowledge_dev_v2.md`; **not run on test_v2** |
 | Benchmark phase 1, UFG-SIC comparative evaluation B01-B15 (§10r) | run and evaluated once on test_v2 (2026-12-08; supplementary benchmark, test_v2 was already unblinded): SurgIR best without task labels (L2 30.8%), equal to its own R14 retrieval (VLM adds +0.0); supervised baselines 85-91% under image-pair-level isolation only; see `docs/benchmark_phase1_results_ufgsic.md`; amendment 2 (B16 RAR, B17 G2D; `docs/benchmark_rar_g2d_method_audit.md`) run and evaluated once (2026-12-08): L2 8.3% / 0.0%, SurgIR better by +22.5 / +30.8; amendment 3 (exploratory, SigLIP2 instead of CLIP): L2 23.4% / 14.3%, SurgIR better by +7.4 (class interval crosses 0) / +16.5; controlled comparison C0-C4 (2026-12-09): only the retriever helps (C2 - C1 +15.9); no VLM step beats R14 direct |
-| HOSPI-Tools external validation, phases 0-2 (§10s) | phase 0 done, mapping approved as proposed (frame review not done); phase 1 done (TopCam-only R14 36.4% vs dual 30.8% on test_v2, exploratory); phase 2 run once after the mapping approval (2026-12-09): SurgIR-R L2 27.2% on 3,324 KB-covered HOSPI images (G1 46.7%, G2 7.8%), better than SigLIP2 I2I / DINOv2 but not than the text channel alone (30.1%); single-instrument frames only (amendment 1): 30.8% vs I2T 34.1%; 67% of eligible images are of types KB v1 does not cover; see `docs/hospi_external_validation_results.md` |
+| HOSPI-Tools external validation, phases 0-2 (§10s) | phase 0 done, mapping approved as proposed, multi-instrument frames of G1 + G2 reviewed (amendment 1); phase 1 done (TopCam-only R14 36.4% vs dual 30.8% on test_v2, exploratory); phase 2 run once after the mapping approval (2026-12-09); primary result on 2,185 single-instrument KB-covered images: SurgIR-R L2 30.8% (G1 55.1%, G2 9.9%), better than SigLIP2 I2I / DINOv2 but not than the text channel alone (34.1%); folder-label sensitivity analysis 27.2% vs 30.1%; 67% of eligible images are of types KB v1 does not cover; see `docs/hospi_external_validation_results.md` |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
