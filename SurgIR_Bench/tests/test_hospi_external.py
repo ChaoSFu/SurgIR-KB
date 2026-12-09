@@ -371,6 +371,23 @@ def test_eval_script_end_to_end_synthetic(tmp_path, monkeypatch):
     assert (rep / "out.csv").read_text().startswith("population,unit,method")
 
 
+def test_eval_script_exclusion_list(tmp_path, monkeypatch):
+    ev = load_script("eval_hospi_retrieval")
+    proto, run, rep = synthetic_phase2(tmp_path)
+    ex = tmp_path / "ex.json"
+    write_json(ex, {"version": "t", "criterion": "multi", "excluded": [{"sample_id": "s0", "reason": "multiple_instruments"},
+                                                                       {"sample_id": "s5", "reason": "multiple_instruments"}]})
+    monkeypatch.setattr("sys.argv", ["eval", "--protocol", str(proto), "--run", str(run), "--report", str(rep / "amended"), "--no-html",
+                                     "--exclude", str(ex)])
+    assert ev.main() == 0
+    r = read_json(rep / "amended.json")
+    assert r["n_images"] == 6 and r["amendment"]["n_excluded"] == 2 and r["results"]["G1"]["all"]["H04"]["n"] == 2
+    assert "Amendment" in (rep / "amended.md").read_text()
+    write_json(ex, {"excluded": [{"sample_id": "nope"}]})
+    with pytest.raises(SystemExit, match="not G1"):
+        ev.main()
+
+
 def test_eval_script_refuses_smoke_runs(tmp_path, monkeypatch):
     ev = load_script("eval_hospi_retrieval")
     proto, run, rep = synthetic_phase2(tmp_path, mode="smoke")

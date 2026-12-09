@@ -285,6 +285,26 @@ Stop after Phase 2. A poor R14 result is reported as it is. Classes are not remo
 4. **Multi-instrument frames.** These are identified by folder and by the image-level review (pending), not by an automatic detector, because no model may define the ground truth.
 5. **EXIF.** EXIF orientation is not applied, so the frozen loaders are kept. Under `rotated_refs`, I2I is invariant to 90° steps. DINOv2 and I2T see the stored orientation.
 
+## 8a. Amendment 1: single-instrument frames only (post hoc, 2026-12-09)
+
+**Decision and timing.** The project owner decided to exclude every G1 / G2 image that contains more than one instrument. The decision was made after the first formal run had been evaluated on folder labels (commit ebeb6bc). The original specification had already said "多器械混合图片暂不纳入". The first run used folder labels only because the frame-level review was not done.
+
+**Criterion.** A frame is excluded if it shows more than one instrument, whole or partial, of any type. This includes several instruments of the folder's own type, so it is stricter than §6, which kept same-type frames. The ruler, background, hands, and the instrument's own cable or parts do not count.
+
+**Procedure.**
+- All 3,324 G1 + G2 frames were shuffled (`random.Random(20261209)`).
+- They were shown on 111 sheets of 30 thumbnails (200 px). Each sheet carried only frame indices: no labels, folders or predictions.
+- Reviewer: the assistant, not an expert.
+- Intra-rater check: the earlier 148-frame sample agrees on all 148 frames (κ = 1.0).
+
+**Result.** 1,139 frames excluded (34.3%), 2,185 kept. The list holds sample ids only: `configs/hospi_external/amendment_1_single_instrument.json`. It was committed before the subset was scored.
+
+**Analysis.**
+- The frozen rankings of the same run are re-scored without the excluded images (`eval_hospi_retrieval.py --exclude …`). There is no re-encoding and no change to any method. Every image is retrieved independently, so its ranking does not depend on the others.
+- Same tables, statistics and units as §7.2.
+- Both analyses are reported: the pre-registered folder-label run and the amended single-instrument analysis.
+- The amendment is post hoc. It is defined by image content, not by retrieval outcome or class difficulty.
+
 ## 9. Commands (Mac, from `SurgIR_Bench/`)
 
 Phase 0:
@@ -325,4 +345,10 @@ Phase 2 formal run, after approval:
 
 ```bash
 ../.venv/bin/python scripts/eval_hospi_retrieval.py
+```
+
+Amendment 1 (single-instrument frames):
+
+```bash
+../.venv/bin/python scripts/eval_hospi_retrieval.py --exclude configs/hospi_external/amendment_1_single_instrument.json --report reports/hospi_frozen_kb_retrieval_single_instrument
 ```

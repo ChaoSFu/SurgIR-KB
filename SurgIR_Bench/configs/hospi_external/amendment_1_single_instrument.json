@@ -1,0 +1,4575 @@
+{
+ "version": "hospi_amendment_1_single_instrument_v1",
+ "decided": "2026-12-09 by the project owner, after the first formal phase-2 run (ebeb6bc) had been evaluated on folder labels",
+ "criterion": "exclude every G1 / G2 frame that shows more than one instrument (whole or partial, any type, including several of the folder's own type); the ruler, background, hands and the instrument's own cable or parts are not instruments",
+ "reviewer": "assistant (Claude) visual review, not an expert annotation",
+ "procedure": {
+  "frames": 3324,
+  "order": "random.Random(20261209).shuffle of the sorted G1 + G2 sample ids (labels, folders and predictions not shown)",
+  "sheets": "111 contact sheets of 6 x 5 frames, 200 x 134 px thumbnails, frame index only",
+  "order_sha256": "39eae2abe90b5435d8f2f1586a0a8ceb275078f2488723dd49ebb0428bba1966"
+ },
+ "intra_rater_check": "the 148-frame fixed-seed sample reviewed earlier (different layout and order) agrees on all 148 frames (kappa 1.0) when its 'several of the same label' and 'other type visible' categories are both read as multi-instrument",
+ "counts": {
+  "excluded": 1139,
+  "kept": 2185
+ },
+ "excluded": [
+  {
+   "sample_id": "hospi-00632db457334ac2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-010827d7e8e09b2d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0119d807452a5976",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-01d193e9179240f2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0254dd56e3517492",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-02978fb0134e18a2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-02acb91caff707ff",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-030ef99f9e92fcf1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-033f1c6df8726453",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-035daa38ab23c6a3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-03748dc10b86f853",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-03b94b894eee8c31",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0413dd41ee0294fe",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0426a38b75206663",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0434d4f3baa4495f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0449303236d2da34",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-04d97cc561577d74",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-051576f04a254a80",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-05455a39f4d9e7e3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0587bcb980097bc1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-06226fb89cd7d327",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-06250909c60a6f7c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0628139a5ed7dbd9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-068df0f132b94407",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-06a0afc3bc28519b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-06c0f084664e5621",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-06cd1b1ba9c8fec8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-07724f757623bf05",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-07774f7caa5e65b3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-07a2b48cc7521dcf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-081b3b82e87f0df0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-08230da15903ec87",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-08837fd1e8cafdae",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-08943eb8b1fde5b0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-08cebc69d7a0e365",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-08e0fde0bdd4d9e7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-09a191f894dfd1bd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0a0a226228b6128b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0a4d059265e4eaab",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0a586aec0a602136",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0a64a3f326e159de",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0a6d9e44b65f98d7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0ae4dea393dc7840",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0b1858aa5f8c6861",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0b20f787c4ecf458",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0bc1a025f88bbc29",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0c107220eea3a5ca",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0c21617746bafc3e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0c57aea3324652d0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0c6069d1a2e88270",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0ca0a3158c0430e2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0cb3927a38147aef",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0cba3ecdc883df24",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0cdcfc33932fa8ee",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0d0c6f5e09663614",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0d4cca88a10ba568",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0d71f61c09ce1694",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0d7251bf3bb9f22e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0d94e52fa2dc6b57",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0defd58de52271a0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0dfb94e36bc70039",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0e495b5cc150ce89",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0e98b0404ade5207",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0ec8fd9984f19aed",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0ef2ba8d5b104a23",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0f19bac9864ec8fd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0f4946187ea37a49",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0f6dcd82581fd8b4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0fd59183e91aa6c6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0fe97f691fd969b4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-0fff30c05d3c3d84",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1047c52af3d89a53",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1080fc825485e4ce",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-108c6627b59086ed",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-10ed3a1fd44d6fcd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-11367f039fc84dad",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1180b4d1240aee29",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-11b55cf4ce61f71f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-11f74ad5ba2d90bb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-11f9b903fffc4f2a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-12400a857c1b217e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-126bc20bf87a8590",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-13157c2513b38176",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-132e3a1cb56d26cf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-13d05fc49b0f9679",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-13d8d406623e6d4b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-14636dc3fe7a6c08",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-14fdd3d647d73b18",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-15165e6c2b4e8cf3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1531f22731cd5a84",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-155479093d0eafb0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-15624079681f9b55",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-15789d3381e75991",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-15874491f1dc3a0c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-158af355f3b78e9b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-15d3679a10b868df",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-16294d04eadf2cf6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1649ffa79ef6166e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-16570b813729e301",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1670bdf129b376a3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-168762ad972018e0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-16df3d237b93e3d5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-16eb2217a8c69778",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-16f25ec2331717bf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-17ce4d0f991eb27c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-18864e0dcd67f4ee",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1888242cc59a31a3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-18ae3f729b7b03ce",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-18c38ad4c227ae53",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1925d532b0c04b94",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1990181df02fda55",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1992df347eda7ef6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-19a6830f13923215",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-19d464ed779c92d7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-19f4d1a63a1d3166",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1a3fcd32c98fc915",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1a6e3f333b45c98b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1a7ba09e2f623f60",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1a7c0f38f5bf8022",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1a901d995dd093ca",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1a9c833c107ba03b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1ac8108768d0c4f3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1b7bad291c94f1e8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1b8bc113e4f4d8a9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1ba968590f8b3ae6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1bc1a47a261b9dc4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1bd1d7430e401fc6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1bfd08f6723c6e2a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1bff1bc298d8df63",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1c514c49f6ef1619",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1c768c162f5b145c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1c96da7600d112d4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1cd15af386a1c7a0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1d13318ccbe3ad95",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1d516116dc8000c6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1d626f040a0494e1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1d883b5c0fdf3ae7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1d9595a2b54918a5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1e18e076db003419",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1e7d63dd93906399",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1e999865e2269ca9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1eba82e059892f23",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1ebe1305a2fadb00",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1f227cbab5d5c6df",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1f4d9cc3f7ad8d19",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1f61cc84f06e8494",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1fbcd51f1054b964",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-1fe2ff47a6332800",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-200002aacd953adf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-20b90ff52a0974bf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-212ba9a3a58b4aba",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-219f5baafd085e94",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-21a42acb43c56463",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-21ace1a201d77114",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-221624b2504462b4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-231cfe6b7e5a06b6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-234aef97d56f881d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-236ca85d464f8105",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-240f438db968dd37",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-242cf8ead75168ce",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-24366e04315ffb41",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2474da842fcb10a4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-24890e9a19d60dab",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2490fa9b40ac6243",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-24e8ca2eff0805e0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-252cd8566db03618",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-252f39d0977d3616",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2598e2c23fe1a27d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-25b3287fedb9dc5c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-25b3723a322bc385",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-25c93ea07d597afd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-25cd92b988513423",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-25cf57251fdac608",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-260cb890903ee566",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-263ba39f26eadb19",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-26de328b8fa7f0a4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-26e2e13d91851cac",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-271e363a75f26a93",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2749997a7d1cb3f3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-27a0308642a4d81c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-27d4193d2c26fc26",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-27e9bea24a943f83",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-287c68d0a9ad68c1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-292088ba10921263",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-294c2f3fcdd85984",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-29678b32ca8a2007",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-29aa6c9c8444d902",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-29aa9313b670ab36",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-29cb765103a63e37",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-29cee57667c9266e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2a03424084ed7a7c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2a5156ab1e597e6f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2a640f6b201fa7fb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2a9b95dee2a7871a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2b2fb26108fe6b4f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2ba77d039eea42b6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2bf7c001f73c6826",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2c34fcc1258d887c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2c5fbee28e0e7ff1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2c64a55c7b8bb5e4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2c758f8d3e18d7c5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2c8d6af5b8e5c118",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2c98b8f77b3e24f7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2c9e32052af62432",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2cba7a6c93b78978",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2d67b88f438c2e6b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2d67be5b0b64e38c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2d85af83c7dde73f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2d8bd9c6bd20e027",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2df26bbdc85b1129",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2e0c0aa1ddd57848",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2e518e03b7046c69",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2e559facbe4e2a49",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2e70c50bca242c5c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2e8030909c6bfa82",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2e8735cfe7cfa65d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2ec8f6eaa5b94e75",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-2f33539555f654c3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3002b508c0b5f68c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-305010644b2d05d4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-30bb184efa835487",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-31b3505c574a1953",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-31f425e1fc2c6f74",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-32350b1674561cdf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-32bb827be3577b41",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-332d34862e0a34bf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-332f6a214919a0d6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-33309fbd43871ed9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3367b7374d372122",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-339eef95971b1a77",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-33b9618808a4aaeb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-34ae222e53468351",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3514d655f159b0a4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-352d8ae2a6220ae5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-361d2df9f6a7ef06",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-36328cb3568496da",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-36570f8b4fd53499",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-36571431c6885e26",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-370a253c07c23c51",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-371a0bb85652c892",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-37b60aff2505463c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-37e4d1282b56efb3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-37e5de18de6fa499",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-37f968de93a76c66",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-388c1460530bf3ec",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3928bcd2717243a2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3967c66a7eb24fa2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-398fa045ca041542",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-39b2b35719bd8079",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-39c11e4787040757",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3a8ebde26b815346",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3acf25b3cd0d971e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3b46ef14a0130d87",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3b7d420cf4ea533d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3b896c37b5882964",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3b9c49a22a7e5b8c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3bc16f0039de044c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3c2637bc5967553b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3cb3f946b70a2162",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3cc2a95cc74f941d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3cc5391d55a5f674",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3d531af94e660735",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3dba8278259571c8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3e1eb109137b70d7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3e4c94469cbb678a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3e76ac865f7aa306",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3e9d434101cc373f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3ee774264df8e7d4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3f16502b1b07614b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3f209335f46201a4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3f3000399c9aad9d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3f45ae9320ec6be7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3f4f66a1bd1945ba",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3f6223dabe7d53e9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3fbc955e3c4b39b8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3fc1bc3ff540da7b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-3fc2b8052ca2b19c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-408534ce6ece459e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-40acb05b0810a577",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-40bd3fcbc1b413e0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-40c69ebd2f8ea4de",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-411ad57d9800ee4e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4140ecb23920461a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-418a82faa7bb669f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-41d6f3f5765e4c83",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-41e3e37b2b68f79b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4220ef6158c19022",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-42a0d99eb98f765c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-42dca7dd73c8b5b0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-431f3d46e68a6318",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-434d23366d9af993",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4350ab991124c8a2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-436b90de9f76862d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-43bbe3ac7730c5cc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-43db127a8be448ee",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-44558979ace3cafa",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4455a22221b6a5f9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4518c086ab8b3869",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-45731beb8d9e1a5d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-45a8b21ac8c0ae38",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-45df9d325a76afa4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-45fdc15af82beddc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-460e0fa64ae25b88",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-46b6226d033c16c5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-46f184f7c02b2e1d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-47b8002739ccc1f3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-47c1eb1576b60a40",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4800ce49787dcf8f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-48bdce8cea1b4a9c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4949ccee290b2592",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-49bcc3798a71a34c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-49e21d21d9476a99",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-49e65704682208d8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4a13c70dcac0645f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4a25262d37f1b3b7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4a53a5acd114067c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4a867ce1e8a6b67c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4a96d90255a8152c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4b0e008ba60a8c28",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4b9dfaea73e16a84",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4bb40ffa833f9c24",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4cc11642f3ad6e6b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4d157d61e68052fa",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4d7108f6cfeade47",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4d7c832b302d8066",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4d8ecc72fd50cf30",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4d8ef42a1aa222cb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4dcb4612ab8cd1aa",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4df1140e01b3c536",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4e54807d88b55b82",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4ed8a8f65741a90b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4f406036a90c7251",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4f46bb49d8cfc57a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4f4b20261bbaf058",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4f8651f7fb9ce344",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-4fa32c8580acbfa0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5015a7f467ce0cd6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-507d9d9bc5889015",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5097199e92099f01",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5125eadfb516df6c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5148314668fd407f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5167807f98e398dc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-51d475f4fdf5b1c0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-520e4bea32ca2e6b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5215a6c7fc08e8da",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5231a7d76335f185",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5237342ecc5d7260",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5252471a1ad0820a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-525a262e7a3fe863",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-52b36a86a755b2d3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-52bf6c856990620d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-52eabbe0ef033b6c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-530269a7e70d40e4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5365142c8b9b3feb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5378526eb4bf871f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-538142d29a1e35f1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5386589f11cbb679",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-539f206f421fbdcb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-53a2a40e14f2155b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-53b8d9b97015cf70",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-53e96809fee0e267",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-543dd1280b847069",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-544a2f4bda8c2d3f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-54628ab2f05b6646",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-54ca434b2cc1b69f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-552cee5e67be7c01",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-55587e2d19be4d74",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-555c7a2778fa2187",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-55a7c755621a575a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-55b7fbbab0286fd2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-55c33861eb51e1d4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-55ca4148cca3ae7a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-55ef219778e6bfb1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-55f8001b8092dba6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-55f928dba40a89e7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-55ff7d8d7fd8f29d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-563b52cd3ee07d8f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5647b131a50adcca",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-56cba2508747fe19",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-56df879baaf833af",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-573703f0b6f1154b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5738f83ad11d74e9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-573d763dda6cca91",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-574013b85ad3753f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-57c0fa8c1a466468",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-581a97d353b2c130",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5832fe4ac90f27ef",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-58537f5737c6ede2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-587855bca379961a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-58eff36f5aa66244",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-59221dec0afdeeb8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5928adb49b3af1ee",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5972f9acd99543b4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-59f7dfa6b215911c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5a3c474125f97745",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5a68dc9c37ebc4d6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5a8a9c451df875e8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5aabd1fa0cb6bd61",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5aca1739d1d4c610",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5ae2ae09d8a2969f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5af2b1f9e53609ee",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5b1158c71b2eb312",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5b11cf3ff69726c0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5b139f4c15905e62",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5ba5d94b3b4525a6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5baa877938096563",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5bd32053a3bd6bd8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5be39f125f5d1040",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5bf01df3499bb271",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5bf30a49629f937e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5c391f1466b9bf1b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5c62d5210938e5b3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5ca3e4b9dc22c1cd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5ca7fe0ae0d88d12",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5d7c7406e0b0f64a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5dba57cc67503ee6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5dbfd78da088be13",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5e12efad234682bd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5e57a14167bbd486",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5e7c9c199a94a837",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5f32b33a0fd63917",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5f3d20bf9a6f6e23",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5f5d4e2880dd9a33",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5f75fac1d552952b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5f9b28ffcb547af1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5fba165003d7d415",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5fbc03e653ef2648",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5fcd6aa757477426",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-5fcf985769216b15",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-602f16b7dcb28102",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-60463f7173403a30",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-60e25b0057af46c8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-615ce3a4e77c02f5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6170e9c21c08fd3f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-618213002c8631da",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-61983c86f3845dc2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-61a3c123e3b6ab47",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-61bd15c1e0d98d77",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-61eb0c6b482486c6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-61fa6601be7581bd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-62bf29cf102c7bb5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-62bfbf726cdc8f43",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-63409f08ce509b12",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-636fe5c17fe5f5cf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6372f5cf3e0761cf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-63ab06d428e2414b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-641788540253ed63",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-643928541a035287",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-644a76300a1a3e18",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-64a8500173734bef",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-651ce29873032d06",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-652f229c2ec972f6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-654c43ce500fa9d4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-654fa9a9ecbb64f7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-65fb5e37af333cb6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-66062dcb717e6300",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-66410355ccfac41a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6643bc15d408d93a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-66552d2912e4a763",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-666f81b158063355",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-66eb530af8172c28",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-671a3456039081b7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6764fb4218c64426",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-679918636b6f99bc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-67f80bafbf59ec56",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-68a1966025d9395b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-68abc9ca9072ce84",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-68fc49cf73e27a05",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6931d149f554016a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6a0d3c05c99c6e9f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6a3c1fac99ec3a38",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6a6384673d70ed12",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6ab54516e4e977c2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6b49b8a5e540abe2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6ba0fe33ae2e6e0b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6be23d2f8ae4f1d1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6c59fc519ff5d307",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6c8628710d97e413",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6c94768985b4dc34",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6ccc602222a30e5f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6d0f2b7e308273b3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6d24be0c982764eb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6d44f49cce7f787c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6e2a98429b6607c2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6e502593967bb581",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6eb6e995a8ca7468",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6ec431616ac78032",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6f06c3e711ce48f1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6f1dda7225d910c5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6f3f1ca92f8d2df6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6f489112dee27adc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6f5f4f66795a2227",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6f95c27672dd0a13",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-6fbf0a09213be70a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-70178057d863f9b3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-70f0bbc99f46a65c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-71753a242c3bebfb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-71b9ac40d97aa3d3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7225832a0ea1a6f6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-729e53ac0b9ea677",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-72ac127063b54253",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7307d06154d664f8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-735dbc8f1f9c95c5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-73d1d7824ea1da99",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-73e4c661fc20084d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-741ef0a1672ace48",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7469f87fe5b172f5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-74acdeac9fe183c1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-74c683192d9313b0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7553c5fc84753dad",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-757a9cace345d572",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-75d340a9f3f5418b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-769f8483b5a49f7e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-76becf6fffed6ac2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-76cf3013fba8c683",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-76dcf0be45756c80",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-772cb6c6328c5f38",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7764c784e5e5b867",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-779d9e5846a7a874",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7800028339e8d8ab",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-781e2c001efe49d3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-783d10f593049b53",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-78571efe3faa8c4a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7879731b1f4434a1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-78acd462f95a4193",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-78c919769ec74eb4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-79a10198fa2b2fbd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-79f2b23552e0c09c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7a01e9080d024f91",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7aca4d248c4e2198",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7afed3907a1475c5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7b7ba0cf40b9d077",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7c1395e7300db1d7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7c438e32635f0a37",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7c5edb2fee91cf83",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7ca6cd49fd5e399c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7cab987282bd09dd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7cb4836413819663",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7d15e0b892fba94d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7d1b32403a836ab9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7d2d514b1a82654f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7d3c81066e58b1d8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7d52b6726766314c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7d631cd06efb6b74",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7e0f1be7964222f4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7e3bcd36677cb679",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7e783c94b977d776",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7e9e3f25c98bb920",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7eeb28fd5d10eafa",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7ef2757320b7d8bc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7f71a8f5aba92041",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7f7704abe798d81c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7f8323e1542d6238",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-7f892f5bfacf8f6d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-802463d21239993f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-80729affbf4b3d54",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-80ad934291349a4d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-811531603dfab42d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-813054bbd16639d0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-81831893ec38f912",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-81cfa803e796519d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-82490acde3755d83",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-82e0a645089851a9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-82e55bc280418e41",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-83511e0cbf0d8514",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8369e01d69560dbe",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-83878256ed517b89",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-83b8ae1c0ce0e863",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-83d24fab630b6e50",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8427e5cdff6ef276",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-84b453cf1d48f6d0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-84be2eee30dbbb4d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-84c3e20575ac7d67",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-85601543065a34a9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-857c757554f18e59",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-85e2d51e0ccfb097",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-860f3164de1c27d7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-868e022797d4c175",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-86a0d250eeff9fd3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-86ab4f39fc96b1df",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-86cde170c88eb38f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-86e3fb0f328baf9d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-86e8406962856dbc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-86e9f390452963e6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-870ff6c3bff88e5d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8763a72f393f7426",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-878803e13603b68a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-882d27865cabc579",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-88823f65e3c61b84",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-88d2c681cf58571e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8917ade5c4694dd7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-89b7e462c4fe51c1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8a3d3567425ae713",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8aa4b67b33251d7c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8af99920b0108e1c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8b21f6d943c1f6a0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8b59fa00084a567b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8b7fbf7ca9fed806",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8c14223743aa402d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8c2c99a24f7784ad",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8c2e9fe6d1b8e0dd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8c780e7aad5dbbdf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8cbdecc331fc2838",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8cd0b37b49479766",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8d3fd3a2f5ea5e8e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8d5daea6a880de9a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8d811ba0783ab875",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8da1f81612d3d3a4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8db560ec79918560",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8e2a30dc0242a968",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8e42360140e789e6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8e8a5136b18285b2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8eac80a79d8a0373",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8ef6a85d6c367dba",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8f009eaef13735f4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8f3b5507b74ec576",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8f6f3594a95e31cd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8fa3776ed22b9a56",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-8fe6c420d3985a8c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9013284b8991ab37",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-91f0063ec82d474b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-92424de189de460b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-924e4c0b0bbbbb01",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9257eefc4fa07734",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-92b38db542ccf1d0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-92cbd23402fde5c7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-92d04c3750df7059",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-92d5895efcb34147",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-931a8c6eddbcbf76",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9330214e7b04d2f6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-939893459272a049",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-93feafbbbb405ed7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-941f651b25bd2892",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-94593a23b2f17be4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9483b58f0e31053c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-94c468455e580ba7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-95934c5f8d75281f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-959cd63e7f608309",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-95e40b76f09084b0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-95f4909411aabad8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-969e5be9a1711cbc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9795a8cfe3e4ccbb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-97b2eb36159d1a2d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-97dcd3ea4e3f6e94",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-98c2b90a3512e525",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-993b50bf4f25d22f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9942a17beae827b7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-99451898c709a68f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-997b59c3d02ff958",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-99b24cb99e24a011",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-99b6f1cd9c77ae96",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-99e7278c8dfe20aa",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9a0ecff7a846a279",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9aa82c2a7144cb0f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9b42efc9a33d135e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9b7c9c03ffbf3f4c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9bb76af20c78ba9a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9bdc6d2024045ffe",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9be836044e4a0053",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9c1167eeef3c251b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9c21436729a69b18",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9c5fef402c486165",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9c7ddac032998815",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9c82dd060b3e356e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9c92cc26f1517d60",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9ccf22e3554c959f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9ce40e8f728e5857",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9d18ff967fa3143e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9d4478cdfd6e239c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9d4d639853e51766",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9d5a4f684ffd36ae",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9dbffc2cf6cf7b3c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9e119e672a09af50",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9e265f74ee6ee1c7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9e39e865b32c43d8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9e7f00ff3eae8ff8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9f8fbc6ba28438c1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9f95e3120d745e3d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9fc565e5e4d53d90",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-9fff00378e9cc1e5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a007740bb612b2a7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a0845683ff793a62",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a0aba948d0c62c80",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a0af0efe8308ff67",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a0c78667b2469fc9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a104283aa4e3d115",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a139ea9de8659e3f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a1a62ed373a892ca",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a1a97b21162a02a1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a1d3911a68156e23",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a1fc0a84d3e2a6b5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a210f0ba5cb5aeed",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a221b1a5eec2515e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a23c113b00722203",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a23da96da7df9ccc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a241c0652445efe7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a24dc85fe2929165",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a287fffbf5ccd74f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a2c9e43f7e8fb98a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a36af7aea07d50df",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a38d3b5355dc0453",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a392d7bfd8896b31",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a39b468d04935d7e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a4147bf33a0ff2c9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a44469b778b809c6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a46bc2045dbddfb4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a4b2166ca5295f5e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a4ca68a5d6d2cc30",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a4d45555d1d3a929",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a4f398d10b5ca2e5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a507da66ea389879",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a52ce2019c98beb6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a5c6078a4f97436f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a5e3ecebdaf5f9e7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a60a43e97345c579",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a65e2eac4e5c6488",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a6766c92d34bbd70",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a6cc3960a3db7a3f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a71da4ad19644dee",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a7c5af85658baafe",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a816ee2b3fc59257",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a864bfd2cca248f7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a8c367eeeddfca9a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a8d03146dcf68311",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a91477eeab58725c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a928885e9eb81b15",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a931cc4d2360333b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a9c200d7e2a22a5f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-a9e732ce0128e87e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-aaee08fe30763947",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ab3eccf4108ddd3f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ab4293aef1ed488c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ab42d90fc7d108b1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ab665da3707b0dbf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ab6ee2a939f232a2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-abc046e576078314",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-abc3e98a6d4ae82e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-abd828fbc1389b8a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-abf9222b9a528393",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ac57eaa402ae27aa",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ac615bcfb94502c4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ac63b05917c24959",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ad7e48fc8897787c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ad7f36d12003f741",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ada44bcfc9c1aff6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-adaed46917ac5ced",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-adc711c647adf4a9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ade06d0795822b9e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ae12c4c2b9279a7f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ae15faafa4b9c355",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ae26d20cc088bfab",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ae2bceacd35a8a8a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ae8346d603e177dd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ae9ba6cae9c1d35b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-aea97e94bf1cd659",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-aee34deb961911a4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-af4404d6b6a0c739",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-aff554cdb2bcdfae",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b036f8e29a2ec6ac",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b068249e973b9fb4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b07db9ab436e06c4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b09d37f0aaefe888",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b0de6e06e917e684",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b1098da694914c94",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b1265af69aeb41cc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b16b26aacf3eb9b1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b1893f44ab06c9a6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b18fa3472876b5c6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b1d6baaf28355860",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b1eafa548112172c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b1fc10d89c697ecf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b226d416a5efda95",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b25b31431d2e5575",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b27c21a4000d0970",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b2a53e80859f6001",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b2d5356197d26472",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b2d65e46aa7dce8e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b2d6ca4842772e2a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b2d8eed89b6506fc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b352b7d1801925eb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b3b729c5471776ef",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b41c3c0ddbbf8e19",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b45ae5c4ca0d6b91",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b46090c227ce5ed4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b518fe4d92f51277",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b5a33a9bb4396962",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b5c549eb6705ac0c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b60e1f8de1fedb9f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b61bc517beee2960",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b633848135e729d7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b644f051a6d39c3b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b6aa0bb8e49ea4e3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b6b73df4ccfa350b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b6f0d5e989d61e68",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b6f8e90b13f006c3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b79fd50fb49124fe",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b839d09f4b26644f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b8a0d966d901d204",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b90a9daafa034a8b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-b96f730acde15f06",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ba02d72efeb5a363",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ba21594294f97ff3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ba24aca8b562e5a8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ba61b0158b69d7de",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ba8fda6c02f48054",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ba946d7b7013c56a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ba9cc484fec1b201",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bb010c4858c59fa0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bb2d143432f2437c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bb718fa8c525e677",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bba29b0772df4612",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bbde8a15fb006e55",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bc1521243dd2ac78",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bc1d8787480b8c0e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bc58a248e7709ee8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bc6f6b2c6067bd19",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bc731ad48c4f2aa0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bc7c695521eff48f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bcef1886ff0a61c3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bd31acdf4cc5612b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bd3d354086e1811a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bd65b117c269ba55",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bdb820b13a7f31d6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-be0e28c683ee0f79",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-be69292c2bfe97a2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-beca9613e72c11c0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bece2e241c8c87e1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bf401f13b29836bf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bf667a44eead4541",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bf7bf834b0c922cb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bfdf60d9f6ce87b9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-bfef02af054f9a00",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c039b3e09c60b6ee",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c0a5cd9429cf42f5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c0c637149dbdb362",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c0ed0be0570159af",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c0f05eae2329a5a9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c0fc587ee060cd7b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c14ceb19c277c1c3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c15c55a472242ea8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c25a90afef278587",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c26490553ba21763",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c2a92356f4d92411",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c2b941ddf9b94a1d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c2cb826fdce6bd34",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c2ff7ba55646968d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c30541e1efc2eace",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c32db06537655159",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c3af491f856b962d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c3b4578a6ec87e84",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c449575dfed4e9cc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c487e3969be9a419",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c57ee1a9918586fc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c57fecb3c625f947",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c58010ff7db6fb2a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c5f492ea9547a650",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c62b092fd423dad5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c637838d9f1bbbcc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c6470b8a614401b6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c65f16b5232b09ec",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c6a04cafe23b393b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c75bf798662d2752",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c764ba3e2918a9ae",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c7819dc5301fced7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c78712c58d1e0400",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c7f9d6c6210dfbd9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c83ce70e212e1a7b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c85a0d7dc080f900",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c85d70fd7e21d377",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c8839a4bc2f12444",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c88bcc4862cf117e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c8b6cf1fa1e83fae",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c8e9a5952f9f295c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c90e56ee727fdc67",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c961f5b542e9b910",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c98cc76831dbfac8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c997dec7d5fd5a1e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c9ee75c12299521e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-c9f79f46ca1d1924",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ca4be2394053ebd5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ca8e26fcb215fc8d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-caad31d9ee8bc049",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cab593ea90c86b98",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cae6a55a76fa3cee",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-caed4dcda3a5b4d7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-caf6e78947433bd2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cb143a7445b6e475",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cb1ff7277ef284c7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cb3d0a9e9b8261de",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cb445014ac681c5f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cb4ca1e1bd2ce510",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cb4ddff59ec2b3cb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cb5ab87784caba6a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cb9b6ea43c5e2b46",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cbb000da7f6f15c1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cbe05f1e8e923e26",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cc9419b4896ee201",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ccb35fad9afda10a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ccbf8de1215b3af6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ccc90d2d349d9de8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ccce163605f2aba3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ccdd8c0b6596d4b8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cce36ced59b2c37c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cce602c80873f8e0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ccf2327ca372207a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cd5acee23d822d90",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cd90a6350f8f1510",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cdb85c24dc7aab9c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cdedd13d01bd66b8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ce1e4488c80a5d62",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ce76d8c596895a68",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cecd9c7f06fbf19d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ced2b558cd1cb601",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cefcc65e3e3bd512",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cf3cd3c842cfd171",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cfdae6eb19bcaccc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-cfdfcea0a05bdb08",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d00d53b4891b3598",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d06aaa0cf3a01bae",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d0726492f02edf77",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d09f46c6ade457ef",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d09f5d8c811edc13",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d09ff004a3d1e89d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d0a33e71d177a2f9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d0f74de1b9db7774",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d123ecb0dc35862f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d156275c6d90d583",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d16a3becacece05b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d16e5ccd6fce5afc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d1e8685d6a2c7efe",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d1fa0b2f9a2b48a9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d1feb04bf2197f7d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d2004bde9a5c2e04",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d200e2b119585aeb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d26d5be87dcc7847",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d2c39b947b602d27",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d2d84c1399051825",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d34fe9130da69654",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d378137df7c75e62",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d3a443d1d93b2100",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d3b6d64d553f28f6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d3b79750bff97745",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d4dfe33b5f61b069",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d52310fb7ddd575e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d523dea95a3ace47",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d53312ea90d2ba20",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d6abb6450b14838d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d6b88848203c7c3c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d6c0913361ce6ca8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d6d5649c7b3f5708",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d7934cd418afb0af",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d7a43af274e630f4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d7c7c2f1db5faee4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d7da4fb5a933ac80",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d8157e9d3dd63abd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d849d563fea5438b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d890bfd37083d52a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d8c37b95bfcc6c97",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d8dd8788b39f4141",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d8fbe1554bf58fbf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d90a812b76932d41",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d96a95b169cdcd26",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d9d34ecef72bc6bf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-d9ef1eb659df65d2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-db5817209d8c698e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-db8b75c9ae2fc1ad",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dbbd28270948f575",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dbded40a862caa75",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dbe9f8b2abc0940b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dc415e4332409bab",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dc64a48ba7e62dfc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dc90b3c59e11656a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dcd2a8feed35ae27",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dd25fbb9eaa05864",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dd740805b2bfb0fb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dde73267a6c9f51f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ddf7a13cae71127d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-de680dc92678fbb0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-deacab7e0d45bc39",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-debc3204cdb987c7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-debe513d5ab1ce11",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dee202ae1c2de3b4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-df1063fb43423bc1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-df5fdd842b020e0b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-df9e996fbe0f3c47",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-dfd9a037dcda1f3f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e00cc5a5a744e666",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e00dd7f75b80722c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e064a182bf60c5c1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e068dcae8bf50064",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e0a559483c6210fe",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e0b39f51f0273fc0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e0bed2dc85417f78",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e0f9de0aeab97195",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e0fefe6a9c8879e8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e1349005eb98d5be",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e173ef3457960075",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e17e8e40cc3d49ec",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e19b08d1fe1ecc1f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e1ef95893ef67821",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e23dab227c6e54e7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e2af8998d5ed1546",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e2ea1dc8833ad5a3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e2eee3428c8c7650",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e2eee5ce12dfabaa",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e30d1c1bb3e15937",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e35e75a2a882ffea",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e36d50a54c85a65c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e37128f05605237a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e3eee6e66b94a8a0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e40d9b8c7603df66",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e4995eef4a41892d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e4ac7a0530c3196b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e50d53c620c5b2a1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e51bfd699a8f7f77",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e5457a4fceef6ab8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e5b9860ebaa8f4bc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e5f07a42d2601c6b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e5fc24df729531e9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e6f3985a9f9bec32",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e7117bc3f7516b0c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e7f0d071a19d742a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e83c0b4504bae3d8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e8a263f6654bd194",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e8f771a9073993d5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e916099aeacefccb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e94f9d367d797df7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e96fbd2a2ceaaa74",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e99194612daeb428",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-e9d345ad57ee633e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ea11fe7b8b26b86f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ea233226c0acb634",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ea873e46afe2bbef",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-eac41f7414718003",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-eaf47b3593414a67",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-eb0eed816343929c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-eb2868fbd989b828",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-eb36b42ecc42f842",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-eb6b3469ab2ba314",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ebaccaa44822f755",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ec3c8fd590039211",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ec48c0fee1e2bb1e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ec4dd9d91ac7b062",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ec647751c5f080fa",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ec7ebe9fde9a08c9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ec87ede810da5844",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ecc3ed9f8bb1df7e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ed0f5f0b80c1c7cd",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ed2ee87c9f3bba5a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ed309dc521acec12",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ed3dff3299d81210",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ed40283821bdb0d7",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ed5400be4c3ab99b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ed595d22fe0ffed3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ed617c362b3aa484",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ed9df1250aa978bc",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ee1c03cc395a5e8c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ee1e91ca9ded7f06",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ee55af311e2aad4e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-eec068f082285417",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-eeef461c95527cf3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ef0ee6cc3efe1bbe",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ef59f9e70bf6ace4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ef679e688ee04a2b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ef83c94160645853",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ef9b4e62dffe38e3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ef9d213954e4f2ea",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f02b7aaf5e2e86a3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f05c8a46276b13da",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f05df24e2011f82b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f06db2d80e690951",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f0a023fa51ccf9f1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f0a7c6d4e9099073",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f0c666db2e5a7152",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f0dd43b3690077a1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f12494905453c8f3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f175dbf9ab884b4a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f1a1c7d8d3d62da3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f1a41d3ca5740871",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f1fa5b7f29e0321f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f23416cb25fd3c8c",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f241725feed9a120",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f2f8972da1e041d5",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f30e35d661d052d3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f3e55c58b40f727d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f46a1ee4714a9d2f",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f483695721893ca9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f4944124776b7658",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f497cb97b7fdbd74",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f4dedd1be4994402",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f4eab042f192d0f4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f4f67925f3cfb2f4",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f51576fa8fcfddb8",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f5412cd5423aaf2e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f57ea7cfa5a2c179",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f5c30bfd080034b9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f662da511c67ebd9",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f6873dcfd82c0502",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f69738070f5c168b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f6a8d85c60759641",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f6b26db05ef0d78b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f6da6b6544998fc0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f6f9d3c4bc7f3506",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f7388096a71d1852",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f796bbf5a3876de0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f7ada3ceacad40c1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f7cad7f6eced0a2e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f7d1cb42b363d111",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f8092b9918982872",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f849c43c152f891a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f86d72e2bbbecfdf",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f89f43ee2cf754a1",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f8a4ba17e9835634",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f941b7a2c2e450c2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f94d3a124ba4f591",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f9dd4e00bebb5b92",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-f9ec7b2176c7570d",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fa50c82e2d8fedc6",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fa6c893bcd2a1499",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fa737fd027b85b2b",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fa7506fd493096b3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fafe621062e8a914",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fbb8356293a67157",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fbf3fd8789fcc537",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fc4bf49f52bde35e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fc6dae1a1bc0ea6e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fd2ebd75446adad0",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fd5ee4f2692b9e74",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fd6d81568a64150e",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fe276b24ea3da877",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-fe7d829beff0c81a",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ff29af56af17fb56",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ff2d15e6ee9460b2",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ff46fe5ba64dced3",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ff67720a9af663ee",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ff6de29bbd57cc20",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ff6f2faf8d594917",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ffa42f78bf116adb",
+   "reason": "multiple_instruments"
+  },
+  {
+   "sample_id": "hospi-ffea0ed1b6dbcb98",
+   "reason": "multiple_instruments"
+  }
+ ]
+}

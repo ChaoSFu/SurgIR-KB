@@ -60,6 +60,8 @@ def main() -> int:
     ap.add_argument("--dataset-root", default=os.environ.get("SURGIR_HOSPI_ROOT"))
     ap.add_argument("--cases-per-category", type=int, default=12)
     ap.add_argument("--no-html", action="store_true")
+    ap.add_argument("--exclude", help="image-level exclusion list (JSON with 'excluded': [{sample_id, reason}]), e.g. "
+                                      "configs/hospi_external/amendment_1_single_instrument.json; the frozen run is scored on the rest")
     a = ap.parse_args()
     proto = load_yaml(resolve_path(a.protocol))
     root = resolve_path(a.dataset_root or proto["dataset"]["root"])
@@ -87,6 +89,18 @@ def main() -> int:
         rk[m] = {r["sample_id"]: r["ranking"] for r in read_jsonl(run / m / "rankings.jsonl")}
         if set(rk[m]) != set(rows):
             raise SystemExit(f"{m}: rankings do not cover exactly the G1 + G2 images")
+    amendment = None
+    if a.exclude:
+        ex_path = resolve_path(a.exclude)
+        ex_doc = read_json(ex_path)
+        drop = {x["sample_id"] for x in ex_doc["excluded"]}
+        if drop - set(rows):
+            raise SystemExit(f"{len(drop - set(rows))} excluded sample ids are not G1 + G2 images")
+        amendment = {"path": rel_to_bench(ex_path), "sha256": sha256_file(ex_path), "version": ex_doc.get("version"),
+                     "criterion": ex_doc.get("criterion"), "n_excluded": len(drop), "n_before": len(rows),
+                     "excluded_by_group": dict(Counter(rows[s]["experiment_group"] for s in drop))}
+        rows = {s: r for s, r in rows.items() if s not in drop}
+        rk = {m: {s: v for s, v in rk[m].items() if s in rows} for m in rk}
     gtl = {s: E.gt_label(r, tax, l1map) for s, r in rows.items()}
     folder = {s: r["collection_group_id"] for s, r in rows.items()}
     names = {t["type_id"]: t["canonical_name"] for t in tax["types"]}
@@ -134,7 +148,7 @@ def main() -> int:
     report = {"created_at": utc_now(), "evaluator": E.VERSION, "run": {"path": rel_to_bench(run), "created_at": rm["created_at"], "git": rm["git"],
                                                                        "freeze_gate": rm["freeze_gate"], "timing": rm["timing"]},
               "taxonomy_sha256": tax["sha256"], "mapping_sha256": fr["inputs"]["mapping_table"]["sha256"], "methods": METHODS,
-              "n_images": len(rows), "results": res, "paired": paired, "bootstrap": BOOT,
+              "n_images": len(rows), "amendment": amendment, "results": res, "paired": paired, "bootstrap": BOOT,
               "case_counts": {k: len(v) for k, v in cats.items()},
               "top_confusions_R14": [{"gt": names.get(g, g), "pred": names.get(p, p), "n": n} for (g, p), n in confusions],
               "coverage": summary0["coverage"], "groups": summary0["groups"],
@@ -154,7 +168,7 @@ def main() -> int:
                                     k["R@5"], k["R@20"], k["MRR"], v["folder_macro_L2_acc"], v["n_folders"]])
     rep.with_suffix(".md").write_text(markdown(report), encoding="utf-8")
     if not a.no_html:
-        write_cases(rep.with_name("hospi_frozen_kb_cases.html"), cats, rows, rk, gtl, tax, l1map, names, root, a.cases_per_category)
+        write_cases(rep.with_name(rep.name + "_cases.html") if a.exclude else rep.with_name("hospi_frozen_kb_cases.html"), cats, rows, rk, gtl, tax, l1map, names, root, a.cases_per_category)
     print(f"wrote {rel_to_bench(rep)}.{{md,json,csv}}")
     return 0
 
@@ -178,6 +192,9 @@ def markdown(r: dict) -> str:
          f"Evaluator {r['evaluator']}; {r['n_images']} G1 + G2 images; mapping sha256 {r['mapping_sha256'][:12]}; run {r['run']['path']} "
          f"(folder labels only: {r['run']['freeze_gate'].get('folder_labels_only')}). Type space: all 94 KB types. R@k at the evaluation-type level "
          "(duplicates removed before counting; KB-type level in the JSON). Units: " + r["units"] + ".", "",
+         *([f"**Amendment:** {r['amendment']['n_excluded']} of {r['amendment']['n_before']} G1 + G2 images excluded by `{r['amendment']['path']}` "
+            f"(sha256 {r['amendment']['sha256'][:12]}; criterion: {r['amendment']['criterion']}). Scored on the frozen rankings of the same run.", ""]
+           if r.get("amendment") else []),
          "## Table B - G1 shared types", "", *table(res, "G1"), "", "## Table C - G2 novel types", "", *table(res, "G2"), "",
          "G2 split by previous exposure of the type in the 2026-11 HOSPI pilot:", "", "Pilot-exposed types:", "", *table(res, "G2 pilot-exposed types"), "",
          "Types never used before:", "", *table(res, "G2 unexposed types"), "",
