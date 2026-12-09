@@ -1545,6 +1545,40 @@ prompts `prompts/hospi_phase3/` (generated from the frozen prompts by `src/surgi
 ../.venv/bin/python scripts/eval_hospi_g1_benchmark.py          # after the server runs (results copied back)
 ```
 
+## 10u. Phase 7A: CAKI - coverage-aware knowledge intervention (dev_v2, exploratory; Mac only, no VLM, no training)
+
+Branch `research/phase7a-caki`. Protocol `docs/phase7a_caki_protocol.md` and `configs/phase7a_caki.yaml` were committed
+before any CAKI computation (f33674e); the implementation and tests before any ground-truth evaluation (c4ca4be).
+Audit `docs/phase7a_repository_audit.md`, method `docs/phase7a_caki_method.md`, commands `docs/phase7a_server_runbook.md`,
+results `docs/phase7a_caki_results.md`.
+
+* **What it tests.** Can controlled interventions on the external KB (leave one manufacturer / reference group /
+  representation out, balanced subsets, with a matched random-removal control) estimate how reliable the frozen R14
+  evidence is? The method is coverage-aware: MISSING is not CONFLICT, and NO_OP is not SUPPORT. It would feed a pairwise
+  reliability fusion over the frozen R14 top 10. Everything is computed from the cached SigLIP2 embeddings; R12b, R13 and
+  R14 are reproduced on 124 / 124 records. The KB, the caches and the frozen rankings are read-only (hashes checked).
+* **One-sided.** The R13 texts carry no source provenance, so only the I2I side gets knowledge interventions. The I2T
+  text-field intervention (TXT) is reported separately and is not source validation.
+* **Gate: NO-GO** (pre-declared: coverage AND (incremental signal OR conflict routing)).
+  * Coverage passes: a valid structured intervention exists for the I2I top 1 of every record and for 99.4% of the
+    top-10 pairs.
+  * Stability predicts I2I top-1 correctness weakly (AUROC 0.683 [0.528, 0.831]). It is no better than matched random
+    removal (-0.042 [-0.167, 0.092]), cross-source agreement (-0.032) or max similarity (+0.067 [-0.179, 0.305]).
+  * In I2I / I2T conflicts the one-sided reliability always routes to I2I: 41.9% correct, against 81.4% for R14's order.
+* **Why.** Under the frozen max-per-type aggregation, about 57% of valid interventions leave the margin unchanged, so
+  stability mostly records whether the best reference survives, which random removal probes as well. With I2T neutral
+  at 0.5 and I2I R_eff above 0.5 on 93% of pairs, the weighting systematically favours the weaker modality.
+  Stable-but-wrong evidence exists (37 GT pairs, 17 records).
+* **Not run (protocol stop).** Fusion CAKI-01..08, the KI / CC ablations, the sensitivities and the KB robustness
+  conditions. Recommendation: do not retain CAKI in this form. Running the fusion descriptively after the NO-GO is the
+  project owner's call (`--override-gate`).
+
+```bash
+../.venv/bin/python scripts/phase7a_caki.py encode-rotations && ../.venv/bin/python scripts/phase7a_caki.py evidence
+../.venv/bin/python scripts/eval_phase7a_caki.py baseline coverage diagnostics failures   # writes reports/phase7a_gate.json
+../.venv/bin/python scripts/phase7a_caki_html.py                                         # local pages (benchmark / manufacturer images)
+```
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1571,6 +1605,7 @@ prompts `prompts/hospi_phase3/` (generated from the frozen prompts by `src/surgi
 | Benchmark phase 1, UFG-SIC comparative evaluation B01-B15 (§10r) | run and evaluated once on test_v2 (2026-12-08; supplementary benchmark, test_v2 was already unblinded): SurgIR best without task labels (L2 30.8%), equal to its own R14 retrieval (VLM adds +0.0); supervised baselines 85-91% under image-pair-level isolation only; see `docs/benchmark_phase1_results_ufgsic.md`; amendment 2 (B16 RAR, B17 G2D; `docs/benchmark_rar_g2d_method_audit.md`) run and evaluated once (2026-12-08): L2 8.3% / 0.0%, SurgIR better by +22.5 / +30.8; amendment 3 (exploratory, SigLIP2 instead of CLIP): L2 23.4% / 14.3%, SurgIR better by +7.4 (class interval crosses 0) / +16.5; controlled comparison C0-C4 (2026-12-09): only the retriever helps (C2 - C1 +15.9); no VLM step beats R14 direct |
 | HOSPI-Tools external validation, phases 0-2 (§10s) | phase 0 done, mapping approved as proposed, multi-instrument frames of G1 + G2 reviewed (amendment 1); phase 1 done (TopCam-only R14 36.4% vs dual 30.8% on test_v2, exploratory); phase 2 run once after the mapping approval (2026-12-09); primary result on 2,185 single-instrument KB-covered images: SurgIR-R L2 30.8% (G1 55.1%, G2 9.9%), better than SigLIP2 I2I / DINOv2 but not than the text channel alone (34.1%); folder-label sensitivity analysis 27.2% vs 30.1%; 67% of eligible images are of types KB v1 does not cover; see `docs/hospi_external_validation_results.md` |
 | HOSPI phase 3, full G1 benchmark B01-B17 (§10t) | protocol and code committed, inputs built, unit and mock pipeline tests pass; **server runs pending** (B08 API run by the user) |
+| Phase 7A, CAKI coverage-aware knowledge intervention (§10u) | implemented, tested and run on dev_v2 (Mac, cached SigLIP2 embeddings, no VLM), exploratory: the pre-declared gate is **NO-GO**. Intervention stability is no better than matched random removal or cross-source agreement, and the one-sided weighting favours the weaker I2I modality. Fusion, ablations and robustness were **not run**; see `docs/phase7a_caki_results.md` (branch `research/phase7a-caki`); **not run on test_v2** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

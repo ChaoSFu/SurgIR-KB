@@ -90,7 +90,7 @@ def cmd_baseline(c: Ctx):
     md += ["", "R@K / MRR over evaluation types (the unified L2 level); KB-type R@K is the historical level (R14 R@1 34.7%)."]
     c.write("phase7a_baseline_reproduction", md, {"metrics": {k: strip(v) for k, v in res.items()}, "reproduction": c.man["reproduction"]})
     # oracle
-    c1, c2, c3 = (np.array(res[k]["correct"]) for k in ("CAKI-B0", "CAKI-B1", "CAKI-B2"))
+    c1, c2, c3 = (np.array(res[k]["correct"], dtype=bool) for k in ("CAKI-B0", "CAKI-B1", "CAKI-B2"))
     reps = sorted({u: i for i, u in reversed(list(enumerate(c.gt.unit)))}.values())
     r = res["CAKI-B2"]["retrieval"]["eval_type"]
 
@@ -291,7 +291,17 @@ def cmd_diagnostics(c: Ctx):
         if b:
             md += ["", "Reliability bins of the coverage-aware signal: " + "; ".join(f"[{x['bin'][0]}, {x['bin'][1]}]: n = {x['n']}, acc {pct(x['accuracy'])}" for x in b)]
         md.append("")
-    md += ["## Pairwise correctness (GT-containing pairs of the R14 top 10)", "",
+    contrasts = {m: [EV.auroc_diff(diag[m], a_, b_) for a_, b_ in
+                     ([("coverage_aware", x) for x in ("max_sim", "margin", "confidence", "rotation", "source_agreement", "random_removal",
+                                                       "naive_missing_as_conflict", "ignore_missing_no_shrink")]
+                      + [("family_MFR", "random_removal"), ("intervention_R", "random_removal")] if m == "i2i" else
+                      [("coverage_aware", x) for x in ("max_sim", "margin", "confidence", "rotation")])
+                     if a_ in diag[m]["_boots"] and b_ in diag[m]["_boots"]] for m in ("i2i", "i2t")}
+    md += ["## AUROC contrasts (descriptive; paired duplicate-group bootstrap)", "", "| Modality | Signal A | Signal B | AUROC(A) - AUROC(B) | 95% CI |",
+           "|---|---|---|---:|---:|"]
+    for m, rows_c in contrasts.items():
+        md += [f"| {m.upper()} | {x['a']} | {x['b']} | {f3(x['diff'])} | {cis(x['ci'])} |" for x in rows_c]
+    md += ["", "## Pairwise correctness (GT-containing pairs of the R14 top 10)", "",
            "| Modality | Pairs | Records | Direction correct | AUROC(R_eff) [CI] | AUROC(R, available) | R available | Stable (R = 1) but wrong | Unstable (R < 0.5) but correct |",
            "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for m in ("i2i", "i2t"):
@@ -315,10 +325,131 @@ def cmd_diagnostics(c: Ctx):
                f"- matched coverage (I2I structured R available): n = {routing['matched_coverage']['n']}, routing {pct(routing['matched_coverage']['routing_accuracy'])}, "
                f"R14 {pct(routing['matched_coverage']['r14_accuracy'])}, margin {pct(routing['matched_coverage']['margin_accuracy'])}"]
     md += ["", "Intervals: duplicate-group cluster bootstrap (10,000, seed 0). R is a stability score, not a calibrated probability."]
-    js = {"gate": g, "top1": {m: {k: v for k, v in d.items() if not k.startswith("_")} for m, d in diag.items()}, "pairwise": pw,
+    js = {"gate": g, "top1": {m: {k: v for k, v in d.items() if not k.startswith("_")} for m, d in diag.items()}, "pairwise": pw, "contrasts": contrasts,
           "routing": {k: v for k, v in routing.items() if k != "records"}, "routing_records": routing.get("records")}
     c.write("phase7a_reliability_results", md, js)
     print(f"gate: {g['decision']}")
+
+
+# ---------------------------------------------------------------------------------------------------- failure analysis
+def unchanged_margins(c: Ctx, pairs: list[tuple[int, int, int]]) -> dict:
+    """Recompute the structured interventions of the given (query, a, b) rows (GT-free) and count, per row, the valid
+    interventions whose margin is exactly the full-KB margin (|Delta_j - Delta_0| < 1e-12): under max aggregation
+    removing a non-maximal reference cannot change a class score."""
+    from surgir_bench.phase7a_caki import interventions as iv
+    from surgir_bench.phase7a_caki import reference_metadata as rm
+    a_ = A.load_assets(c.cfg, resolve_path(".."))
+    comp, _, _ = P.reference_groups(a_, c.cfg, c.out)
+    meta = rm.build(a_.refs, a_.cards, comp, "k")
+    gal, txt = P.galleries(a_, meta, comp)
+    e = c.cfg["evidence"]
+    eng = ev.Engine(gal, txt, a_.types, e["tie_eps"], e["coverage_min_groups"], e["bal_subsets"], e["rnd_replicates"], e["text_fields"])
+    by_pair = defaultdict(list)
+    for k, (qi, x, y) in enumerate(pairs):
+        by_pair[(x, y)].append((k, qi))
+    valid = np.zeros(len(pairs))
+    same = np.zeros(len(pairs))
+    for (x, y), items in by_pair.items():
+        A_, B_ = gal.by_type[x], gal.by_type[y]
+        d0 = eng.s_i2i(A_) - eng.s_i2i(B_)
+        for itv in iv.i2i(gal, a_.types, x, y, e["bal_subsets"], e["rnd_replicates"]):
+            if itv.family not in V.STRUCT:
+                continue
+            st = eng.states("i2i", A_, B_, itv, d0)
+            if st[0] in (ev.NOP, ev.MIS):
+                continue
+            d = eng.s_i2i(itv.a) - eng.s_i2i(itv.b)
+            ok = np.isin(st, (ev.SUP, ev.CON, ev.TIE))
+            un = ok & (np.abs(d - d0) < 1e-12)
+            for k, qi in items:
+                valid[k] += ok[qi]
+                same[k] += un[qi]
+    return {"valid": valid, "unchanged": same}
+
+
+def cmd_failures(c: Ctx):
+    k = int(c.cfg["candidates"]["k"])
+    rel = ev.reliability(c.E["counts"], V.STRUCT, 2.0)
+    meta = read_jsonl(c.out / "reference_metadata.jsonl")
+    by_t = defaultdict(list)
+    for m in meta:
+        by_t[m["class_id"]].append(m)
+    n_m = {t: len({m["manufacturer"] for m in v}) for t, v in by_t.items()}
+    n_g = {t: len({m["duplicate_group_id"] for m in v}) for t, v in by_t.items()}
+    l1 = c.gt.tax["type_l1"]
+    recs = []
+    for qi, s in enumerate(c.ids):
+        g = c.gt.lab[s]["kb_type"]
+        top = c.base["CAKI-B2"][s][:k]
+        if g not in top:
+            continue
+        for t in top:
+            if t == g or c.gt.eval_type(t) == c.gt.lab[s]["type"]:
+                continue
+            a, b = c.tix[g], c.tix[t]
+            i = c.row_of[(qi, min(a, b), max(a, b))]
+            d = c.E["d0"][i, 0] * (1 if a < b else -1)
+            if abs(d) < 1e-4:
+                continue
+            recs.append({"qi": qi, "row": i, "gt": g, "comp": t, "right": bool(d > 0), "R": float(rel["R"][i]), "R_eff": float(rel["R_eff"][i]),
+                         "same_L1": bool(l1.get(c.gt.eval_type(t)) == c.gt.lab[s]["L1"]), "gt_mfr": n_m.get(g, 0), "comp_mfr": n_m.get(t, 0),
+                         "gt_groups": n_g.get(g, 0), "comp_groups": n_g.get(t, 0), "N": float(rel["N"][i])})
+    um = unchanged_margins(c, [(r["qi"], min(c.tix[r["gt"]], c.tix[r["comp"]]), max(c.tix[r["gt"]], c.tix[r["comp"]])) for r in recs])
+    for j, r in enumerate(recs):
+        r["valid"], r["unchanged"] = float(um["valid"][j]), float(um["unchanged"][j])
+    sbw = [r for r in recs if not r["right"] and r["R"] == 1.0]
+    wrong = [r for r in recs if not r["right"]]
+    right = [r for r in recs if r["right"]]
+
+    def share(rs, f):
+        return round(float(np.mean([f(r) for r in rs])), 6) if rs else None
+
+    def mean(rs, f):
+        return round(float(np.mean([f(r) for r in rs])), 4) if rs else None
+    unchanged = lambda r: r["unchanged"] / r["valid"] if r["valid"] else np.nan  # noqa: E731
+    comp_count = defaultdict(int)
+    for r in sbw:
+        comp_count[(r["gt"], r["comp"])] += 1
+    cov_rows = []
+    sig = {s["sample_id"]: s for s in c.sig}
+    for nm in (1, 2, 3):
+        ix = [i for i, s in enumerate(c.ids) if n_m.get(c.gt.lab[s]["kb_type"], 0) == nm]
+        y = [int(c.gt.eval_type(sig[c.ids[i]]["i2i"]["top1"]) == c.gt.lab[c.ids[i]]["type"]) for i in ix]
+        rs = [r for r in recs if r["gt_mfr"] == nm]
+        cov_rows.append({"gt_manufacturers": nm, "records": len(ix), "i2i_top1_acc": round(float(np.mean(y)), 6) if y else None,
+                         "gt_pairs": len(rs), "gt_pairs_mfr_missing": share(rs, lambda r: bool(c.E["counts"][r["row"], ev.FAM["MFR"], ev.MIS] > 0)),
+                         "gt_pairs_direction_right": share(rs, lambda r: r["right"])})
+    outside = [s for s in c.ids if c.gt.lab[s]["kb_type"] not in c.base["CAKI-B2"][s][:k]]
+    md = ["# Phase 7A - failure analysis after NO-GO (stable-but-wrong evidence, insufficient coverage, scale mismatch)", "",
+          f"GT-containing I2I pairs of the R14 top {k} with a full-KB direction: {len(recs)} ({len(right)} right, {len(wrong)} wrong).", "",
+          "## Stable but wrong (I2I prefers the competitor and every valid structured intervention keeps that preference, R = 1)", "",
+          f"- pairs: {len(sbw)} of {len(wrong)} wrong pairs ({pct(len(sbw) / max(len(wrong), 1))}); records: {len({r['qi'] for r in sbw})}; "
+          f"unique pairs: {len({c.gt.unit[r['qi']] for r in sbw})}",
+          f"- competitor in the same GT family (L1): {pct(share(sbw, lambda r: r['same_L1']))} (all wrong pairs: {pct(share(wrong, lambda r: r['same_L1']))})",
+          f"- mean independent groups GT / competitor: {mean(sbw, lambda r: r['gt_groups'])} / {mean(sbw, lambda r: r['comp_groups'])}; "
+          f"manufacturers GT / competitor: {mean(sbw, lambda r: r['gt_mfr'])} / {mean(sbw, lambda r: r['comp_mfr'])}",
+          f"- valid structured interventions per pair: {mean(sbw, lambda r: r['valid'])}; share whose margin is exactly unchanged: "
+          f"{pct(float(np.nanmean([unchanged(r) for r in sbw])) if sbw else None)}",
+          "- most frequent (GT, competitor) pairs: " + "; ".join(f"{g.split(':')[1]} vs {t.split(':')[1]} ({n})" for (g, t), n in sorted(comp_count.items(), key=lambda x: -x[1])[:8]),
+          "", "## Why stability tracks little more than random removal", "",
+          f"- share of valid structured interventions that leave the pair's I2I margin exactly unchanged: right pairs "
+          f"{pct(float(np.nanmean([unchanged(r) for r in right])))}, wrong pairs {pct(float(np.nanmean([unchanged(r) for r in wrong])))}.",
+          "  The class score is the best reference per view (frozen R12b aggregation), so removing any non-maximal reference is a SUPPORT by construction;",
+          "  R mostly records whether the one or two maximal references survive - which a matched random removal of the same size probes just as well.",
+          f"- I2I R_eff on the R14 top-{k} pairs is above 0.5 for most pairs (see the intervention diagnostics), so with I2T neutral (one-sided design) the",
+          "  reliability weight favours I2I almost everywhere: in I2I / I2T conflicts the intervention routing picks I2I in every record, although I2I is the weaker modality.",
+          "", "## Insufficient coverage", "",
+          "| GT manufacturers | Records | I2I top-1 L2 | GT pairs | GT pairs with a MISSING manufacturer intervention | GT pairs with the right I2I direction |",
+          "|---:|---:|---:|---:|---:|---:|"]
+    for r in cov_rows:
+        md.append(f"| {r['gt_manufacturers']} | {r['records']} | {pct(r['i2i_top1_acc'])} | {r['gt_pairs']} | {pct(r['gt_pairs_mfr_missing'])} | {pct(r['gt_pairs_direction_right'])} |")
+    md += ["", f"Records whose GT KB type is outside the R14 top {k} (no candidate-level evidence can help): {len(outside)}.",
+           "Coverage was not the bottleneck: a valid structured intervention exists for 99.4% of the top-10 pairs and for the I2I top-1 of every record."]
+    c.write("phase7a_failure_analysis", md, {"stable_but_wrong": [{k2: v for k2, v in r.items() if k2 != "row"} for r in sbw],
+                                              "unchanged_share": {"right": float(np.nanmean([unchanged(r) for r in right])),
+                                                                  "wrong": float(np.nanmean([unchanged(r) for r in wrong])),
+                                                                  "stable_but_wrong": float(np.nanmean([unchanged(r) for r in sbw])) if sbw else None},
+                                              "coverage_by_gt_manufacturers": cov_rows, "gt_outside_top_k": len(outside)})
 
 
 # ---------------------------------------------------------------------------------------------------- fusion
@@ -476,14 +607,14 @@ def cmd_table(c: Ctx):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("steps", nargs="+", choices=["baseline", "coverage", "diagnostics", "fusion", "robustness", "table"])
+    ap.add_argument("steps", nargs="+", choices=["baseline", "coverage", "diagnostics", "failures", "fusion", "robustness", "table"])
     ap.add_argument("--config", default=A.CONFIG)
     ap.add_argument("--out", default=P.OUT)
     ap.add_argument("--reports", default="reports")
     a = ap.parse_args()
     c = Ctx(a)
     for s in a.steps:
-        {"baseline": cmd_baseline, "coverage": cmd_coverage, "diagnostics": cmd_diagnostics, "fusion": cmd_fusion,
+        {"baseline": cmd_baseline, "coverage": cmd_coverage, "diagnostics": cmd_diagnostics, "failures": cmd_failures, "fusion": cmd_fusion,
          "robustness": cmd_robustness, "table": cmd_table}[s](c)
     return 0
 
