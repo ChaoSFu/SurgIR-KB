@@ -1,16 +1,17 @@
 # HOSPI-Tools external validation, phases 0-2: results
 
-Protocol: `docs/hospi_external_validation_protocol.md`. Mapping rules and open review items: `docs/hospi_taxonomy_mapping_rules.md`.
+Protocol: `docs/hospi_external_validation_protocol.md`. Mapping rules and review decisions: `docs/hospi_taxonomy_mapping_rules.md`.
 
 Full local reports (not in Git):
 - `reports/hospi_phase0_*`
 - `reports/ufgsic_single_view_ablation.{md,json}`
-- `reports/hospi_frozen_kb_*`, after the formal run
+- `reports/hospi_frozen_kb_retrieval.{md,json,csv}`
+- `reports/hospi_frozen_kb_cases.html` (embeds HOSPI and manufacturer images)
 
-**Status, 2026-12-09:**
-- **Phase 0:** complete, with the mapping *proposed*.
+**Status, 2026-12-09: phases 0-2 complete; the study stops here.**
+- **Phase 0:** complete. The mapping was approved by the project owner (all 19 review items as proposed) and committed (5ffeff6) before any HOSPI retrieval call.
 - **Phase 1:** complete.
-- **Phase 2:** code, tests and smoke run done. The formal run waits for the mapping review (§6 of the protocol), so there are no HOSPI accuracy numbers yet.
+- **Phase 2:** one formal run of H01-H04 on G1 + G2, on folder labels. The frame-level review was not done (see Limitations).
 
 ## Phase 0: data, taxonomy, leakage
 
@@ -207,14 +208,173 @@ The HOSPI single-view rule was fixed before these results and was not changed.
 
 ## Phase 2: frozen-KB single-view retrieval on HOSPI
 
-Done so far:
-- H01-H04 implemented.
-- 19 HOSPI tests pass. The synthetic end-to-end evaluation passes. The full suite has 338 tests.
-- The smoke run on 8 label-free sample ids checked image loading with sha256, both encoders, the 94-type rankings and the output format. No accuracy was computed.
+### The run
 
-Not done:
-- the formal G1 + G2 run;
-- Tables B-D;
-- the case page.
+Run details:
+- **Scope:** one formal run on the 3,324 G1 + G2 images, all 94 KB types as candidates.
+- **Hardware:** Apple MPS, 257 s of encoding in total.
+- **Inputs:** the run read only the label-free manifest. Every image was checked against its sha256. There were no VLM calls.
+- **Labels:** folder labels (`--folder-labels-only`).
 
-These wait for the mapping approval and the frame-review decision.
+Checks:
+- An independent re-scoring from the raw rankings and manifests reproduces every top-1 accuracy.
+- An independent RRF recomputation reproduces every H04 top 5 (0 of 3,324 differ).
+- Exact de-duplication changes nothing: G1 + G2 has no duplicate images.
+
+Reading the tables:
+- **L2 accuracy** = R@1 at evaluation-type level.
+- **Macro-F1** is over the 10 G1, 13 G2 or 23 G1 + G2 types.
+- **Folder-macro** = mean accuracy over capture folders (number of folders in brackets).
+
+### Table B: G1, shared types (10 types, 1,654 images, 15 folders)
+
+| Method | L1 Acc | L2 Acc | Macro-F1 | R@5 | R@20 | MRR | Folder-macro L2 |
+|---|---|---|---|---|---|---|---|
+| DINOv2 (H01) | 46.3 | 10.5 | 14.4 | 42.4 | 92.2 | 0.268 | 10.5 |
+| SigLIP2 I2I (H02) | 66.9 | 31.9 | 21.4 | 70.1 | 86.6 | 0.473 | 30.1 |
+| SigLIP2 I2T (H03) | 91.7 | 45.0 | 40.4 | 81.3 | 98.1 | 0.603 | 45.2 |
+| SurgIR-R (H04) | 81.7 | 46.7 | 40.7 | 79.2 | 96.6 | 0.615 | 45.3 |
+
+### Table C: G2, novel types (13 types, 1,670 images, 22 folders)
+
+| Method | L1 Acc | L2 Acc | Macro-F1 | R@5 | R@20 | MRR | Folder-macro L2 |
+|---|---|---|---|---|---|---|---|
+| DINOv2 | 36.4 | 9.5 | 13.2 | 26.6 | 65.9 | 0.201 | 13.6 |
+| SigLIP2 I2I | 44.3 | 3.1 | 6.2 | 17.8 | 53.4 | 0.124 | 5.0 |
+| SigLIP2 I2T | 58.1 | 15.3 | 27.7 | 53.1 | 86.9 | 0.321 | 19.0 |
+| SurgIR-R | 60.3 | 7.8 | 13.6 | 34.7 | 81.9 | 0.234 | 11.8 |
+
+The G2 types split by earlier exposure:
+
+| G2 subset | Images | Folders | SurgIR-R L2 | SigLIP2 I2T L2 | SurgIR-R R@20 |
+|---|---|---|---|---|---|
+| 8 General Surgery types (seen in the 2026-11 pilot) | 1,094 | 12 | 6.1 | 14.5 | 78.0 |
+| 5 orthopaedic types (never used before) | 576 | 10 | 11.1 | 16.7 | 89.4 |
+
+### G1 + G2 (primary population, 23 types)
+
+| Method | L1 Acc | L2 Acc | Macro-F1 | R@5 | R@20 | MRR | Folder-macro L2 |
+|---|---|---|---|---|---|---|---|
+| DINOv2 | 41.3 | 10.0 | 12.5 | 34.5 | 79.0 | 0.234 | 12.4 |
+| SigLIP2 I2I | 55.5 | 17.4 | 11.0 | 43.9 | 69.9 | 0.298 | 15.1 |
+| SigLIP2 I2T | 74.8 | 30.1 | 30.9 | 67.1 | 92.5 | 0.461 | 29.6 |
+| SurgIR-R | 70.9 | 27.2 | 22.4 | 56.9 | 89.2 | 0.424 | 25.4 |
+
+### Table D: by domain (G1 + G2)
+
+| Method | General Surgery L2 | Orthopaedics L2 | General Surgery R@5 | Orthopaedics R@5 |
+|---|---|---|---|---|
+| DINOv2 | 11.3 | 4.4 | 34.4 | 35.0 |
+| SigLIP2 I2I | 21.0 | 1.3 | 48.0 | 25.6 |
+| SigLIP2 I2T | 33.3 | 15.8 | 69.2 | 58.0 |
+| SurgIR-R | 30.9 | 10.5 | 59.7 | 44.0 |
+
+General Surgery has 2,715 images and Orthopaedics 609.
+
+### Table E: KB coverage
+
+| Domain | Eligible L2 types | KB-covered | Type coverage | Image coverage |
+|---|---|---|---|---|
+| General Surgery | 26 | 17 | 65.4% | 73.7% |
+| Orthopaedics | 28 | 6 | 21.4% | 9.4% |
+| Total | 54 | 23 | 42.6% | 32.8% |
+
+All accuracies above are on the KB-covered images only. 67.2% of the eligible single-instrument images (the G3 pool) belong to types without KB v1 references and were not scored.
+
+### Paired comparisons (L2 accuracy)
+
+Method:
+- **Intervals:** capture-folder and class cluster bootstrap, 10,000 resamples.
+- **Test:** sign-flip test on the 37 (G1 + G2), 15 (G1) or 22 (G2) folder differences.
+- **Correction:** Holm over the three comparisons of each population.
+
+| Population | Comparison | Δ | 95% CI folder | 95% CI class | Holm p |
+|---|---|---|---|---|---|
+| G1 + G2 (primary) | SurgIR-R − I2I | +9.7 | [+0.3, +19.9] | [−1.2, +21.6] | 0.048 |
+| G1 + G2 (primary) | SurgIR-R − I2T | −2.9 | [−14.2, +7.6] | [−18.0, +10.7] | 0.49 |
+| G1 + G2 (primary) | SurgIR-R − DINOv2 | +17.1 | [+5.8, +28.8] | [+3.6, +31.9] | 0.048 |
+| G1 | SurgIR-R − I2I | +14.8 | [−4.1, +34.5] | [−6.9, +37.3] | 0.21 |
+| G1 | SurgIR-R − I2T | +1.7 | [−20.7, +20.6] | [−26.1, +29.2] | 1.0 |
+| G1 | SurgIR-R − DINOv2 | +36.2 | [+18.7, +53.4] | [+15.7, +57.9] | 0.006 |
+| G2 | SurgIR-R − I2I | +4.7 | [+0.7, +10.8] | [+0.1, +12.6] | 0.15 |
+| G2 | SurgIR-R − I2T | −7.4 | [−17.7, +0.8] | [−19.3, +0.6] | 0.54 |
+| G2 | SurgIR-R − DINOv2 | −1.7 | [−8.8, +5.3] | [−10.3, +7.8] | 0.73 |
+
+### Per type (L2 accuracy %, all images)
+
+| L2 | Group | Images | DINOv2 | I2I | I2T | SurgIR-R | SurgIR-R R@5 |
+|---|---|---|---|---|---|---|---|
+| Scalpel Handle | G1 | 268 | 1 | 0 | 79 | 9 | 26 |
+| Metzenbaum Dissecting Scissors | G1 | 264 | 11 | 0 | 47 | 18 | 95 |
+| Babcock Tissue Forceps | G1 | 235 | 4 | 77 | 67 | 87 | 100 |
+| Mayo-Hegar Needle Holder | G1 | 217 | 13 | 0 | 47 | 78 | 97 |
+| Mayo Dissecting Scissors | G1 | 164 | 28 | 99 | 59 | 85 | 100 |
+| Sponge Holding Forceps | G1 | 152 | 1 | 0 | 0 | 0 | 25 |
+| Crile Hemostatic Forceps | G1 | 137 | 20 | 93 | 1 | 44 | 99 |
+| Allis Tissue Forceps | G1 | 129 | 1 | 0 | 33 | 57 | 98 |
+| DeBakey Atraumatic Tissue Forceps | G1 | 55 | 47 | 98 | 16 | 98 | 100 |
+| Backhaus Towel Clamp (Ortho) | G1 | 33 | 6 | 0 | 0 | 0 | 70 |
+| Micro / Microvascular Needle Holder | G2 | 280 | 0 | 0 | 2 | 0 | 1 |
+| Bonney Tissue Forceps | G2 | 185 | 14 | 0 | 0 | 0 | 50 |
+| Hohmann Retractor (Ortho) | G2 | 155 | 5 | 1 | 0 | 5 | 50 |
+| Deaver Retractor | G2 | 146 | 68 | 21 | 28 | 36 | 100 |
+| Gillies Tissue Forceps | G2 | 145 | 0 | 0 | 0 | 0 | 0 |
+| Periosteal Elevator / Raspatory (Ortho) | G2 | 138 | 0 | 0 | 0 | 0 | 3 |
+| DeBakey Needle Holder | G2 | 129 | 0 | 0 | 5 | 0 | 7 |
+| Lahey Forceps | G2 | 128 | 0 | 0 | 50 | 0 | 20 |
+| Bone Holding / Reduction Forceps (Ortho) | G2 | 116 | 1 | 0 | 54 | 45 | 95 |
+| Skin / Sharp Hook (Ortho) | G2 | 113 | 0 | 0 | 2 | 0 | 0 |
+| Wire Cutter / Pliers (Ortho) | G2 | 54 | 31 | 11 | 57 | 9 | 100 |
+| Balfour Abdominal Retractor | G2 | 41 | 0 | 0 | 100 | 0 | 44 |
+| Langenbeck Retractor | G2 | 40 | 22 | 35 | 0 | 38 | 82 |
+
+### Findings (RQ1-RQ3)
+
+**RQ1: does the KB transfer to HOSPI single images?** Partly.
+- On G1 (types used in UFG-SIC development), SurgIR-R reaches 46.7% L2 and 79.2% R@5. That is higher than on UFG-SIC test_v2 (30.8% dual, 36.4% TopCam). The type mix differs, so this is not a like-for-like comparison.
+- On G2 it reaches 7.8% L2. The correct type is in the top 20 for 81.9% of the images, but rarely first.
+- On orthopaedics, L2 is 10.5%.
+
+**RQ2: does image-text complementarity hold across datasets?** Only against image retrieval.
+- SurgIR-R beats SigLIP2 I2I by +9.7 (Holm p 0.048; the class interval crosses 0) and DINOv2 by +17.1 (Holm p 0.048).
+- It does not beat SigLIP2 I2T: −2.9 overall, −7.4 on G2, not significant. The text channel alone is the numerically best method on HOSPI (30.1% overall, 15.3% on G2).
+- Fusion with the image channel rescues 179 images that both channels miss. It loses 592 images that one channel had right.
+- Clear losses: scalpel handle (I2T 79% → R14 9%), Balfour (100% → 0%), Lahey (50% → 0%).
+- Clear gains: Mayo-Hegar (47% → 78%), Allis (33% → 57%), Babcock (67% → 87%).
+
+On UFG-SIC, R14 beat both channels (Phase 1). On HOSPI that advantage holds against image retrieval only.
+
+**RQ3: are types outside UFG-SIC development recognised?** Weakly.
+- G2 SurgIR-R reaches 7.8% L2, I2T 15.3%.
+- The 5 orthopaedic types that no earlier step had used reach 11.1% (I2T 16.7%, R@20 89.4%).
+- Only 3 of the 13 G2 types exceed 30% top-1 with SurgIR-R: Deaver, Langenbeck, bone holding forceps.
+- Six G2 types are at 0% for every method: microvascular needle holder, Gillies, periosteal elevator, sharp hook, DeBakey needle holder, Bonney.
+
+### Domain gap and class interference (descriptive; explanations are hypotheses)
+
+**Image retrieval collapses onto a few reference types.**
+- 80.7% of all I2I top-1 predictions fall on 5 KB types. The Crile references alone take 36% of all images.
+- Its accuracy is high only where the hub type is the GT: Crile 93%, Mayo scissors 99%, DeBakey 98%.
+- Text retrieval spreads its top-1 over 59 types.
+- Likely cause (hypothesis): HOSPI frames show a small instrument on cloth with a ruler, sometimes several instruments, in a 600×400 photo. The references are tight crops or drawings on white.
+
+**Same-family confusion dominates the errors.**
+- 1,455 of the 2,421 SurgIR-R errors (60%) keep the correct L1.
+- Largest confusions:
+  - Metzenbaum → Mayo scissors (195);
+  - Bonney, Gillies and scalpel handle → DeBakey forceps (164 / 139 / 156);
+  - microvascular → Mayo-Hegar needle holder (105);
+  - periosteal elevator → Graefe hook (96);
+  - Hohmann → bone lever (76);
+  - Deaver → Hohmann (70).
+
+**Design variation inside one KB type.** The KB periosteal-elevator references are broad raspatories, while the HOSPI elevators are narrow and curved (visual check).
+
+**Per-type results are nearly all-or-nothing.** The effective sample is the 23 types and 37 folders, not 3,324 independent images. Hence the wide class intervals.
+
+### Limitations
+
+- **Folder labels.** The image-level frame review was not done. In a fixed sample, about 11.5% of G1 + G2 frames also show an instrument of another type.
+- **Type-level exposure.** The KB vocabulary was built with the HOSPI class list known. The pilot had seen every General Surgery G1 / G2 type.
+- **Independence.** Physical instrument identity is unknown, so independence is shown only at image level and the folder is the unit.
+- **One run, nothing tuned.** One frozen configuration was run once. Accuracy covers KB-covered types only (32.8% of eligible images).

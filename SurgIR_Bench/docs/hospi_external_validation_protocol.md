@@ -3,7 +3,7 @@
 Status (2026-12-09):
 - **Phase 0:** done. The project owner approved the mapping table (all 19 review items as proposed) on 2026-12-09, before any HOSPI retrieval result. The frame-level review was not done, so the formal run uses folder labels (`--folder-labels-only`); this is recorded as a limitation.
 - **Phase 1:** done.
-- **Phase 2:** the formal run follows the approval commit.
+- **Phase 2:** done. One formal run on G1 + G2 after the approval commit (Mac MPS, folder labels). Results: `docs/hospi_external_validation_results.md`.
 
 Results: `docs/hospi_external_validation_results.md`. Mapping rules: `docs/hospi_taxonomy_mapping_rules.md`.
 
