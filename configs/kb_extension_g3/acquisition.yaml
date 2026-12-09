@@ -1,0 +1,13 @@
+# Fetch configuration of the G3 extension (deep-merged over configs/default.yaml by kb_extension_g3.sources.g3_config).
+# Storage is redirected to data/kb_extension_g3/ (raw, processed, images, manifests), so KB v1 files never change.
+# The robots / allow-list / delay / no-bypass rules of the KB v1 PoliteFetcher apply unchanged.
+http:
+  max_requests_per_run: 1500
+sources:
+  # S02 KLS Martin: the bone-instrument shop categories named in the G3 task (the KB v1 run crawled general-surgery
+  # categories only). Listing pages are discovery only; a product enters the extension only through the G3 type rules.
+  kls_martin:
+    categories:
+      - general-bone-instruments
+      - bone-surgery-2
+    max_listing_pages_per_category: 20

@@ -277,6 +277,38 @@ python scripts/build_kb_v3.py --stage compare && python scripts/build_kb_v3.py -
 pytest -q tests/test_kb_v3.py
 ```
 
+### 7e. G3 knowledge-base extension: `kb_v1_extended_g3` (append-only overlay)
+
+The KB is extended to HOSPI types that neither UFG-SIC nor the 94 KB v1 retrieval types cover (G3). There is no
+training and no change to R12b / R13 / R14. KB v1 and the 373 FineG KB v1 representatives are referenced by hash
+and never rewritten.
+
+* **Targets:** 31 L2 types of the approved HOSPI G3 pool, re-checked at canonical type level against UFG-SIC and
+  KB v1 (`reports/g3_knowledge_gap_audit.md`).
+* **Sources:** `configs/kb_extension_g3/source_registry.yaml` records five permissions per source.
+  * Only the three KB v1 manufacturers are processed.
+  * DePuy Synthes (whose terms prohibit automated access), TriMed, Medtronic, Stryker and the AO / Elsevier books
+    are registered as pending, not allowed or not accessible.
+* **Knowledge:**
+  * official product pages through the KB v1 fetcher and parsers, stored in `data/kb_extension_g3/`;
+  * a visual review of every image, keeping whole-instrument images only;
+  * the FineG representative rule;
+  * the frozen DINOv2 / SigLIP2 encoders and R13 templates.
+* **Output:** `SurgIR_Bench/knowledge/kb_v1_extended_g3/`, loaded with
+  `surgir_bench.retrieval.kb_extension.load_assets_extended` on top of the unchanged `frozen_r14.load_assets`.
+
+Protocol, taxonomy and results (Chinese): [docs/g3_kb_extension_protocol.md](docs/g3_kb_extension_protocol.md),
+[docs/g3_taxonomy_extension.md](docs/g3_taxonomy_extension.md), [reports/g3_kb_extension_final.md](reports/g3_kb_extension_final.md).
+
+```bash
+python scripts/audit_g3_knowledge_gap.py
+python scripts/collect_g3_sources.py check && python scripts/collect_g3_sources.py discover && python scripts/collect_g3_sources.py acquire
+python scripts/extract_g3_semantic_knowledge.py && python scripts/extract_g3_visual_knowledge.py   # then review data/kb_extension_g3/review/
+python scripts/build_g3_extension.py leakage && python scripts/build_g3_extension.py build && python scripts/build_g3_extension.py smoke
+python scripts/audit_g3_kb.py
+pytest -q tests/test_kb_extension_g3.py
+```
+
 ## 8. Layout
 
 ```

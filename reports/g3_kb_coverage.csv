@@ -1,0 +1,32 @@
+proposed_type_id,canonical_type_name,benchmark_l1,coverage_status,in_formal_index,number_of_hospi_images,n_products,n_independent_products,manufacturers,sources,single_source,n_images_downloaded,n_whole_instrument_reviewed,n_eligible_images,n_representatives,n_rep_photo,n_rep_illustration,n_facts,n_visual_attribute_texts,n_supplemental_attributes,verified_aliases,pending_sources,review_items
+g3:awl,Awl,"Awls, Probes & Trocars",FULL,True,85,12,9,Aesculap; KLS Martin; Sklar,G3-S01; G3-S02; G3-S03,False,17,11,11,5,1,4,109,2,1,Bone Awl,G3-S04; G3-S06,1
+g3:pedicle_feeler_probe,Pedicle / Feeler Probe,"Awls, Probes & Trocars",PERMISSION_BLOCKED,False,101,0,0,,,False,0,0,0,0,0,0,0,0,0,,G3-S04,1
+g3:pick_bent_tip_probe,Pick (bent-tip probe),"Awls, Probes & Trocars",AMBIGUOUS,False,49,3,0,Sklar,G3-S03,True,1,0,0,0,0,0,15,2,0,,G3-S06,2
+g3:trocar,Trocar (orthopaedic),"Awls, Probes & Trocars",PERMISSION_BLOCKED,False,147,0,0,,,False,0,0,0,0,0,0,0,0,0,,G3-S08,0
+g3:ball_socket_towel_clamp,Ball-and-Socket Towel Clamp,Clamps,FULL,True,151,1,1,Sklar,G3-S03,True,1,1,1,1,0,1,9,0,0,Ball and Socket Towel Clamp,,1
+g3:littlewood_tissue_forceps,Littlewood Tissue Forceps,Clamps,FULL,True,145,1,1,Sklar,G3-S03,True,1,1,1,1,0,1,16,1,0,,,0
+g3:mayo_artery_forceps,Mayo Artery Forceps,Clamps,MISSING,False,142,0,0,,,False,0,0,0,0,0,0,0,0,0,,,1
+g3:roberts_artery_forceps,Roberts Artery Forceps,Clamps,FULL,True,136,9,3,Aesculap; Sklar,G3-S01; G3-S03,False,9,6,6,5,2,3,140,6,0,Roberts Haemostatic Forceps; Roberts Hemostatic Forceps; Roberts Forceps,,1
+g3:watson_cheyne_probe,Watson-Cheyne Probe / Dissector,Depressors,FULL,True,93,6,4,Aesculap; KLS Martin; Sklar,G3-S01; G3-S02; G3-S03,False,8,5,5,5,1,4,65,4,3,Watson-Cheyne Dissector,,1
+g3:depth_gauge,Depth Gauge,Depth Gauges,FULL,True,499,6,3,Sklar,G3-S03,True,5,4,3,3,0,3,29,1,2,Screw Depth Gauge,G3-S04; G3-S06,1
+g3:drill_guide_sleeve,Drill Guide / Drill Sleeve,Drill Guides & Sleeves,IMAGE_ONLY,True,1171,4,3,Sklar,G3-S03,True,4,4,4,4,0,4,22,0,0,Drill Guide; Drill Sleeve,G3-S04; G3-S06,4
+g3:pin_guide_block,Pin Guide Block,Drill Guides & Sleeves,PERMISSION_BLOCKED,False,68,0,0,,,False,0,0,0,0,0,0,0,0,0,,G3-S08,0
+g3:bone_tap,Bone Tap,Drilling & Tapping Instruments,FULL,True,184,3,1,Sklar,G3-S03,True,3,3,2,1,0,1,21,2,2,Tap,G3-S04; G3-S06,0
+g3:countersink,Countersink,Drilling & Tapping Instruments,PERMISSION_BLOCKED,False,152,0,0,,,False,0,0,0,0,0,0,0,0,0,,G3-S04,0
+g3:drill_bit,Drill Bit,Drilling & Tapping Instruments,FULL,True,1182,12,4,KLS Martin; Sklar,G3-S02; G3-S03,False,4,4,4,4,0,4,62,2,0,Twist Drill,G3-S04; G3-S06; G3-S07; G3-S08,2
+g3:electrosurgical_pencil,Electrosurgical Pencil,Electrosurgical Instruments,IMAGE_ONLY,True,21,2,1,Sklar,G3-S03,True,2,2,2,1,0,1,8,0,0,,,2
+g3:plate_holding_forceps,Plate Holding Forceps,Holding & Reduction Forceps,FULL,True,98,2,2,Sklar,G3-S03,True,2,2,2,2,0,2,24,1,0,Bone Plate Holding Forceps,G3-S04; G3-S07,3
+g3:rod_holder,Rod Holder,Holding & Reduction Forceps,PERMISSION_BLOCKED,False,43,0,0,,,False,0,0,0,0,0,0,0,0,0,,G3-S04,0
+g3:impactor,Impactor,Impactors & Mallets,FULL,True,253,18,6,Aesculap; KLS Martin; Sklar,G3-S01; G3-S02; G3-S03,False,21,9,9,5,3,2,157,4,0,Tamper,G3-S04; G3-S06,1
+g3:bone_graft_funnel,Bone Graft Funnel,Other Orthopaedic Instruments,PERMISSION_BLOCKED,False,46,0,0,,,False,0,0,0,0,0,0,0,0,0,,G3-S04,0
+g3:laminoplasty_trial,Laminoplasty Trial (sizer),Other Orthopaedic Instruments,PERMISSION_BLOCKED,False,91,0,0,,,False,0,0,0,0,0,0,0,0,0,,G3-S07,0
+g3:plate_bending_iron,Plate Bending Iron,Pliers & Benders,TEXT_ONLY,False,190,3,0,Sklar,G3-S03,True,0,0,0,0,0,0,29,2,0,Bending Iron,G3-S04; G3-S06,1
+g3:cobra_retractor,Cobra Retractor,Retractors,FULL,True,171,5,1,Sklar,G3-S03,True,3,3,3,1,0,1,56,3,2,,G3-S06,2
+g3:morris_retractor,Morris Retractor,Retractors,FULL,True,88,7,2,Aesculap; Sklar,G3-S01; G3-S03,False,7,6,6,4,2,2,88,5,0,,,0
+g3:ollier_rake_retractor,Ollier Rake Retractor,Retractors,FULL,True,153,5,3,Aesculap; KLS Martin; Sklar,G3-S01; G3-S02; G3-S03,False,7,4,4,4,1,3,47,2,4,Ollier Retractor; Ollier Rake,,3
+g3:st_marks_retractor,St Mark's Retractor,Retractors,FULL,True,38,9,3,Aesculap; KLS Martin; Sklar,G3-S01; G3-S02; G3-S03,False,16,13,13,5,1,4,99,6,0,,,1
+g3:screw_extraction_bolt,Screw Extraction Bolt,Screwdrivers & Drivers,PERMISSION_BLOCKED,False,87,0,0,,,False,0,0,0,0,0,0,0,0,0,,G3-S04,0
+g3:screwdriver,Screwdriver,Screwdrivers & Drivers,FULL,True,727,7,6,Aesculap; Sklar,G3-S01; G3-S03,False,7,7,7,5,2,3,56,1,3,,G3-S04; G3-S06; G3-S07,3
+g3:articulated_tension_device,Articulated Tension Device,Spreading & Tensioning Instruments,PERMISSION_BLOCKED,False,59,0,0,,,False,0,0,0,0,0,0,0,0,0,,G3-S04,0
+g3:spreader_forceps,Spreader Forceps,Spreading & Tensioning Instruments,AMBIGUOUS,False,131,2,0,KLS Martin,G3-S02,True,4,2,0,0,0,0,12,1,0,,G3-S04,0
+g3:wrench_spanner,Wrench / Spanner,Wrenches & Keys,FULL,True,314,2,1,Aesculap; Sklar,G3-S01; G3-S03,False,2,2,1,1,1,0,11,1,0,,G3-S04; G3-S08,3

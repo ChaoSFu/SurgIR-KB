@@ -1,0 +1,102 @@
+{
+  "g3_target_l2_types": 31,
+  "l1_used": 15,
+  "extension_l1_used": 12,
+  "new_l1_created_in_this_phase": 0,
+  "coverage_status": {
+    "FULL": 16,
+    "PERMISSION_BLOCKED": 9,
+    "AMBIGUOUS": 2,
+    "MISSING": 1,
+    "IMAGE_ONLY": 2,
+    "TEXT_ONLY": 1
+  },
+  "formal_index_types": 18,
+  "candidate_images_downloaded": 125,
+  "whole_instrument_reviewed": 89,
+  "eligible_main_pool": 84,
+  "final_representatives": 57,
+  "rep_photo": 14,
+  "rep_illustration": 43,
+  "facts_with_source_evidence": 1072,
+  "facts_pending_review": 1075,
+  "supplemental_attributes": 17,
+  "products": 119,
+  "type_weighted_coverage_formal": 0.5806,
+  "image_weighted_coverage_formal": 0.8084,
+  "type_weighted_coverage_full": 0.5161,
+  "image_weighted_coverage_full": 0.6335,
+  "conflict_rows": 58,
+  "review_items_open": 34,
+  "created_at": "2026-12-09T09:28:35+00:00",
+  "kb_v1_hash": {
+    "n_files": 133,
+    "sha256": "7ffc2306b2d328a30b3b55e8762a4669c428a6091d9171e64542018b1ecad190"
+  },
+  "extension": {
+    "version": "kb_v1_extended_g3_v1",
+    "status": "built_pending_owner_review",
+    "content_hash": "29bc3a32163b66f051ee5bb9e29df6663d41c1988462d823fde3884ab1e03824",
+    "n_formal_types": 18,
+    "n_representatives": 57,
+    "formal_types": [
+      "g3:awl",
+      "g3:ball_socket_towel_clamp",
+      "g3:bone_tap",
+      "g3:cobra_retractor",
+      "g3:depth_gauge",
+      "g3:drill_bit",
+      "g3:drill_guide_sleeve",
+      "g3:electrosurgical_pencil",
+      "g3:impactor",
+      "g3:littlewood_tissue_forceps",
+      "g3:morris_retractor",
+      "g3:ollier_rake_retractor",
+      "g3:plate_holding_forceps",
+      "g3:roberts_artery_forceps",
+      "g3:screwdriver",
+      "g3:st_marks_retractor",
+      "g3:watson_cheyne_probe",
+      "g3:wrench_spanner"
+    ]
+  },
+  "smoke_checks": {
+    "type_space": 112,
+    "base_types": 94,
+    "extension_types": 18,
+    "rankings_cover_space": true,
+    "base_r12b_scores_unchanged": true,
+    "base_r13_scores_unchanged": true,
+    "extension_ids_in_registry": true,
+    "top5_rendered_with_names": true,
+    "kb_v1_hash_unchanged": true,
+    "fineg_base_intact": true
+  },
+  "leakage": {
+    "HOSPI": {
+      "n_compared": 24924,
+      "exact_sha256": 0,
+      "phash_candidates": 2
+    },
+    "UFG-SIC": {
+      "n_compared": 2683,
+      "exact_sha256": 0,
+      "phash_candidates": 0
+    },
+    "KB v1 images": {
+      "n_compared": 1720,
+      "exact_sha256": 1,
+      "phash_candidates": 5
+    },
+    "KB v2/v3 derived": {
+      "n_compared": 1615,
+      "exact_sha256": 1,
+      "phash_candidates": 46
+    },
+    "FineG KB v1 references": {
+      "n_compared": 373,
+      "exact_sha256": 0,
+      "phash_candidates": 0
+    }
+  }
+}

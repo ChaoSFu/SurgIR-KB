@@ -1,0 +1,56 @@
+# G3 extension: official product name -> G3 type rules (append-only companion of configs/taxonomy.yaml; KB v1 rules
+# are never changed). Applied to the normalized official product name (surgir_kb.normalization.names.normalize_name)
+# in list order; the first rule whose match AND require match and whose exclude does not match wins.
+# Written from instrument nomenclature and catalogue naming. HOSPI images, test predictions and retrieval results are
+# not used. A product that matches no rule is not mapped; a rule marked identity_review needs the reviewer before its
+# products may enter the formal index.
+version: g3_taxonomy_v1
+
+types:
+  # ---------------------------------------------------------------- general surgery
+  - {id: g3:ball_socket_towel_clamp, match: 'ball.{0,6}socket', require: 'towel'}
+  - {id: g3:littlewood_tissue_forceps, match: '\blittlewood\b', require: 'forceps', exclude: 'tenaculum|vulsellum',
+     note: "Aesculap sells a 'Littlewood tenaculum (vulsellum) forceps' - a different design name; excluded, reported"}
+  - {id: g3:mayo_artery_forceps, match: '\bmayo\b.{0,20}\b(artery|hemostatic|haemostatic)\b', exclude: 'hegar|scissors|needle'}
+  - {id: g3:roberts_artery_forceps, match: '\broberts?\b', require: 'forceps|hemostat', exclude: 'needle|scissors|nasal|biopsy|ear'}
+  - {id: g3:morris_retractor, match: '\bmorris\b', require: 'retractor', exclude: 'clamp|aorta|atraumat'}
+  - {id: g3:ollier_rake_retractor, match: '\bollier\b', require: 'retractor|rake'}
+  - {id: g3:st_marks_retractor, match: "\\bst\\.? ?mark'?s?\\b", require: 'retractor', exclude: 'martract|blade|frame|self[- ]retaining|perineal'}
+  - {id: g3:watson_cheyne_probe, match: 'watson[- ]?cheyne', exclude: 'scissors',
+     note: "the KB v1 normaliser rewrites 'dissector' to 'dissecting forceps', so 'forceps' cannot be an exclusion here"}
+  - {id: g3:electrosurgical_pencil, match: '(electrosurgical|cautery|diathermy|esu)\s+pencil|hand\s?switch(ing)?\s+pencil|pencil.{0,20}(electrosurgical|cautery)',
+     exclude: 'holder|cleaner|tip only|electrode only|extension'}
+  # ---------------------------------------------------------------- retractors / holding
+  - {id: g3:cobra_retractor, match: '\bcobra\b', require: 'retractor'}
+  - {id: g3:plate_holding_forceps, match: 'plate.{0,12}hold(ing|er)|hold(ing|er).{0,12}plate|plate and bone holding', exclude: 'bending|template'}
+  - {id: g3:rod_holder, match: '\brod\s+(holder|holding|gripper|grasping)', exclude: 'rack|tray'}
+  - {id: g3:spreader_forceps, match: '(spreader|spreading|distraction|distractor)\s+forceps', exclude: 'rib|cast|plaster|wound|lamina|vaginal|nasal|ear|specul|sleeve|landolt|watzke',
+     identity_review: true,
+     note: "rib, plaster, wound, lamina, speculum and sleeve spreaders are other instruments; not mapped"}
+  - {id: g3:articulated_tension_device, match: 'tension(ing)?\s+device|plate\s+tension(er)?|articulated\s+tension', exclude: 'wire'}
+  # ---------------------------------------------------------------- drilling, guides, measuring
+  - {id: g3:countersink, match: 'countersink'}
+  - {id: g3:drill_guide_sleeve, match: 'drill\s+(guide|sleeve)|guide\s+sleeve|drill\s+guard', exclude: 'forceps|dura|template|handle only|insert only',
+     note: "drill-guide forceps (e.g. Adson drill guide and dura protecting forceps) are forceps; not mapped"}
+  - {id: g3:pin_guide_block, match: 'pin\s+guide|guide\s+block|multi[- ]?pin\s+guide'}
+  - {id: g3:drill_bit, match: 'drill\s*bits?|twist\s+drills?|fluted\s+drill|\bspiral\s+drill', exclude: 'guide|sleeve|chuck|key|handle|hand drill|brace|stop only|set\b|case|rack|burr|trephine|perforator'}
+  - {id: g3:bone_tap, match: '\btaps?\b', require: 'screw|bone|cortex|cancellous|thread|t[- ]?bar|\d\s*mm|nail', exclude: 'tape|tapered|tapping block|faucet|water|mallet'}
+  - {id: g3:depth_gauge, match: 'depth\s*gauge|depth\s+measur', exclude: 'laser|ruler|dental|periodontal|probe'}
+  # ---------------------------------------------------------------- drivers, wrenches, extraction
+  - {id: g3:screw_extraction_bolt, match: 'extraction\s+bolt|screw\s+extract(or|ion)|broken\s+screw', exclude: 'set\b|case|pliers|forceps'}
+  - {id: g3:screwdriver, match: 'screw\s?drivers?|driver\s+shaft|screwdriver\s+blade|hex(agonal)?\s+driver', exclude: 'sleeve only|handle only|set\b|case|rack|tray'}
+  - {id: g3:wrench_spanner, match: '\bwrench(es)?\b|\bspanners?\b', exclude: 'chuck|forceps|set\b|tray|saw|mallet|drill|handpiece|post mortem'}
+  # ---------------------------------------------------------------- bending, impacting, awls, probes, trocars
+  - {id: g3:plate_bending_iron, match: 'bending\s+iron|plate\s+bend(er|ing)|bending\s+(lever|press)', exclude: 'wire|template|pliers|forceps',
+     note: "wire-bending irons and bending pliers / forceps are other instruments; not mapped"}
+  - {id: g3:impactor, match: 'impactor|\btamp(er)?s?\b|graft\s+pusher', exclude: 'amalgam|dental|replacement|cap only|tip only|femoral head|acetabul|seals?\b'}
+  - {id: g3:awl, match: '\bawls?\b', exclude: 'set\b|case'}
+  - {id: g3:pedicle_feeler_probe, match: 'pedicle\s+(probe|feeler|finder|sound)|feeler\s+probe|ball[- ]?tip(ped)?\s+(probe|feeler)', exclude: 'ear|dental'}
+  - {id: g3:pick_bent_tip_probe, match: '\bpicks?\b', exclude: 'pick[- ]?up|root|dental|hoof|ear|ice|scaler|tooth|oval window|stape|rosen|austin|barbara|burch|urrets|hough|crane|splinter|strut|tissue pick|eye', identity_review: true,
+     note: "a catalogue 'pick' is not necessarily the wrist-tray bent-tip pick; every product needs the reviewer"}
+  - {id: g3:trocar, match: '\btrocars?\b', require: 'pin|wire|fixat|bone|steinmann|hoffmann|ortho',
+     exclude: 'laparoscop|cannula|seal|shield|port|antrum|sinus|thorac|abdominal|suprapubic|veress|pin trocar|trocar point|steinmann',
+     note: "laparoscopic / ENT access trocars are other instruments"}
+  # ---------------------------------------------------------------- other orthopaedic
+  - {id: g3:bone_graft_funnel, match: 'graft\s+funnel|bone\s+funnel|graft\s+delivery'}
+  - {id: g3:laminoplasty_trial, match: 'laminoplasty.{0,30}(trial|sizer)|(trial|sizer).{0,30}laminoplasty'}

@@ -1,0 +1,360 @@
+# G3 knowledge-base extension: source registry (KB-E1, docs/g3_kb_extension_protocol.md section 4).
+#
+# Source ids are local to this registry (G3-S.., G3-T.., G3-L..). KB v2 / v3 used S01-S15 / T01-T10 for other sources.
+# Each permission is a separate question; a public page is not a licence. Status values:
+#   allowed_local_research  use for local, non-commercial research on the project's own machines (no redistribution)
+#   pending_permission      not established: registered, accessibility checked, nothing downloaded or extracted
+#   not_allowed             explicitly not allowed
+#   not_accessible          no lawful access path (paywall / no local copy / login) - title and identifier registered
+#   not_applicable
+# Only a source whose local_research_use_status AND the relevant use status are allowed_local_research enters
+# extraction (kb_extension_g3.sources.processing_allowed). Robots.txt, CAPTCHAs, logins, paywalls and access controls
+# are never bypassed. Observed accessibility: data/kb_extension_g3/sources/access_check.json (filled by
+# `scripts/collect_g3_sources.py check`); the summary of that run is copied into `accessibility_status` below.
+version: g3_source_registry_v1
+accessed_at: "2026-12-09"
+
+sources:
+  # ------------------------------------------------------------------ batch 1: the three KB v1 manufacturers
+  G3-S01:
+    organization: Aesculap (B. Braun)
+    source_type: manufacturer_web_catalogue
+    title: Aesculap surgical instruments online catalogue (surgical-instruments.bbraun.com)
+    url: https://www.aesculap.com/
+    publication_version: "online catalogue, sitemap snapshot 2026-11-26 (KB v1 discovery)"
+    accessed_at: "2026-12-09"
+    local_path: data/kb_extension_g3/raw (new product pages); KB v1 discovery list data/manifests/discovered_aesculap.jsonl (read only)
+    sha256: per snapshot (fetch log data/kb_extension_g3/manifests/fetch_log.sqlite)
+    check_urls: [https://www.aesculap.com/, https://surgical-instruments.bbraun.com/en-01]
+    accessibility_status: "accessible: surgical-instruments.bbraun.com/en-01 HTTP 200, robots allowed (2026-12-09); www.aesculap.com redirects to www.bbraun.com (outside the allow-list, not used)"
+    local_research_use_status: allowed_local_research
+    automated_extraction_status: allowed_local_research
+    local_model_processing_status: allowed_local_research
+    derived_embedding_status: allowed_local_research
+    redistribution_status: not_allowed
+    permission_evidence:
+      - "project owner's G3 task (2026-12-09): the three original manufacturers are used first to keep the KB v1 source and reference-image method"
+      - "KB v3 registry M01 (configs/kb_v3/sources_v3.yaml): B. Braun Terms of Use read 2026-12-01 - copyright on images and information; commercial use needs written approval; non-commercial use, automated access and data mining not addressed"
+      - "robots.txt obeyed per hop (KB v1 fetcher); images through the site's own /_next/image rendition as in KB v1"
+    restrictions: "local non-commercial research only; no publication of images or verbatim text; no image modification beyond the KB v1 preprocessing"
+    notes: "same access route, parser and image route as KB v1 (collectors/aesculap)"
+  G3-S02:
+    organization: KLS Martin
+    source_type: manufacturer_web_catalogue
+    title: KLS Martin online shop - general bone instruments, bone surgery; hand-surgery set suggestions (PDF 90-429-16-05)
+    url: https://www.klsmartin.com/shop/en/products/general-bone-instruments/3/
+    publication_version: "online shop 2026-12; PDF 90-429-16-05"
+    accessed_at: "2026-12-09"
+    local_path: data/kb_extension_g3/raw
+    sha256: per snapshot
+    check_urls:
+      - https://www.klsmartin.com/shop/en/products/general-bone-instruments/3/
+      - https://www.klsmartin.com/shop/en/products/bone-surgery-2/10/
+      - https://www.klsmartin.com/shop/en/products/general-surgery/15/
+      - https://www.klsmartin.com/mediathek/90-429-16-05_Suggested_surgical_instrument_sets_hand_surgery.pdf
+    accessibility_status: "accessible: both bone-instrument categories HTTP 200 (1,025 listing products discovered); PDF 90-429-16-05 HEAD 200 (1.29 MB); robots.txt HTTP 404 = no restriction"
+    local_research_use_status: allowed_local_research
+    automated_extraction_status: allowed_local_research
+    local_model_processing_status: allowed_local_research
+    derived_embedding_status: allowed_local_research
+    redistribution_status: not_allowed
+    permission_evidence:
+      - "project owner's G3 task (2026-12-09): original manufacturer, continuity with KB v1"
+      - "KB v3 registry M03: KLS Martin imprint read 2026-12-01 - copyright, all rights reserved; no terms of use; no robots.txt (HTTP 404)"
+    restrictions: "local non-commercial research only; no publication; Cloudflare challenges stop the run (never bypassed)"
+    notes: "KB v1 crawled general-surgery categories only; the bone categories are new listing pages of the same shop"
+  G3-S03:
+    organization: Sklar Corporation
+    source_type: manufacturer_web_catalogue
+    title: Sklar online catalogue (sklarcorp.com)
+    url: https://www.sklarcorp.com/
+    publication_version: "online catalogue, sitemap snapshot 2026-11-26 (KB v1 discovery)"
+    accessed_at: "2026-12-09"
+    local_path: data/kb_extension_g3/raw; KB v1 discovery list data/manifests/discovered_sklar.jsonl (read only)
+    sha256: per snapshot
+    check_urls: [https://www.sklarcorp.com/]
+    accessibility_status: "accessible: HTTP 200, robots allowed"
+    local_research_use_status: allowed_local_research
+    automated_extraction_status: allowed_local_research
+    local_model_processing_status: allowed_local_research
+    derived_embedding_status: allowed_local_research
+    redistribution_status: not_allowed
+    permission_evidence:
+      - "project owner's G3 task (2026-12-09): original manufacturer, continuity with KB v1"
+      - "KB v3 registry M02: Sklar terms read 2026-12-01 are sales terms only; copyright, all rights reserved"
+    restrictions: "local non-commercial research only; no publication"
+    notes: "images on cdn.swell.store as in KB v1"
+  # ------------------------------------------------------------------ batch 2: orthopaedic manufacturers (new scope)
+  G3-S04:
+    organization: DePuy Synthes (Johnson & Johnson MedTech)
+    source_type: manufacturer_document_portal
+    title: "J&J MedTech accompanying information / DePuy Synthes eIFU portal (technique guides and instrument lists)"
+    url: https://www.jnjmedtech.com/en-EMEA/product/accompanying-information
+    publication_version: null
+    accessed_at: "2026-12-09"
+    local_path: null
+    sha256: null
+    check_urls: [https://www.jnjmedtech.com/en-EMEA/product/accompanying-information, https://ifu.depuysynthes.com/]
+    accessibility_status: "accessible: both pages HTTP 200, robots allowed; e-IFU documents sit behind an accept-terms page (www.e-ifu.com/accept-terms-conditions)"
+    local_research_use_status: pending_permission
+    automated_extraction_status: not_allowed
+    local_model_processing_status: pending_permission
+    derived_embedding_status: pending_permission
+    redistribution_status: not_allowed
+    permission_evidence:
+      - "new manufacturer: the KB v1 manufacturers' basis does not carry over (task section 8)"
+      - "J&J MedTech Legal Notice https://www.jnjmedtech.com/en-EMEA/policies-legal (read 2026-12-09, sha256 5903c63d3a4524fc...): personal, non-commercial use only; you may not use any robot, spider or other automatic device to scrape, data mine or copy material, nor copy, reprint, modify or redistribute content"
+      - "ifu.depuysynthes.com links the same J&J Legal Notice (jnjmedicaldevices.com/en-US/policies-legal)"
+    restrictions: "automated access and data mining are prohibited by the terms; manual personal non-commercial viewing only; no use in the KB without written permission"
+    notes: "target documents: Modular Hand, Compact Hand, LCP Large Fragment, USS, VA LCP Clavicle technique guides"
+  G3-S05:
+    organization: DePuy Synthes
+    source_type: manufacturer_pdf
+    title: "Functional control of instruments (035.000.090), DePuy Synthes reprocessing / care & maintenance"
+    url: https://ifu.depuysynthes.com/binary/org/DPY_SYN_EMEA/reprocessing-care-maintenance/035.000.090_7_5_2018_LR.pdf
+    publication_version: "035.000.090, 7/5/2018 (from the file name; not verified)"
+    accessed_at: "2026-12-09"
+    local_path: null
+    sha256: null
+    check_urls: [https://ifu.depuysynthes.com/binary/org/DPY_SYN_EMEA/reprocessing-care-maintenance/035.000.090_7_5_2018_LR.pdf]
+    accessibility_status: "accessible: HEAD 200, application/pdf, 4.05 MB (not downloaded)"
+    local_research_use_status: pending_permission
+    automated_extraction_status: not_allowed
+    local_model_processing_status: pending_permission
+    derived_embedding_status: pending_permission
+    redistribution_status: not_allowed
+    permission_evidence: ["new manufacturer; HEAD request only, not downloaded", "same host and J&J Legal Notice as G3-S04: automated access and data mining prohibited"]
+    restrictions: "damaged-instrument figures never enter the main reference pool; close-ups only a separate part pool"
+    notes: null
+  G3-S06:
+    organization: TriMed
+    source_type: manufacturer_document_portal
+    title: TriMed surgical techniques (Wrist Fixation System technique guides)
+    url: https://trimedortho.com/surgical-techniques/
+    publication_version: null
+    accessed_at: "2026-12-09"
+    local_path: null
+    sha256: null
+    check_urls: [https://trimedortho.com/surgical-techniques/]
+    accessibility_status: "accessible: HTTP 200, robots allowed; technique guides offered under a \"Download for Healthcare Pros\" link"
+    local_research_use_status: pending_permission
+    automated_extraction_status: pending_permission
+    local_model_processing_status: pending_permission
+    derived_embedding_status: pending_permission
+    redistribution_status: not_allowed
+    permission_evidence: ["new manufacturer; the KB v1 basis does not carry over", "TriMed 'Terms of Service' (https://trimedortho.com/terms-of-sale/, read 2026-12-09, sha256 0e9c29f027f37294...) links sales terms only; footer: copyright TriMed Inc., all rights reserved; no website terms of use found"]
+    restrictions: "nothing downloaded or extracted until the owner records a permission basis; older system versions preferred over newer ones"
+    notes: null
+  G3-S07:
+    organization: Medtronic
+    source_type: manufacturer_pdf
+    title: Centerpiece Laminoplasty System brochure (Japanese)
+    url: https://www.medtronic.com/content/dam/medtronic-wide/public/asia-pacific/japan/products/spine-orthopedic/cervical-spine-solutions/centerpiece-brochure-ja.pdf
+    publication_version: null
+    accessed_at: "2026-12-09"
+    local_path: null
+    sha256: null
+    check_urls: [https://www.medtronic.com/content/dam/medtronic-wide/public/asia-pacific/japan/products/spine-orthopedic/cervical-spine-solutions/centerpiece-brochure-ja.pdf]
+    accessibility_status: "accessible: HEAD 200, application/pdf, 2.24 MB (not downloaded)"
+    local_research_use_status: pending_permission
+    automated_extraction_status: pending_permission
+    local_model_processing_status: pending_permission
+    derived_embedding_status: pending_permission
+    redistribution_status: not_allowed
+    permission_evidence: ["new manufacturer; HEAD request only"]
+    restrictions: "nothing downloaded or extracted until the owner records a permission basis"
+    notes: "the surgical technique guide named in the task was not located; only this brochure URL was given"
+  G3-S08:
+    organization: Stryker
+    source_type: manufacturer_web
+    title: Hoffmann 3 / Hoffmann Compact external fixation (instrument pages / technique guides)
+    url: https://www.stryker.com/
+    publication_version: null
+    accessed_at: "2026-12-09"
+    local_path: null
+    sha256: null
+    check_urls: [https://www.stryker.com/]
+    accessibility_status: "accessible: www.stryker.com HTTP 200, robots allowed; no terms link found in the landing page"
+    local_research_use_status: pending_permission
+    automated_extraction_status: pending_permission
+    local_model_processing_status: pending_permission
+    derived_embedding_status: pending_permission
+    redistribution_status: not_allowed
+    permission_evidence: ["new manufacturer"]
+    restrictions: "operating instruments only (trocar, wrench, spanner, drill bit); no implants or frame components"
+    notes: null
+  # ------------------------------------------------------------------ batch 3: textbooks
+  G3-T01:
+    organization: Springer
+    source_type: textbook
+    title: "AO/ASIF Instruments and Implants: A Technical Manual"
+    url: https://link.springer.com/book/10.1007/978-3-662-03032-5
+    publication_version: "doi:10.1007/978-3-662-03032-5"
+    accessed_at: "2026-12-09"
+    local_path: null
+    sha256: null
+    check_urls: [https://link.springer.com/book/10.1007/978-3-662-03032-5]
+    accessibility_status: "publisher page answered HTTP 406 to the project fetcher; no local copy; full text paywalled"
+    local_research_use_status: pending_permission
+    automated_extraction_status: pending_permission
+    local_model_processing_status: pending_permission
+    derived_embedding_status: pending_permission
+    redistribution_status: not_allowed
+    permission_evidence: ["no local copy in data/kb_v2/textbooks or elsewhere in the project"]
+    restrictions: "the publisher page describes the book; it is not the text and is not extracted"
+    notes: null
+  G3-T02:
+    organization: Springer
+    source_type: textbook
+    title: AO/ASIF Instrumentation
+    url: https://link.springer.com/book/10.1007/978-3-642-96592-0
+    publication_version: "doi:10.1007/978-3-642-96592-0"
+    accessed_at: "2026-12-09"
+    local_path: null
+    sha256: null
+    check_urls: [https://link.springer.com/book/10.1007/978-3-642-96592-0]
+    accessibility_status: "publisher page answered HTTP 406 to the project fetcher; no local copy; full text paywalled"
+    local_research_use_status: pending_permission
+    automated_extraction_status: pending_permission
+    local_model_processing_status: pending_permission
+    derived_embedding_status: pending_permission
+    redistribution_status: not_allowed
+    permission_evidence: ["no local copy"]
+    restrictions: "as G3-T01"
+    notes: null
+  G3-T03:
+    organization: AO Foundation
+    source_type: professional_web_reference
+    title: AO Surgery Reference
+    url: https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference
+    publication_version: null
+    accessed_at: "2026-12-09"
+    local_path: null
+    sha256: null
+    check_urls: [https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference]
+    accessibility_status: "accessible: HTTP 200, robots allowed; terms of use not located (only purchase terms and a privacy notice are linked)"
+    local_research_use_status: pending_permission
+    automated_extraction_status: pending_permission
+    local_model_processing_status: pending_permission
+    derived_embedding_status: pending_permission
+    redistribution_status: not_allowed
+    permission_evidence: []
+    restrictions: "terminology check only, no procedure extraction (task section 7)"
+    notes: null
+  G3-T04:
+    organization: Elsevier
+    source_type: textbook
+    title: "Surgical Instrumentation: An Interactive Approach (Renee Nemitz)"
+    url: null
+    publication_version: null
+    accessed_at: "2026-12-09"
+    local_path: null
+    sha256: null
+    check_urls: []
+    accessibility_status: not_accessible (no local copy; purchase or subscription needed)
+    local_research_use_status: not_accessible
+    automated_extraction_status: not_accessible
+    local_model_processing_status: not_accessible
+    derived_embedding_status: not_accessible
+    redistribution_status: not_allowed
+    permission_evidence: ["no local copy found under data/kb_v2/textbooks or the project"]
+    restrictions: "never obtained from unauthorised sites"
+    notes: null
+  G3-T05:
+    organization: Elsevier
+    source_type: textbook
+    title: "Surgical Instruments: A Pocket Guide (Maryann Papanier Wells)"
+    url: null
+    publication_version: null
+    accessed_at: "2026-12-09"
+    local_path: null
+    sha256: null
+    check_urls: []
+    accessibility_status: not_accessible (no local copy; purchase or subscription needed)
+    local_research_use_status: not_accessible
+    automated_extraction_status: not_accessible
+    local_model_processing_status: not_accessible
+    derived_embedding_status: not_accessible
+    redistribution_status: not_allowed
+    permission_evidence: ["no local copy"]
+    restrictions: "never obtained from unauthorised sites"
+    notes: null
+  # ------------------------------------------------------------------ local documents already in the project (KB v3)
+  # Registered from configs/kb_v3/sources_v3.yaml (licence fields copied, not re-decided). Only documents in which the
+  # G3 type rules found at least one line (data/kb_extension_g3/sources/local_pdf_hits.jsonl) are listed.
+  G3-L01:
+    organization: Women University Press, Jayoti Vidyapeeth Women's University
+    source_type: textbook
+    title: "A Concise Book on Surgical Instruments (Part-I) (KB v3 T01)"
+    url: null
+    publication_version: KB v3 T01
+    accessed_at: "2026-12-01"
+    local_path: data/kb_v2/textbooks/books-publication-11.pdf
+    sha256: see KB v3 manifest
+    check_urls: []
+    accessibility_status: "local copy (user-provided)"
+    local_research_use_status: allowed_local_research
+    automated_extraction_status: allowed_local_research
+    local_model_processing_status: allowed_local_research
+    derived_embedding_status: allowed_local_research
+    redistribution_status: not_allowed
+    permission_evidence: ["KB v3 T01 licence: local_extraction user_confirmed, self_hosted_processing user_confirmed, third_party_llm not_allowed"]
+    restrictions: "local only; images local_only, not modified"
+    notes: "G3 hits: Morris retractor named in a list (p4)"
+  G3-L02:
+    organization: Primary Surgery (Maurice King et al.), chapter file
+    source_type: textbook
+    title: "Primary Surgery, Volume One: Non-Trauma (2nd ed.), Chapter 4 (KB v3 T02)"
+    url: null
+    publication_version: KB v3 T02
+    accessed_at: "2026-12-01"
+    local_path: "data/kb_v2/textbooks/_Primary_Surgery_Volume_One_Non_Trauma_2nd_Edition_Chap 4.pdf"
+    sha256: see KB v3 manifest
+    check_urls: []
+    accessibility_status: "local copy (user-provided)"
+    local_research_use_status: allowed_local_research
+    automated_extraction_status: allowed_local_research
+    local_model_processing_status: allowed_local_research
+    derived_embedding_status: allowed_local_research
+    redistribution_status: not_allowed
+    permission_evidence: ["KB v3 T02 licence: local_extraction user_confirmed, self_hosted_processing user_confirmed, third_party_llm not_allowed"]
+    restrictions: "local only"
+    notes: "G3 hits: Morris retractor described (p5, p17, p18); twist drill named (p17)"
+  G3-L04:
+    organization: Journal of the Nuffield Department of Surgical Sciences (University of Oxford)
+    source_type: educational_article
+    title: "An Introduction to Surgical Instruments in the Operating Theatre (KB v3 T04)"
+    url: null
+    publication_version: KB v3 T04
+    accessed_at: "2026-12-01"
+    local_path: "data/kb_v2/textbooks/Manuscript+File--An+Introduction+to+Surgical+Instruments+in+the+Operating+Theatre.pdf"
+    sha256: see KB v3 manifest
+    check_urls: []
+    accessibility_status: "local copy (user-provided)"
+    local_research_use_status: allowed_local_research
+    automated_extraction_status: allowed_local_research
+    local_model_processing_status: allowed_local_research
+    derived_embedding_status: allowed_local_research
+    redistribution_status: not_allowed
+    permission_evidence: ["KB v3 T04 licence: local_extraction user_confirmed, self_hosted_processing user_confirmed, third_party_llm not_allowed"]
+    restrictions: "local only; figures local_only"
+    notes: "G3 hits: Morris retractor (p1), St Mark's retractor (p2) headings"
+  G3-L06:
+    organization: Springer Nature (open access, CC BY 4.0)
+    source_type: textbook
+    title: "Oral and Maxillofacial Surgery for the Clinician (KB v3 T06)"
+    url: https://doi.org/10.1007/978-981-15-1346-6
+    publication_version: KB v3 T06
+    accessed_at: "2026-12-01"
+    local_path: data/kb_v2/textbooks/978-981-15-1346-6.pdf
+    sha256: see KB v3 manifest
+    check_urls: []
+    accessibility_status: "local copy; open access"
+    local_research_use_status: allowed_local_research
+    automated_extraction_status: allowed_local_research
+    local_model_processing_status: allowed_local_research
+    derived_embedding_status: allowed_local_research
+    redistribution_status: allowed_with_attribution (CC BY 4.0; third-party figures per credit line)
+    permission_evidence: ["KB v3 T06 licence: CC BY 4.0 (copyright page, PDF p4)"]
+    restrictions: "maxillofacial / implant context: mentions of drills, countersinks, screwdrivers and depth gauges are dental-implant or maxillofacial usage, not type definitions"
+    notes: "G3 hits are running-text mentions only"

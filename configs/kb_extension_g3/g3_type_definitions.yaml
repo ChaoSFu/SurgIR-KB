@@ -1,0 +1,388 @@
+# G3 knowledge-base extension: candidate type definitions (docs/g3_kb_extension_protocol.md, KB-E0).
+#
+# One entry per L2 type of the frozen HOSPI G3 pool (SurgIR_Bench/configs/hospi_external/label_mapping.yaml,
+# hospi_label_mapping_v1, approved 2026-12-09). The `hospi_l2` value must equal the canonical_l2 of the pool; the audit
+# refuses to run if a pool L2 has no entry here or an entry has no pool L2. Nothing here is taken from HOSPI images,
+# model predictions or retrieval results.
+#
+# Fields
+#   id                 new stable extension type id (namespace g3:, never a KB v1 id)
+#   canonical_name     extension canonical L2 name (the HOSPI L2 unless noted)
+#   benchmark_l1       HOSPI evaluator L1 (hospi_eval_v1 l1_extension list, frozen) - kept unchanged
+#   kb_family          KB-internal family: a KB v1 family where the KB v1 taxonomy (configs/taxonomy.yaml) already places
+#                      the type, otherwise a new extension family (families_g3 below). Never used as L1.
+#   kb_v1_taxonomy_type  the KB v1 taxonomy id that defines this type without retrieval references (if any)
+#   scope_note         what the type covers; a delimiting note for search and review, NOT knowledge for R13 texts
+#                      (status: assistant draft, needs the reviewer's confirmation)
+#   alias_candidates   names to check in official sources; an alias becomes "verified" only when an official source
+#                      names the type with it (KB-E3), never because it is listed here
+#   search_keywords    official-catalogue search terms (source discovery only)
+#   relations          semantic relations to KB v1 / UFG-SIC types that need a decision (audit + conflicts table)
+#   granularity        merges inside the frozen L2 that the protocol asks to review (Part F 17); no split/merge here
+version: g3_type_definitions_v1
+status: draft_for_review
+written_from: "frozen HOSPI L2 names and folder names, KB v1 taxonomy (configs/taxonomy.yaml), bp1_taxonomy_v1, general surgical-instrument nomenclature"
+
+families_g3:   # new KB-internal families (name = display name used in the R13 family template)
+  drilling_tapping: {name: Drilling & Tapping Instruments, group: orthopaedics}
+  drill_guides: {name: Drill Guides & Sleeves, group: orthopaedics}
+  drivers_wrenches: {name: Screwdrivers, Drivers & Wrenches, group: orthopaedics}
+  bending_instruments: {name: Bending Instruments, group: orthopaedics}
+  impactors: {name: Impactors, group: orthopaedics}
+  awls_probes_trocars: {name: Awls, Probes & Trocars, group: orthopaedics}
+  holding_instruments: {name: Plate and Rod Holding Instruments, group: orthopaedics}
+  spreading_tensioning: {name: Spreading & Tensioning Instruments, group: orthopaedics}
+  orthopaedic_other: {name: Other Orthopaedic Instruments, group: orthopaedics}
+  electrosurgical: {name: Electrosurgical Instruments, group: electrosurgery}
+
+types:
+  # ---------------------------------------------------------------- general surgery (KB v1 taxonomy families)
+  - id: g3:ball_socket_towel_clamp
+    hospi_l2: Ball-and-Socket Towel Clamp
+    canonical_name: Ball-and-Socket Towel Clamp
+    benchmark_l1: Clamps
+    kb_family: towel_clamps
+    kb_v1_taxonomy_type: type:ball_socket_towel_clamp
+    scope_note: "towel clamp whose jaws close with a ball on one tip into a socket on the other (non-perforating); not the perforating Backhaus design"
+    alias_candidates: [Ball and Socket Towel Clamp, Ball and Socket Towel Forceps, Ball & Socket Towel Clip]
+    search_keywords: ["ball and socket towel", "ball socket towel clamp", "towel clamp ball"]
+    relations:
+      - {target: "type:towel_clamp_general", source: kb_v1, relation: sibling, note: "KB v1 taxonomy excludes 'ball...socket' from Towel Clamp (perforating / non-perforating); 'non-perforating' in that name could read as a hypernym"}
+      - {target: "type:backhaus_towel_clamp", source: kb_v1, relation: sibling, note: "approved mapping: must not be mapped to Backhaus"}
+  - id: g3:littlewood_tissue_forceps
+    hospi_l2: Littlewood Tissue Forceps
+    canonical_name: Littlewood Tissue Forceps
+    benchmark_l1: Clamps
+    kb_family: tissue_grasping_forceps
+    kb_v1_taxonomy_type: type:littlewood_tissue_forceps
+    scope_note: "ring-handled tissue grasping forceps with toothed jaws (Littlewood eponym)"
+    alias_candidates: [Littlewood Forceps]
+    search_keywords: ["littlewood"]
+    relations:
+      - {target: "type:allis_tissue_forceps", source: kb_v1, relation: sibling, note: "related ring-handled tissue grasping design; distinct eponym"}
+  - id: g3:mayo_artery_forceps
+    hospi_l2: Mayo Artery Forceps
+    canonical_name: Mayo Artery Forceps
+    benchmark_l1: Clamps
+    kb_family: hemostatic_forceps
+    kb_v1_taxonomy_type: null
+    scope_note: "haemostatic (artery) forceps sold under the Mayo eponym; not Mayo-Hegar or Mayo scissors"
+    alias_candidates: [Mayo Haemostatic Forceps, Mayo Hemostatic Forceps, Mayo Artery Forceps]
+    search_keywords: ["mayo artery", "mayo hemostatic", "mayo haemostatic", "mayo pean"]
+    relations:
+      - {target: "type:kelly_hemostatic_forceps", source: kb_v1, relation: sibling, note: "approved mapping: distinct eponym, not merged into Kelly / Crile / Rochester-Pean"}
+      - {target: "ufg_077", source: ufg, relation: possible_hyponym, note: "UFG 'CLAMP HEMOSTAT STRAIGHT 5 1/2' has no type-level L2"}
+  - id: g3:roberts_artery_forceps
+    hospi_l2: Roberts Artery Forceps
+    canonical_name: Roberts Artery Forceps
+    benchmark_l1: Clamps
+    kb_family: hemostatic_forceps
+    kb_v1_taxonomy_type: null
+    scope_note: "long haemostatic forceps under the Roberts eponym"
+    alias_candidates: [Roberts Haemostatic Forceps, Roberts Hemostatic Forceps, Roberts Forceps]
+    search_keywords: ["roberts hemostatic", "roberts forceps", "roberts artery"]
+    relations:
+      - {target: "type:rochester_pean_forceps", source: kb_v1, relation: sibling, note: "long straight/curved haemostats of other eponyms"}
+      - {target: "ufg_077", source: ufg, relation: possible_hyponym, note: "UFG generic straight hemostat without type-level L2"}
+  - id: g3:morris_retractor
+    hospi_l2: Morris Retractor
+    canonical_name: Morris Retractor
+    benchmark_l1: Retractors
+    kb_family: retractors_handheld
+    kb_v1_taxonomy_type: type:morris_retractor
+    scope_note: "hand-held abdominal retractor with a broad curved blade (Morris eponym); not the Morris aortic clamp"
+    alias_candidates: [Morris Abdominal Retractor]
+    search_keywords: ["morris retractor"]
+    relations:
+      - {target: "type:deaver_retractor", source: kb_v1, relation: sibling, note: "other broad-blade abdominal retractors"}
+      - {target: "type:richardson_retractor", source: kb_v1, relation: sibling, note: ""}
+  - id: g3:ollier_rake_retractor
+    hospi_l2: Ollier Rake Retractor
+    canonical_name: Ollier Rake Retractor
+    benchmark_l1: Retractors
+    kb_family: retractors_handheld
+    kb_v1_taxonomy_type: type:ollier_retractor
+    scope_note: "hand-held rake retractor with several prongs (Ollier eponym)"
+    alias_candidates: [Ollier Retractor, Ollier Rake]
+    search_keywords: ["ollier"]
+    relations:
+      - {target: "type:volkmann_rake_retractor", source: kb_v1, relation: sibling, note: "KB v1 alias 'Rake Retractor' belongs to Volkmann"}
+      - {target: "ufg_088-090", source: ufg, relation: possible_hyponym, note: "UFG L2 'Rake Retractor' (mapped to Volkmann) is generic; Ollier is a rake retractor of another eponym"}
+  - id: g3:st_marks_retractor
+    hospi_l2: St Mark's Retractor
+    canonical_name: St Mark's Retractor
+    benchmark_l1: Retractors
+    kb_family: retractors_handheld
+    kb_v1_taxonomy_type: type:st_marks_retractor
+    scope_note: "deep pelvic retractor with a lipped blade (St Mark's design)"
+    alias_candidates: [St Mark's Pelvis Retractor, St. Marks Retractor, St Marks Pelvic Retractor]
+    search_keywords: ["st mark", "st. mark", "st marks"]
+    relations:
+      - {target: "type:deaver_retractor", source: kb_v1, relation: sibling, note: ""}
+  - id: g3:watson_cheyne_probe
+    hospi_l2: Watson-Cheyne Probe / Dissector
+    canonical_name: Watson-Cheyne Probe / Dissector
+    benchmark_l1: Depressors
+    kb_family: probes
+    kb_v1_taxonomy_type: type:watson_cheyne_probe
+    scope_note: "double-ended probe / dissector (Watson-Cheyne eponym)"
+    alias_candidates: [Watson-Cheyne Dissector, Watson Cheyne Probe]
+    search_keywords: ["watson cheyne", "watson-cheyne"]
+    relations:
+      - {target: "type:surgical_probe", source: kb_v1, relation: sibling, note: "KB v1 taxonomy excludes 'watson' from Surgical Probe (general)"}
+  - id: g3:electrosurgical_pencil
+    hospi_l2: Electrosurgical Pencil
+    canonical_name: Electrosurgical Pencil
+    benchmark_l1: Electrosurgical Instruments
+    kb_family: electrosurgical
+    kb_v1_taxonomy_type: null
+    scope_note: "hand-held monopolar electrosurgical pencil (hand piece with cable and electrode); a powered device, not a stainless hand instrument"
+    scope_review: "powered single-use device with a cable, unlike every other target; in scope as an independently used general-surgery operating instrument only if the owner confirms"
+    alias_candidates: [Diathermy Pencil, Electrosurgical Hand Piece, ESU Pencil]
+    search_keywords: ["electrosurgical pencil", "diathermy pencil", "cautery pencil", "hand switching pencil"]
+    relations:
+      - {target: "type:mcpherson_bipolar_forceps", source: kb_v1_taxonomy, relation: sibling, note: "other electrosurgical instruments are bipolar forceps"}
+  # ---------------------------------------------------------------- retractors / holding (orthopaedic)
+  - id: g3:cobra_retractor
+    hospi_l2: Cobra Retractor
+    canonical_name: Cobra Retractor
+    benchmark_l1: Retractors
+    kb_family: retractors_handheld
+    kb_v1_taxonomy_type: null
+    scope_note: "hand-held orthopaedic retractor with a broad, rounded cobra-head blade; left and right versions in the source tray"
+    alias_candidates: [Cobra Hohmann Retractor]
+    search_keywords: ["cobra retractor", "cobra hohmann"]
+    relations:
+      - {target: "type:hohmann_retractor", source: kb_v1, relation: sibling_or_hyponym, note: "some catalogues sell cobra-shaped Hohmann variants; needs source evidence"}
+  - id: g3:plate_holding_forceps
+    hospi_l2: Plate Holding Forceps
+    canonical_name: Plate Holding Forceps
+    benchmark_l1: Holding & Reduction Forceps
+    kb_family: holding_instruments
+    kb_v1_taxonomy_type: null
+    scope_note: "forceps that hold a bone plate (and screws) during placement"
+    alias_candidates: [Plate Holder, Screw and Plate Holding Forceps, Bone Plate Holding Forceps]
+    search_keywords: ["plate holding forceps", "plate holder", "bone plate holding"]
+    relations:
+      - {target: "type:bone_holding_forceps", source: kb_v1, relation: sibling, note: "Bone Holding / Reduction Forceps holds bone, not the plate"}
+    granularity:
+      - {competing: "HOSPI G4 folder Plate_Holding_Forceps_with_Swivel_Foot", relation: possible_same_type, note: "the approved mapping keeps this folder in G4 (family only) while two other plate-holder folders form this G3 L2"}
+      - {competing: "Screw and Plate Holding Forceps", relation: possible_variant, note: "frozen mapping merges it"}
+  - id: g3:rod_holder
+    hospi_l2: Rod Holder
+    canonical_name: Rod Holder
+    benchmark_l1: Holding & Reduction Forceps
+    kb_family: holding_instruments
+    kb_v1_taxonomy_type: null
+    scope_note: "spinal instrument that grips a fixation rod or cross-link during insertion"
+    alias_candidates: [Rod Holding Forceps, Crosslink Rod Holder]
+    search_keywords: ["rod holder", "rod holding forceps"]
+  - id: g3:spreader_forceps
+    hospi_l2: Spreader Forceps
+    canonical_name: Spreader Forceps
+    benchmark_l1: Spreading & Tensioning Instruments
+    kb_family: spreading_tensioning
+    kb_v1_taxonomy_type: null
+    scope_note: "spinal spreader (distraction) forceps of a spinal fixation set; not rib, laminar or plaster spreaders unless a source says so"
+    alias_candidates: [Spreading Forceps, Distraction Forceps]
+    search_keywords: ["spreader forceps", "spreading forceps", "distraction forceps"]
+  - id: g3:articulated_tension_device
+    hospi_l2: Articulated Tension Device
+    canonical_name: Articulated Tension Device
+    benchmark_l1: Spreading & Tensioning Instruments
+    kb_family: spreading_tensioning
+    kb_v1_taxonomy_type: null
+    scope_note: "plate tensioning / compression device with an articulated arm (large-fragment plating)"
+    alias_candidates: [Tension Device, Plate Tensioner]
+    search_keywords: ["articulated tension device", "tension device"]
+  # ---------------------------------------------------------------- drilling, guides, measuring
+  - id: g3:drill_bit
+    hospi_l2: Drill Bit
+    canonical_name: Drill Bit
+    benchmark_l1: Drilling & Tapping Instruments
+    kb_family: drilling_tapping
+    kb_v1_taxonomy_type: null
+    scope_note: "fluted cutting bit for drilling bone (twist drill), including quick-coupling and stop/depth-mark variants"
+    alias_candidates: [Twist Drill, Fluted Drill Bit, Bone Drill Bit]
+    search_keywords: ["drill bit", "twist drill", "fluted drill"]
+    granularity:
+      - {competing: "Twist Drill", relation: possible_synonym, note: "TriMed folders say Twist Drill; frozen mapping merges them"}
+      - {competing: "Drill Bit with Stop / with depth mark", relation: variant, note: "kept as raw variants"}
+  - id: g3:countersink
+    hospi_l2: Countersink
+    canonical_name: Countersink
+    benchmark_l1: Drilling & Tapping Instruments
+    kb_family: drilling_tapping
+    kb_v1_taxonomy_type: null
+    scope_note: "cutting tool that recesses bone for a screw head"
+    alias_candidates: [Bone Countersink]
+    search_keywords: ["countersink"]
+  - id: g3:bone_tap
+    hospi_l2: Bone Tap
+    canonical_name: Bone Tap
+    benchmark_l1: Drilling & Tapping Instruments
+    kb_family: drilling_tapping
+    kb_v1_taxonomy_type: null
+    scope_note: "threaded cutting tool that pre-cuts the screw thread in bone"
+    alias_candidates: [Tap, Screw Tap]
+    search_keywords: ["bone tap", "tap for", "tap, "]
+  - id: g3:drill_guide_sleeve
+    hospi_l2: Drill Guide / Sleeve
+    canonical_name: Drill Guide / Drill Sleeve
+    benchmark_l1: Drill Guides & Sleeves
+    kb_family: drill_guides
+    kb_v1_taxonomy_type: null
+    scope_note: "cylindrical guide or sleeve that directs and protects a drill bit (handheld, double-ended, threaded-into-plate or insert designs)"
+    alias_candidates: [Drill Guide, Drill Sleeve, Double Drill Guide, Universal Drill Guide, Threaded Drill Guide]
+    search_keywords: ["drill guide", "drill sleeve", "guide sleeve"]
+    granularity:
+      - {competing: "Double Drill Guide vs Double Drill Sleeve", relation: possible_synonym, note: ""}
+      - {competing: "Drill Sleeve vs Threaded Drill Guide", relation: possible_distinct_types, note: "threaded guides lock into the plate hole; handheld sleeves do not"}
+      - {competing: "Universal Drill Guide", relation: possible_distinct_type, note: "handle with two guide ends"}
+      - {competing: "Peg / Quick / Dorsal / Volar Guide (TriMed)", relation: possible_system_specific, note: "plate-specific guides of one system"}
+  - id: g3:pin_guide_block
+    hospi_l2: Pin Guide Block
+    canonical_name: Pin Guide Block
+    benchmark_l1: Drill Guides & Sleeves
+    kb_family: drill_guides
+    kb_v1_taxonomy_type: null
+    scope_note: "multi-hole guide block for placing external-fixator pins"
+    alias_candidates: [Pin Guide, Multi-pin Guide, 4-Hole Guide Block]
+    search_keywords: ["pin guide", "guide block"]
+  - id: g3:depth_gauge
+    hospi_l2: Depth Gauge
+    canonical_name: Depth Gauge
+    benchmark_l1: Depth Gauges
+    kb_family: orthopaedic_general
+    kb_v1_taxonomy_type: type:depth_gauge
+    scope_note: "instrument that measures drilled-hole depth to choose screw length (scaled sleeve with a hooked measuring rod)"
+    alias_candidates: [Depth Measure, Depth Measuring Device, Screw Depth Gauge]
+    search_keywords: ["depth gauge", "depth measuring", "depth measure"]
+    granularity:
+      - {competing: "Depth Measure (TriMed folder)", relation: possible_synonym, note: "frozen mapping merges it"}
+  # ---------------------------------------------------------------- drivers, wrenches, extraction
+  - id: g3:screwdriver
+    hospi_l2: Screwdriver
+    canonical_name: Screwdriver
+    benchmark_l1: Screwdrivers & Drivers
+    kb_family: drivers_wrenches
+    kb_v1_taxonomy_type: null
+    scope_note: "instrument that drives bone screws (complete screwdriver, or blade / shaft used with a handle)"
+    alias_candidates: [Screwdriver Shaft, Screwdriver Blade, Driver Shaft, Hexagonal Screwdriver]
+    search_keywords: ["screwdriver", "screw driver", "driver shaft", "screwdriver blade"]
+    granularity:
+      - {competing: "Screwdriver vs Driver Shaft / Screwdriver Blade", relation: possible_part_of, note: "a shaft or blade without handle is a component of a screwdriver"}
+      - {competing: "TRX Gripper", relation: uncertain_membership, note: "named 'gripper'; mapped as screwdriver from a visual check only"}
+      - {competing: "Torque Limiting Screwdriver", relation: variant, note: "the mapping excludes torque limiters as attachments but keeps this complete screwdriver"}
+  - id: g3:screw_extraction_bolt
+    hospi_l2: Screw Extraction Bolt
+    canonical_name: Screw Extraction Bolt
+    benchmark_l1: Screwdrivers & Drivers
+    kb_family: drivers_wrenches
+    kb_v1_taxonomy_type: null
+    scope_note: "conical extraction bolt for removing screws with damaged heads"
+    alias_candidates: [Conical Extraction Bolt, Extraction Screw]
+    search_keywords: ["extraction bolt", "conical extraction", "screw extractor"]
+  - id: g3:wrench_spanner
+    hospi_l2: Wrench / Spanner
+    canonical_name: Wrench / Spanner
+    benchmark_l1: Wrenches & Keys
+    kb_family: drivers_wrenches
+    kb_v1_taxonomy_type: null
+    scope_note: "open-end, ring or socket wrench / spanner and key used to tighten fixation nuts and clamps"
+    alias_candidates: [Socket Wrench, Spanner Wrench, Combination Wrench, Key]
+    search_keywords: ["wrench", "spanner", "socket wrench"]
+    granularity:
+      - {competing: "Socket Wrench vs Cannulated Socket Wrench", relation: possible_variant, note: ""}
+      - {competing: "USS Key", relation: possible_distinct_type, note: "system key"}
+      - {competing: "Spanner vs Wrench (Hoffmann)", relation: possible_synonym, note: ""}
+  # ---------------------------------------------------------------- bending, impacting, awls, probes
+  - id: g3:plate_bending_iron
+    hospi_l2: Plate Bending Iron
+    canonical_name: Plate Bending Iron
+    benchmark_l1: Pliers & Benders
+    kb_family: bending_instruments
+    kb_v1_taxonomy_type: null
+    scope_note: "lever-type iron (used in pairs) for bending bone plates; TriMed left/right plate benders are merged here by the frozen mapping"
+    alias_candidates: [Bending Iron, Plate Bender]
+    search_keywords: ["bending iron", "plate bender", "bending lever"]
+    relations:
+      - {target: "type:wire_cutting_pliers", source: kb_v1, relation: sibling, note: "KB v1 taxonomy puts bending pliers under Wire Cutter / Pliers"}
+    granularity:
+      - {competing: "Plate Bender vs Bending Iron vs Bending Pliers", relation: possible_distinct_types, note: "bending pliers stay G4 in the approved mapping"}
+  - id: g3:impactor
+    hospi_l2: Impactor
+    canonical_name: Impactor
+    benchmark_l1: Impactors & Mallets
+    kb_family: impactors
+    kb_v1_taxonomy_type: null
+    scope_note: "instrument struck or pushed to seat bone graft or an implant (impactor / tamp)"
+    alias_candidates: [Bone Graft Impactor, Bone Tamp, Tamper, Plate Impactor]
+    search_keywords: ["impactor", "bone tamp", "tamper"]
+    relations:
+      - {target: "type:surgical_mallet", source: kb_v1, relation: sibling, note: "the mallet strikes the impactor"}
+    granularity:
+      - {competing: "Bone Graft Impactor vs generic / Hook / Volar Impactor", relation: possible_distinct_types, note: "plate-seating impactors vs graft impactors"}
+  - id: g3:awl
+    hospi_l2: Awl
+    canonical_name: Awl
+    benchmark_l1: Awls, Probes & Trocars
+    kb_family: orthopaedic_general
+    kb_v1_taxonomy_type: type:bone_awl
+    scope_note: "pointed instrument that opens the bone cortex"
+    alias_candidates: [Bone Awl, Straight Awl]
+    search_keywords: ["bone awl", " awl"]
+    granularity:
+      - {competing: "Bearing Reduction Tool-Awl (TriMed)", relation: uncertain_membership, note: "combined reduction tool and awl"}
+  - id: g3:pedicle_feeler_probe
+    hospi_l2: Pedicle / Feeler Probe
+    canonical_name: Pedicle / Feeler Probe
+    benchmark_l1: Awls, Probes & Trocars
+    kb_family: awls_probes_trocars
+    kb_v1_taxonomy_type: null
+    scope_note: "spinal probe that opens (pedicle probe) or palpates (ball-tipped feeler) the pedicle channel"
+    alias_candidates: [Pedicle Probe, Feeler Probe, Pedicle Feeler, Ball Tip Feeler]
+    search_keywords: ["pedicle probe", "feeler probe", "pedicle feeler", "ball tip probe"]
+    relations:
+      - {target: "type:surgical_probe", source: kb_v1, relation: sibling, note: "KB v1 taxonomy excludes 'pedicle|feeler' from Surgical Probe (general)"}
+    granularity:
+      - {competing: "Pedicle Probe vs Feeler Probe", relation: possible_distinct_types, note: "one opens the channel, the other palpates it; frozen mapping merges them"}
+  - id: g3:pick_bent_tip_probe
+    hospi_l2: Pick (bent-tip probe)
+    canonical_name: Pick (bent-tip probe)
+    benchmark_l1: Awls, Probes & Trocars
+    kb_family: awls_probes_trocars
+    kb_v1_taxonomy_type: null
+    scope_note: "hand-held pick with a bent pointed tip from a wrist-fixation tray"
+    alias_candidates: [Pick, Dental Pick]
+    search_keywords: ["pick"]
+    relations:
+      - {target: "type:surgical_probe", source: kb_v1, relation: possible_hyponym, note: "KB v1 taxonomy rule '\\bprobe\\b' would not match 'pick'; a bent-tip probe could still be read as a surgical probe"}
+  - id: g3:trocar
+    hospi_l2: Trocar
+    canonical_name: Trocar (orthopaedic)
+    benchmark_l1: Awls, Probes & Trocars
+    kb_family: awls_probes_trocars
+    kb_v1_taxonomy_type: null
+    scope_note: "sharp-pointed trocar used through a sleeve for pin placement (external fixation); NOT laparoscopic access trocars"
+    alias_candidates: [Trocar, Trocar Point]
+    search_keywords: ["trocar"]
+  # ---------------------------------------------------------------- other orthopaedic
+  - id: g3:bone_graft_funnel
+    hospi_l2: Bone Graft Funnel
+    canonical_name: Bone Graft Funnel
+    benchmark_l1: Other Orthopaedic Instruments
+    kb_family: orthopaedic_other
+    kb_v1_taxonomy_type: null
+    scope_note: "funnel and plunger used to deliver bone graft"
+    alias_candidates: [Bone Graft Delivery Funnel]
+    search_keywords: ["bone graft funnel", "graft funnel"]
+  - id: g3:laminoplasty_trial
+    hospi_l2: Laminoplasty Trial (sizer)
+    canonical_name: Laminoplasty Trial (sizer)
+    benchmark_l1: Other Orthopaedic Instruments
+    kb_family: orthopaedic_other
+    kb_v1_taxonomy_type: null
+    scope_note: "sizing trial used to choose the laminoplasty plate size; an instrument, not an implant"
+    alias_candidates: [Laminoplasty Trial, Trial Sizer]
+    search_keywords: ["laminoplasty trial", "trial"]

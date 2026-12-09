@@ -57,3 +57,6 @@ configs/kb_v2/*.local.yaml
 
 # KB v3 reports: review pages and per-source tables contain quotes / local paths (statistics go to docs/KB_V3.md)
 reports/kb_v3/
+
+# G3 KB extension: the review page embeds manufacturer images (local research only)
+reports/g3_kb_review.html

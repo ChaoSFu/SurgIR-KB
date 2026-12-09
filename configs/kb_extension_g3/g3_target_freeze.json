@@ -1,0 +1,245 @@
+{
+  "version": "g3_gap_audit_v1",
+  "created_at": "2026-12-09T05:00:55+00:00",
+  "status": "targets_frozen_review_open",
+  "rule": "G3 = eligible HOSPI types - (all UFG-SIC L2 types U KB v1 retrieval types), canonical type-level check; targets = every L2 of the approved HOSPI G3 pool that passes; review items stay open and block the formal KB freeze, not the engineering work",
+  "targets": [
+    {
+      "proposed_type_id": "g3:awl",
+      "canonical_type_name": "Awl",
+      "benchmark_l1": "Awls, Probes & Trocars",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:pedicle_feeler_probe",
+      "canonical_type_name": "Pedicle / Feeler Probe",
+      "benchmark_l1": "Awls, Probes & Trocars",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:pick_bent_tip_probe",
+      "canonical_type_name": "Pick (bent-tip probe)",
+      "benchmark_l1": "Awls, Probes & Trocars",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:trocar",
+      "canonical_type_name": "Trocar (orthopaedic)",
+      "benchmark_l1": "Awls, Probes & Trocars",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:ball_socket_towel_clamp",
+      "canonical_type_name": "Ball-and-Socket Towel Clamp",
+      "benchmark_l1": "Clamps",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:littlewood_tissue_forceps",
+      "canonical_type_name": "Littlewood Tissue Forceps",
+      "benchmark_l1": "Clamps",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:mayo_artery_forceps",
+      "canonical_type_name": "Mayo Artery Forceps",
+      "benchmark_l1": "Clamps",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:roberts_artery_forceps",
+      "canonical_type_name": "Roberts Artery Forceps",
+      "benchmark_l1": "Clamps",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:watson_cheyne_probe",
+      "canonical_type_name": "Watson-Cheyne Probe / Dissector",
+      "benchmark_l1": "Depressors",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:depth_gauge",
+      "canonical_type_name": "Depth Gauge",
+      "benchmark_l1": "Depth Gauges",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:drill_guide_sleeve",
+      "canonical_type_name": "Drill Guide / Drill Sleeve",
+      "benchmark_l1": "Drill Guides & Sleeves",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:pin_guide_block",
+      "canonical_type_name": "Pin Guide Block",
+      "benchmark_l1": "Drill Guides & Sleeves",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:bone_tap",
+      "canonical_type_name": "Bone Tap",
+      "benchmark_l1": "Drilling & Tapping Instruments",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:countersink",
+      "canonical_type_name": "Countersink",
+      "benchmark_l1": "Drilling & Tapping Instruments",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:drill_bit",
+      "canonical_type_name": "Drill Bit",
+      "benchmark_l1": "Drilling & Tapping Instruments",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:electrosurgical_pencil",
+      "canonical_type_name": "Electrosurgical Pencil",
+      "benchmark_l1": "Electrosurgical Instruments",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:plate_holding_forceps",
+      "canonical_type_name": "Plate Holding Forceps",
+      "benchmark_l1": "Holding & Reduction Forceps",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:rod_holder",
+      "canonical_type_name": "Rod Holder",
+      "benchmark_l1": "Holding & Reduction Forceps",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:impactor",
+      "canonical_type_name": "Impactor",
+      "benchmark_l1": "Impactors & Mallets",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:bone_graft_funnel",
+      "canonical_type_name": "Bone Graft Funnel",
+      "benchmark_l1": "Other Orthopaedic Instruments",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:laminoplasty_trial",
+      "canonical_type_name": "Laminoplasty Trial (sizer)",
+      "benchmark_l1": "Other Orthopaedic Instruments",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:plate_bending_iron",
+      "canonical_type_name": "Plate Bending Iron",
+      "benchmark_l1": "Pliers & Benders",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:cobra_retractor",
+      "canonical_type_name": "Cobra Retractor",
+      "benchmark_l1": "Retractors",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:morris_retractor",
+      "canonical_type_name": "Morris Retractor",
+      "benchmark_l1": "Retractors",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:ollier_rake_retractor",
+      "canonical_type_name": "Ollier Rake Retractor",
+      "benchmark_l1": "Retractors",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:st_marks_retractor",
+      "canonical_type_name": "St Mark's Retractor",
+      "benchmark_l1": "Retractors",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:screw_extraction_bolt",
+      "canonical_type_name": "Screw Extraction Bolt",
+      "benchmark_l1": "Screwdrivers & Drivers",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:screwdriver",
+      "canonical_type_name": "Screwdriver",
+      "benchmark_l1": "Screwdrivers & Drivers",
+      "eligible_for_g3": true,
+      "review_required": true
+    },
+    {
+      "proposed_type_id": "g3:articulated_tension_device",
+      "canonical_type_name": "Articulated Tension Device",
+      "benchmark_l1": "Spreading & Tensioning Instruments",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:spreader_forceps",
+      "canonical_type_name": "Spreader Forceps",
+      "benchmark_l1": "Spreading & Tensioning Instruments",
+      "eligible_for_g3": true,
+      "review_required": false
+    },
+    {
+      "proposed_type_id": "g3:wrench_spanner",
+      "canonical_type_name": "Wrench / Spanner",
+      "benchmark_l1": "Wrenches & Keys",
+      "eligible_for_g3": true,
+      "review_required": true
+    }
+  ],
+  "n_targets": 31,
+  "n_review_items": 34,
+  "input_hashes": {
+    "hospi_freeze.json": "5f940041b60e85bb6ff53ebd2d9994b71895954897c0f329d87acdcb709e3c3f",
+    "label_mapping.yaml": "8fa346ae9dbd790d086d672d1395af2eea03c825189c0bf0ec9a05b66c2402c6",
+    "hospi_g3_pool.jsonl": "9dcfb241522c731381fab0b968973a5ce9fd5a5acd2391a800a12968ac000248",
+    "hospi_label_mapping.jsonl": "415481f5041c40138b548330dfc4b239e5ff3f9b0430469bd67465edc640de2b",
+    "bp1_taxonomy_v1.json": "6880812cd9f8bebef81b79e3c8062489080fe816490cbc07c03343b12f3f19a8",
+    "answer_aliases.json": "df20c583062d2bec4b14edf6c7985c6be18def44ac578dbccc49358d135a7fea",
+    "dataset_audit.json (UFG-SIC classes)": "c3acc7d2cae0d8da65a417b942574374317afac6b7266aa182ff0f0c3f41a75c",
+    "configs/taxonomy.yaml (KB v1)": "994ce17ea33e3431fb2f4b3bd1d905c9b35236accdb2af581a3ed2c0b8ae06c6",
+    "fineg_kb_v1/representatives.jsonl": "e0cf0f45b58ca7de0f8e837e012e8bb9db61e5b1542ca7b61ada5e4a7afd9448",
+    "g3_type_definitions.yaml": "2f94ccb89b603d6f7e3edad3048c8160852675dd3528a1f9731d484913299009"
+  },
+  "kb_v1_hash": {
+    "n_files": 133,
+    "sha256": "7ffc2306b2d328a30b3b55e8762a4669c428a6091d9171e64542018b1ecad190"
+  },
+  "fineg_kb_v1_content_hash": "51316b15d85cf5d2b49c16f15a1e11832bfec28e503a7d38f9cb561e645b49c6",
+  "target_manifest_sha256": "d3a4fb064bef3d796d300d1535421c465ed91425413bfe5c67a437be488599a7"
+}
