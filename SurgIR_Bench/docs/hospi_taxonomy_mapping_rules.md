@@ -1,7 +1,7 @@
 # HOSPI-Tools taxonomy mapping rules (hospi_label_mapping_v1)
 
 Machine-readable table: `configs/hospi_external/label_mapping.yaml`.
-- **Status:** `proposed`. It is reviewed by the user, then set to `approved`.
+- **Status:** `approved` (2026-12-09, project owner: all 19 review items accepted as proposed, before any HOSPI retrieval result). The frame-level review was not done; the formal run uses folder labels.
 - **Builder:** `scripts/build_hospi_taxonomy.py`.
 - **Review page:** `reports/hospi_phase0_mapping_review.html`, local, 4 sample images per folder.
 

@@ -7,9 +7,10 @@
 # status: proposed  -> the phase-2 runner refuses to run; approved after the user's review (review list in
 # reports/hospi_phase0_mapping_review.html). Changing an entry after any HOSPI retrieval result is not allowed.
 version: hospi_label_mapping_v1
-status: proposed
-reviewed_by: null
-reviewed_at: null
+status: approved
+reviewed_by: "project owner, chat approval of all 19 proposed review items as written (2026-12-09)"
+reviewed_at: "2026-12-09"
+image_level_review: "not done; formal run on folder labels (--folder-labels-only), recorded as a limitation"
 
 statuses:            # mapping_status values; only the first two enter the main (G1 / G2) L2 evaluation
   - exact_match      # the folder name (size / variant tokens removed, spelling normalised as noted) is the KB canonical name or one of its "/" alternatives

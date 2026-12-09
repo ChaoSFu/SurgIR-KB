@@ -1,9 +1,9 @@
 # HOSPI-Tools external validation, phases 0-2: protocol
 
 Status (2026-12-09):
-- **Phase 0:** done, with the mapping table *proposed*. The 19 review items and the image-level frame review are open.
+- **Phase 0:** done. The project owner approved the mapping table (all 19 review items as proposed) on 2026-12-09, before any HOSPI retrieval result. The frame-level review was not done, so the formal run uses folder labels (`--folder-labels-only`); this is recorded as a limitation.
 - **Phase 1:** done.
-- **Phase 2:** code and smoke test done. The formal run is blocked by the review gate (§6).
+- **Phase 2:** the formal run follows the approval commit.
 
 Results: `docs/hospi_external_validation_results.md`. Mapping rules: `docs/hospi_taxonomy_mapping_rules.md`.
 
