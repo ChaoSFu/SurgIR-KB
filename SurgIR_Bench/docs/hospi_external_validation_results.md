@@ -7,11 +7,14 @@ Full local reports (not in Git):
 - `reports/ufgsic_single_view_ablation.{md,json}`
 - `reports/hospi_frozen_kb_retrieval.{md,json,csv}`
 - `reports/hospi_frozen_kb_cases.html` (embeds HOSPI and manufacturer images)
+- `reports/hospi_frozen_kb_retrieval_single_instrument.{md,json,csv}` and `_cases.html` (amendment 1)
 
 **Status, 2026-12-09: phases 0-2 complete; the study stops here.**
 - **Phase 0:** complete. The mapping was approved by the project owner (all 19 review items as proposed) and committed (5ffeff6) before any HOSPI retrieval call.
 - **Phase 1:** complete.
-- **Phase 2:** one formal run of H01-H04 on G1 + G2, on folder labels. The frame-level review was not done (see Limitations).
+- **Phase 2:** one formal run of H01-H04 on G1 + G2, evaluated twice on the same frozen rankings:
+  - on folder labels (pre-registered);
+  - on single-instrument frames only (amendment 1, post hoc, owner's decision; 2,185 of 3,324 images).
 
 ## Phase 0: data, taxonomy, leakage
 
@@ -372,9 +375,59 @@ On UFG-SIC, R14 beat both channels (Phase 1). On HOSPI that advantage holds agai
 
 **Per-type results are nearly all-or-nothing.** The effective sample is the 23 types and 37 folders, not 3,324 independent images. Hence the wide class intervals.
 
+### Amendment 1: single-instrument frames only (post hoc)
+
+**What was done.**
+- **Decision:** the project owner decided, after the folder-label analysis above, to exclude every frame with more than one instrument. The criterion and procedure are in protocol §8a.
+- **Review:** a blind, shuffled visual review of all 3,324 G1 + G2 frames excluded 1,139 frames (34.3%): 644 in G1 and 495 in G2. That leaves 2,185 frames: G1 1,010, G2 1,175, General Surgery 1,626, Orthopaedics 559.
+- **Excluded share by domain:**
+  - General Surgery G1 39.0%, General Surgery G2 41.7%;
+  - Orthopaedics G1 33.3% (the towel clip), Orthopaedics G2 6.8%.
+- **Pre-commitment:** the exclusion list was committed (f026d9d) before this subset was scored.
+- **Scoring:** the frozen rankings of the same run were re-scored, with nothing re-run.
+- **Check:** an independent re-scoring reproduces every top-1 accuracy.
+
+**L2 accuracy, folder labels → single-instrument frames:**
+
+| Method | G1 + G2 | G1 | G2 | G2 never-used types | General Surgery | Orthopaedics |
+|---|---|---|---|---|---|---|
+| DINOv2 | 10.0 → 10.5 | 10.5 → 9.6 | 9.5 → 11.2 | 4.3 → 4.7 | 11.3 → 12.5 | 4.4 → 4.5 |
+| SigLIP2 I2I | 17.4 → 18.0 | 31.9 → 35.0 | 3.1 → 3.4 | 1.4 → 1.5 | 21.0 → 23.7 | 1.3 → 1.4 |
+| SigLIP2 I2T | 30.1 → 34.1 | 45.0 → 51.8 | 15.3 → 18.8 | 16.7 → 17.9 | 33.3 → 39.9 | 15.8 → 17.2 |
+| SurgIR-R | 27.2 → 30.8 | 46.7 → 55.1 | 7.8 → 9.9 | 11.1 → 11.9 | 30.9 → 37.5 | 10.5 → 11.4 |
+
+**SurgIR-R on the single-instrument frames** (G1 + G2, 2,185 images):
+
+| L1 Acc | Macro-F1 | R@5 | R@20 | MRR |
+|---|---|---|---|---|
+| 71.0 | 25.1 | 61.5 | 92.2 | 0.465 |
+
+| Group | R@5 | R@20 |
+|---|---|---|
+| G1 | 83.5 | 98.5 |
+| G2 | 42.6 | 86.7 |
+
+**Paired comparisons on the single-instrument frames** (L2 accuracy; 37 folders; Holm over three):
+
+| Population | Comparison | Δ | 95% CI folder | 95% CI class | Holm p |
+|---|---|---|---|---|---|
+| G1 + G2 (primary) | SurgIR-R − I2I | +12.8 | [+2.5, +24.1] | [+1.2, +26.3] | 0.027 |
+| G1 + G2 (primary) | SurgIR-R − I2T | −3.2 | [−14.5, +7.2] | [−17.2, +9.8] | 0.41 |
+| G1 + G2 (primary) | SurgIR-R − DINOv2 | +20.3 | [+7.6, +33.0] | [+5.1, +36.8] | 0.027 |
+| G1 | SurgIR-R − I2T | +3.4 | [−18.1, +22.1] | [−24.3, +30.9] | 0.97 |
+| G2 | SurgIR-R − I2T | −8.9 | [−19.8, +0.0] | [−21.8, −0.1] | 0.32 |
+
+**Reading.** Removing multi-instrument frames raises every method by 0.5-4 points, the text channel and SurgIR-R most. The conclusions do not change:
+- SurgIR-R beats image retrieval and DINOv2. Against I2I, the class interval now also excludes 0.
+- SurgIR-R does not beat the text channel alone (−3.2, not significant).
+- On G2 it stays weak: 9.9%, against 18.8% for I2T.
+- Per-type results keep the same all-or-nothing pattern, e.g. scalpel handle I2T 91% vs SurgIR-R 15%, Crile I2I 100% vs I2T 1%.
+- 878 of the 1,512 SurgIR-R errors (58%) keep the correct L1.
+- Main confusions: Metzenbaum → Mayo scissors (107), periosteal elevator → Graefe hook (96), Bonney → DeBakey (91).
+
 ### Limitations
 
-- **Folder labels.** The image-level frame review was not done. In a fixed sample, about 11.5% of G1 + G2 frames also show an instrument of another type.
+- **Folder labels.** The pre-registered analysis used folder labels. Amendment 1 re-scored only single-instrument frames (34.3% excluded). It was decided after the first analysis; the review was blind to labels and predictions and done by the assistant, not an expert.
 - **Type-level exposure.** The KB vocabulary was built with the HOSPI class list known. The pilot had seen every General Surgery G1 / G2 type.
 - **Independence.** Physical instrument identity is unknown, so independence is shown only at image level and the folder is the unit.
 - **One run, nothing tuned.** One frozen configuration was run once. Accuracy covers KB-covered types only (32.8% of eligible images).
