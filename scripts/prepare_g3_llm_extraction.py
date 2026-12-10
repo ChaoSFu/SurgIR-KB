@@ -36,7 +36,7 @@ def mock_responder(system: str, user: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["permissions", "prepare", "dry-run", "estimate", "extract"])
+    ap.add_argument("step", choices=["permissions", "prepare", "dry-run", "estimate", "extract", "compare"])
     ap.add_argument("--config", default="configs/text_kb.local.yaml")
     ap.add_argument("--owner-approved", default=None)
     ap.add_argument("--limit", type=int, default=None)
@@ -79,6 +79,16 @@ def main() -> int:
         est = L.estimate(docs, hist)
         write_json(L.LLM_DIR / "cost_estimate.json", {"created_at": utc_now(), "historical": hist, "estimate": est})
         print(json.dumps({"historical": hist, "estimate": est}, indent=1))
+        return 0
+    if a.step == "compare":
+        from surgir_kb.common.core import write_jsonl
+        from surgir_kb.kb_extension_g3 import llm_compare
+        recs = read_jsonl(L.OUT / "staging" / "extractions.jsonl")
+        res = llm_compare.compare(L.OUT / "staging", recs)
+        write_json(L.LLM_DIR / "rules_vs_llm.json", {"created_at": utc_now(), **res["summary"]})
+        write_jsonl(L.LLM_DIR / "candidate_type_profiles.jsonl",            # local candidate knowledge: never indexed before review
+                    [{"type_id": t, "method": m, "attributes": p} for m, prof in res["profiles"].items() for t, p in sorted(prof.items())])
+        print(json.dumps(res["summary"], indent=1))
         return 0
     # ---------------------------------------------------------------- real extraction (owner approval required)
     if not a.owner_approved:
