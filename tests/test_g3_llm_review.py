@@ -67,11 +67,25 @@ def test_import_decisions(items):
            "g3:awl::tip_shape": {"content_sha": "stale", "decision": "reject"},
            "g3:drill_bit::figure_size": {"content_sha": items["g3:drill_bit::figure_size"]["content_sha"], "decision": "edit", "value": " "},
            "g3:other::x": good}}
-    res = R.import_decisions(exp, list(items.values()))
+    res = R.import_decisions(exp, list(items.values()), "human_review")
     assert [d["item_id"] for d in res["accepted"]] == [it["item_id"]] and res["accepted"][0]["reviewer"] == "owner"
+    assert res["accepted"][0]["human_verified"] and not res["accepted"][0]["owner_approved"]
     assert {r["item_id"]: r["reason"].split(":")[0] for r in res["refused"]} == {
         "g3:awl::tip_shape": "stale", "g3:drill_bit::figure_size": "edit without a corrected value", "g3:other::x": "unknown item"}
     with pytest.raises(ValueError):
-        R.import_decisions({**exp, "reviewer": ""}, list(items.values()))
+        R.import_decisions({**exp, "reviewer": ""}, list(items.values()), "human_review")
     with pytest.raises(ValueError):
-        R.import_decisions({**exp, "page": "other"}, list(items.values()))
+        R.import_decisions({**exp, "page": "other"}, list(items.values()), "human_review")
+    with pytest.raises(ValueError):
+        R.import_decisions({**exp, "build_id": "000000000000"}, list(items.values()), "human_review")
+
+
+def test_ai_reviewer_is_never_human_verification(items):
+    it = items["g3:awl::handle_geometry"]
+    exp = {"page": R.PAGE_ID, "reviewer": "ChatGPT — AI textual pre-review",
+           "decisions": {it["item_id"]: {"content_sha": it["content_sha"], "decision": "accept_variant"}}}
+    for rt in ("human_review", "expert_review"):
+        with pytest.raises(ValueError):
+            R.import_decisions(exp, list(items.values()), rt)
+    row = R.import_decisions(exp, list(items.values()), "ai_assisted_pre_review")["accepted"][0]
+    assert row["review_type"] == "ai_assisted_pre_review" and not row["human_verified"] and not row["expert_verified"]

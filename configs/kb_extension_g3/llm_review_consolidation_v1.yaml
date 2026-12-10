@@ -1,0 +1,240 @@
+# Consolidation of the qwen4-max G3 morphology knowledge after the AI-assisted pre-review (Phase 9A).
+#
+# Basis: review page build 5da53cf2ac7f (91 items) + the AI pre-review decisions (ChatGPT textual pre-review, NOT human or
+# expert verified) + the source evidence. Pending owner approval: nothing here enters kb_v1_extended_g3 or any index.
+#
+# Every item maps each of its LLM values onto (semantic dimension, canonical value[, label]) or drops it with a reason.
+# A dimension fixes one part and one granularity; candidate contrasts are only built inside one dimension, between
+# canonical values declared mutually exclusive there (string inequality alone never makes two values exclusive).
+# r13 = the R13 attribute (SurgIR_Bench retrieval/type_text.py VISUAL_ATTRIBUTES) the dimension maps onto through the
+# existing legacy_map (configs/text_kb/attributes.yaml); null = R13 has no such attribute (none is created here).
+# Long LLM values are matched with `all` (every value of the item) so that no manufacturer sentence is copied here.
+version: g3_llm_consolidation_v1
+review_build: 5da53cf2ac7f
+
+dimensions:
+  working_end_form:      {part: working_end, granularity: component_type, r13: working_end_type,
+                          exclusive: [[blade], [prong, hook]]}            # hook / prong compatible as in kb_v3.fusion.COMPATIBLE_V3
+  blade_outline:         {part: blade, granularity: outline_shape, r13: null}
+  working_end_curvature: {part: working_end, granularity: axis_shape, r13: curvature, exclusive: [[straight], [curved, angled]]}
+  shaft_curvature:       {part: shaft, granularity: axis_shape, r13: null, exclusive: [[straight], [curved, angled]]}
+  tip_profile:           {part: tip, granularity: sharpness, r13: tip_profile,
+                          exclusive: [[sharp, sharp/sharp], [blunt, blunt/blunt]]}   # mixed sharp/blunt contrasts with nothing
+  tip_point_geometry:    {part: tip, granularity: point_geometry, r13: null}  # finer than tip_profile; R13 keeps one text per attribute
+  jaw_tip_form:          {part: tip, granularity: component_type, r13: null}
+  edge_texture:          {part: blade, granularity: surface_texture, r13: blade_edge, exclusive: [[serrated], [smooth]]}
+  jaw_surface:           {part: jaw, granularity: surface_texture, r13: jaw_surface, exclusive: [[serrated], [smooth]]}
+  serration_pattern:     {part: working_surface, granularity: texture_pattern, r13: serration_pattern}
+  handle_form:           {part: handle, granularity: handle_type, r13: handle_design,
+                          exclusive: [[ring_handle], [plier_handle], [t_bar_handle], [single_piece_handle]]}
+  handle_detail:         {part: handle, granularity: handle_detail, r13: null}
+  handle_marking:        {part: handle, granularity: marking, r13: null}
+  ends:                  {part: instrument, granularity: configuration, r13: null,   # KB v1 'design' is not an R13 attribute
+                          exclusive: [[single_ended], [double_ended]]}
+  locking_mechanism:     {part: handle, granularity: mechanism, r13: locking_mechanism}
+  prong_count:           {part: working_end, granularity: count, r13: prong_count, exclusive: by_value}
+  prong_tip:             {part: working_end, granularity: sharpness, r13: prong_tip, exclusive: [[sharp], [blunt]]}
+  tooth_presence:        {part: jaw, granularity: presence, r13: toothed, exclusive: [[toothed], [non_toothed]]}
+  teeth_pattern:         {part: jaw, granularity: count_pattern, r13: teeth_pattern, exclusive: by_value}
+  working_end_lip:       {part: working_end, granularity: feature_presence, r13: null}
+  screw_drive:           {part: tip, granularity: drive_type, r13: null}     # no exclusivity declared (cross slit vs phillips unclear)
+  shaft_cross_section:   {part: shaft, granularity: cross_section, r13: null}
+  overall_form:          {part: instrument, granularity: composite, r13: null, product_only: true}
+
+# KB v1 vocabulary for the R13 value (only where KB v1 already names the value differently)
+r13_values: {tooth_presence: {toothed: "True"}}
+
+# Default mapping for unreviewed facts (rules and raw LLM), used only to recount contrasts under the stricter logic.
+attribute_defaults:
+  working_end_type: working_end_form
+  working_end_structure: working_end_form
+  working_end_curvature: working_end_curvature
+  shaft_curvature: shaft_curvature
+  tip_shape: tip_profile
+  tip_configuration: tip_profile
+  blade_edge: edge_texture
+  jaw_surface: jaw_surface
+  serration_pattern: serration_pattern
+  handle_type: handle_form
+  handle_geometry: handle_form
+  ends: ends
+  locking_mechanism: locking_mechanism
+  prong_count: prong_count
+  prong_tip_shape: prong_tip
+  tooth_presence: tooth_presence
+  tooth_pattern: teeth_pattern
+value_lexicon:
+  slightly curved: curved
+  ring handle: ring_handle
+  finger rings: ring_handle
+  plier-style handle: plier_handle
+  plier: plier_handle
+  t-bar handle: t_bar_handle
+  t-bar: t_bar_handle
+  grip handle: single_piece_handle
+  hollow grip: single_piece_handle
+  solid flat handle: single_piece_handle
+  square solid handle: single_piece_handle
+  flat handle: single_piece_handle
+  flat with horizontal grooves: single_piece_handle
+  single ended: single_ended
+  double ended: double_ended
+  pointed: sharp
+  rake: prong
+  hook tip: hook
+  2x3 teeth: 2x3
+
+# Item mapping. decision comes from the AI pre-review file; role: primary (default) | duplicate (facts kept as provenance of
+# the named items, not counted again) | excluded (rejected, not morphology or composite). ai_scope: the scope an `edit`
+# decision proposes in its note. queue: review categories the AI note or the evidence calls for (identity / attribution /
+# image / external_claim / schema_conflict); image is also detected from the note.
+items:
+  "g3:awl::handle_geometry":
+    map: {round base: [handle_detail, round_base, round base], grip handle: [handle_form, single_piece_handle, grip handle]}
+    queue: [attribution]
+    why: "round base may be the struck end of the handle or a separate base"
+  "g3:cobra_retractor::handle_geometry":
+    map: {hollow grip: [handle_form, single_piece_handle, hollow grip]}
+  "g3:cobra_retractor::overall_appearance": {role: duplicate, of: ["g3:cobra_retractor::blade_geometry"], all: [blade_outline, widening_then_narrowing]}
+  "g3:cobra_retractor::tip_configuration":
+    map: {pointed: [tip_profile, sharp, pointed], blunt: [tip_profile, blunt]}
+  "g3:cobra_retractor::tip_shape":
+    role: duplicate
+    of: ["g3:cobra_retractor::tip_configuration", "g3:cobra_retractor::blade_edge"]
+    map: {"pointed, serrated tip": [[tip_profile, sharp, pointed], [edge_texture, serrated]],
+          "blunt, serrated tip": [[tip_profile, blunt], [edge_texture, serrated]],
+          smooth blunt tip: [[tip_profile, blunt], [edge_texture, smooth]]}
+  "g3:cobra_retractor::working_end_type": {map: {blade: [working_end_form, blade]}}
+  "g3:depth_gauge::handle_geometry":
+    map: {graduated handle: [handle_marking, graduated, graduated handle]}
+    why: "graduation is a marking, not a handle shape (AI note)"
+  "g3:morris_retractor::tip_configuration": {role: duplicate, of: ["g3:morris_retractor::working_end_type"], map: {blade: [working_end_form, blade]}}
+  "g3:ollier_rake_retractor::tip_configuration":
+    role: duplicate
+    of: ["g3:ollier_rake_retractor::prong_count", "g3:ollier_rake_retractor::prong_tip_shape"]
+    map: {4 blunt prongs: [[prong_count, "4"], [prong_tip, blunt]]}
+  "g3:ollier_rake_retractor::tip_shape": {role: duplicate, of: ["g3:ollier_rake_retractor::prong_tip_shape"], map: {blunt: [prong_tip, blunt]}}
+  "g3:ollier_rake_retractor::working_end_structure":
+    role: duplicate
+    of: ["g3:ollier_rake_retractor::working_end_type"]
+    all: [working_end_form, prong, rake-like multiple prongs]
+    ai_scope: type_typical
+    why: "the AI edit (rake-like multiple prongs) names the prong working end already carried by working_end_type"
+  "g3:st_marks_retractor::handle_geometry": {map: {grip handle: [handle_form, single_piece_handle, grip handle]}}
+  "g3:st_marks_retractor::overall_appearance": {role: excluded, reason: composite_title}
+  "g3:awl::overall_shape": {all: [overall_form, straight_awl_with_grip_handle]}
+  "g3:awl::shaft_curvature": {map: {straight: [shaft_curvature, straight]}, queue: [attribution], why: "Curvature field may describe the working end, not the shaft"}
+  "g3:awl::shaft_geometry": {map: {square taper: [shaft_cross_section, square_taper]}, queue: [attribution]}
+  "g3:awl::tip_configuration":
+    map: {sharp: [tip_profile, sharp], sharp pyramidal tip: [[tip_profile, sharp], [tip_point_geometry, pyramidal]]}
+  "g3:awl::tip_shape":
+    map: {pyramidal: [tip_point_geometry, pyramidal], hook tip: [working_end_form, hook], pointed: [tip_profile, sharp, pointed],
+          diamond point: [tip_point_geometry, diamond]}
+  "g3:awl::working_end_type": {map: {hook: [working_end_form, hook]}}
+  "g3:ball_socket_towel_clamp::tip_configuration": {map: {ball and socket: [jaw_tip_form, ball_and_socket]}}
+  "g3:bone_tap::handle_geometry": {all: [handle_form, t_bar_handle, T-bar handle], ai_scope: variant_level}
+  "g3:bone_tap::shaft_curvature": {map: {straight: [shaft_curvature, straight]}, queue: [attribution]}
+  "g3:cobra_retractor::blade_edge": {map: {serrated: [edge_texture, serrated], smooth: [edge_texture, smooth]}}
+  "g3:cobra_retractor::blade_geometry":
+    all: [blade_outline, widening_then_narrowing, blade widening before narrowing toward the tip]
+    ai_scope: type_typical
+  "g3:cobra_retractor::overall_shape": {role: duplicate, of: ["g3:cobra_retractor::blade_geometry"], all: [blade_outline, widening_then_narrowing]}
+  "g3:depth_gauge::figure_size": {role: excluded, reason: specification_code}
+  "g3:drill_bit::figure_size": {role: excluded, reason: specification_code}
+  "g3:drill_bit::shaft_curvature": {map: {straight: [shaft_curvature, straight]}, queue: [attribution]}
+  "g3:drill_bit::tip_configuration": {map: {twist: [tip_point_geometry, twist]}, queue: [attribution], why: "twist names the fluted body, not the tip"}
+  "g3:drill_guide_sleeve::tip_configuration": {role: excluded, reason: type_name_in_wrong_field}
+  "g3:impactor::handle_geometry": {all: [handle_detail, two_flat_two_rounded_sides, 2 flat and 2 rounded sides]}
+  "g3:impactor::overall_appearance": {role: excluded, reason: composite_title}
+  "g3:impactor::shaft_curvature": {map: {straight: [shaft_curvature, straight]}, queue: [attribution]}
+  "g3:impactor::tip_configuration": {map: {point: [tip_profile, sharp, point]}, queue: [attribution]}
+  "g3:impactor::tip_shape":
+    map: {round: [working_end_form, round_face, round], round tip: [working_end_form, round_face, round tip]}
+    drop_prefix: {"conc tip": identity_uncertain}
+    queue: [identity, attribution]
+  "g3:impactor::working_end_structure": {queue: [attribution], why: "shape, texture and size mixed in one value"}
+  "g3:littlewood_tissue_forceps::tip_configuration": {role: duplicate, of: ["g3:littlewood_tissue_forceps::tooth_pattern"], all: [teeth_pattern, 2x3]}
+  "g3:littlewood_tissue_forceps::tip_shape": {map: {pointed: [tip_profile, sharp, pointed]}, queue: [attribution], why: "may describe the teeth, not the jaw tip"}
+  "g3:plate_bending_iron::figure_size": {role: excluded, reason: specification_code}
+  "g3:plate_bending_iron::handle_geometry": {map: {solid flat handle: [handle_form, single_piece_handle, solid flat handle]}}
+  "g3:plate_bending_iron::handle_type": {role: duplicate, of: ["g3:plate_bending_iron::handle_geometry"], map: {flat handle: [handle_form, single_piece_handle]}}
+  "g3:plate_holding_forceps::handle_geometry":
+    map: {plier-style handle: [handle_form, plier_handle, plier-style handle], finger rings: [handle_form, ring_handle, finger rings]}
+  "g3:plate_holding_forceps::tip_configuration":
+    map: {"sharp/blunt (s/b)": [tip_profile, sharp/blunt], 1 pointed tip / 1 foot plate: [jaw_tip_form, pointed_tip_and_foot_plate]}
+  "g3:roberts_artery_forceps::handle_geometry":
+    role: duplicate
+    of: ["g3:roberts_artery_forceps::handle_type", "g3:roberts_artery_forceps::locking_mechanism"]
+    all: [[handle_form, ring_handle], [locking_mechanism, ratchet]]
+  "g3:roberts_artery_forceps::overall_appearance":
+    role: duplicate
+    of: ["g3:roberts_artery_forceps::handle_type", "g3:roberts_artery_forceps::locking_mechanism"]
+    all: [[handle_form, ring_handle], [locking_mechanism, ratchet]]
+  "g3:screwdriver::overall_appearance": {role: excluded, reason: composite_title_with_unsupported_content}
+  "g3:screwdriver::tip_configuration":
+    map: {hexagonal: [screw_drive, hexagonal], flat slot: [screw_drive, slotted, flat slot], cross slit: [screw_drive, cross_slit],
+          phillips: [screw_drive, phillips]}
+    queue: [attribution]
+  "g3:screwdriver::tip_shape": {queue: [attribution]}
+  "g3:screwdriver::working_end_structure": {queue: [attribution]}
+  "g3:watson_cheyne_probe::ends": {map: {double ended: [ends, double_ended]}}
+  "g3:watson_cheyne_probe::handle_geometry":
+    map: {square solid handle: [handle_form, single_piece_handle, square solid handle],
+          flat with horizontal grooves: [handle_form, single_piece_handle, flat grooved handle]}
+  "g3:watson_cheyne_probe::handle_type": {role: duplicate, of: ["g3:watson_cheyne_probe::handle_geometry"], map: {flat handle: [handle_form, single_piece_handle]}}
+  "g3:watson_cheyne_probe::overall_appearance": {all: [overall_form, double_ended_straight_and_curved_blunt]}
+  "g3:watson_cheyne_probe::tip_configuration": {map: {blunt: [tip_profile, blunt]}}
+  "g3:wrench_spanner::handle_geometry": {map: {plier-style handle: [handle_form, plier_handle]}, queue: [identity]}
+  "g3:cobra_retractor::working_end_curvature": {map: {curved: [working_end_curvature, curved]}, queue: [identity]}
+  "g3:morris_retractor::working_end_type": {map: {blade: [working_end_form, blade]}}
+  "g3:ollier_rake_retractor::working_end_type": {map: {prong: [working_end_form, prong]}}
+  "g3:st_marks_retractor::working_end_curvature": {map: {angled: [working_end_curvature, angled]}}
+  "g3:st_marks_retractor::working_end_structure":
+    map: {with lip: [working_end_lip, with_lip, with lip]}
+    queue: [external_claim]
+    why: "the note cites a third-party registry for lipless models; that source is not in the KB sources"
+  "g3:st_marks_retractor::working_end_type": {map: {blade: [working_end_form, blade]}}
+  "g3:awl::working_end_curvature": {map: {curved: [working_end_curvature, curved], straight: [working_end_curvature, straight]}, queue: [attribution]}
+  "g3:ball_socket_towel_clamp::handle_type": {map: {ring handle: [handle_form, ring_handle]}}
+  "g3:ball_socket_towel_clamp::jaw_surface": {map: {smooth: [jaw_surface, smooth]}}
+  "g3:ball_socket_towel_clamp::working_end_curvature": {map: {straight: [working_end_curvature, straight]}}
+  "g3:bone_tap::working_end_curvature": {map: {straight: [working_end_curvature, straight]}, queue: [attribution]}
+  "g3:cobra_retractor::jaw_surface": {map: {serrated: [edge_texture, serrated]}, queue: [attribution], why: "a retractor has no jaw; SERR abbreviation"}
+  "g3:depth_gauge::working_end_curvature": {map: {straight: [working_end_curvature, straight]}}
+  "g3:impactor::jaw_surface": {map: {smooth: [serration_pattern, smooth_face], serrated: [serration_pattern, serrated_face]}, queue: [attribution]}
+  "g3:impactor::serration_pattern": {map: {cross: [serration_pattern, cross]}, why: "impacting face, not a jaw (AI note)"}
+  "g3:impactor::working_end_curvature": {map: {straight: [working_end_curvature, straight]}}
+  "g3:littlewood_tissue_forceps::handle_type": {map: {ring handle: [handle_form, ring_handle]}}
+  "g3:littlewood_tissue_forceps::tooth_pattern":
+    map: {2x3 teeth: [teeth_pattern, 2x3]}
+    queue: [external_claim]
+    why: "the note cites external same-name models; not a KB source"
+  "g3:littlewood_tissue_forceps::tooth_presence": {map: {toothed: [tooth_presence, toothed]}}
+  "g3:littlewood_tissue_forceps::working_end_curvature": {map: {straight: [working_end_curvature, straight]}}
+  "g3:morris_retractor::ends": {map: {single ended: [ends, single_ended]}}
+  "g3:ollier_rake_retractor::ends": {map: {single ended: [ends, single_ended]}}
+  "g3:ollier_rake_retractor::prong_count": {map: {"4": [prong_count, "4"], "3": [prong_count, "3"]}}
+  "g3:ollier_rake_retractor::prong_tip_shape": {map: {blunt: [prong_tip, blunt]}}
+  "g3:plate_bending_iron::working_end_curvature": {map: {straight: [working_end_curvature, straight]}}
+  "g3:plate_holding_forceps::handle_type": {role: duplicate, of: ["g3:plate_holding_forceps::handle_geometry"], map: {ring handle: [handle_form, ring_handle]}}
+  "g3:plate_holding_forceps::jaw_surface": {map: {serrated: [jaw_surface, serrated]}}
+  "g3:plate_holding_forceps::tip_shape":
+    role: duplicate
+    of: ["g3:plate_holding_forceps::tip_configuration"]
+    map: {pointed: [jaw_tip_form, pointed_tip_and_foot_plate]}
+  "g3:plate_holding_forceps::working_end_curvature": {map: {straight: [working_end_curvature, straight]}}
+  "g3:roberts_artery_forceps::handle_type": {map: {ring handle: [handle_form, ring_handle]}}
+  "g3:roberts_artery_forceps::jaw_surface":
+    map: {serrated: [jaw_surface, serrated]}
+    drop: {atraumatic: design_category_not_surface}
+    ai_scope: variant_level
+    queue: [schema_conflict]
+    why: "KB v1 jaw_surface already uses the value atraumatic; the AI edit drops it"
+  "g3:roberts_artery_forceps::locking_mechanism": {map: {ratchet: [locking_mechanism, ratchet]}}
+  "g3:roberts_artery_forceps::working_end_curvature":
+    map: {curved: [working_end_curvature, curved], straight: [working_end_curvature, straight]}
+    drop: {available straight or curved: type_option_statement_duplicate}
+  "g3:st_marks_retractor::ends": {map: {single ended: [ends, single_ended]}}
+  "g3:watson_cheyne_probe::tip_shape": {map: {blunt/blunt: [tip_profile, blunt, blunt/blunt], blunt: [tip_profile, blunt]}}
+  "g3:watson_cheyne_probe::working_end_curvature":
+    map: {curved: [working_end_curvature, curved], angled: [working_end_curvature, angled], straight: [working_end_curvature, straight]}

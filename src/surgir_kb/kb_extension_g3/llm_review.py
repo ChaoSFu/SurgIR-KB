@@ -255,13 +255,26 @@ def render_html(items: list[dict], context: dict, defs: dict, refs: list[dict], 
     return build_id
 
 
-def import_decisions(exported: dict, items: list[dict]) -> dict:
+REVIEW_TYPES = {"ai_assisted_pre_review": {"human_verified": False, "expert_verified": False},
+                "human_review": {"human_verified": True, "expert_verified": False},
+                "expert_review": {"human_verified": True, "expert_verified": True}}
+_AI_REVIEWER = re.compile(r"\b(ai|chatgpt|gpt|llm|claude|gemini|qwen)\b|ai文本|人工智能", re.I)
+
+
+def import_decisions(exported: dict, items: list[dict], review_type: str) -> dict:
     """Validate an exported decisions file against the current items. Unknown items, stale content, bad decisions and
-    edits without a value are refused (reported, not written)."""
+    edits without a value are refused (reported, not written). review_type is recorded on every decision; a reviewer that
+    names an AI system can only be imported as ai_assisted_pre_review. No decision is owner approval."""
     if exported.get("page") != PAGE_ID:
         raise ValueError("not a decisions file of this review page")
     if not (exported.get("reviewer") or "").strip():
         raise ValueError("the decisions file names no reviewer")
+    if review_type not in REVIEW_TYPES:
+        raise ValueError(f"review type must be one of {sorted(REVIEW_TYPES)}")
+    if review_type != "ai_assisted_pre_review" and _AI_REVIEWER.search(exported["reviewer"]):
+        raise ValueError("the reviewer names an AI system: import it as ai_assisted_pre_review")
+    if exported.get("build_id") and exported["build_id"] != _sha([(i["item_id"], i["content_sha"]) for i in items]):
+        raise ValueError("the decisions were made on another page build")
     cur = {i["item_id"]: i for i in items}
     ok, refused = [], []
     for iid, d in sorted((exported.get("decisions") or {}).items()):
@@ -282,5 +295,6 @@ def import_decisions(exported: dict, items: list[dict]) -> dict:
                    "llm_values": [v["value"] for v in it["values"]], "decision": d["decision"],
                    "value": (d.get("value") or "").strip() or None, "r13_attribute": (d.get("r13_attribute") or "").strip() or None,
                    "note": (d.get("note") or "").strip() or None, "reviewer": exported["reviewer"].strip(),
+                   "review_type": review_type, **REVIEW_TYPES[review_type], "owner_approved": False,
                    "exported_at": exported.get("exported_at"), "build_id": exported.get("build_id")})
     return {"accepted": ok, "refused": refused, "n_items": len(items), "n_undecided": len(items) - len(ok)}
