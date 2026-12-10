@@ -1,0 +1,38 @@
+# Phase 10B.0 frozen best-method evaluation on UFG-SIC test_v2 (docs/phase10b0_frozen_test_protocol.md).
+# Everything here is copied from the frozen Phase 8 F-T02 and Phase 10A+ A05-FT02 settings; nothing is tuned on test_v2.
+method_name: SurgIR-MG-v1                         # = Phase 10A+ A05-FT02 (working name for this run only)
+encoder_settings: configs/retrieval_stage3.yaml   # google/siglip2-base-patch16-384, frozen revision
+plus_config: configs/phase10aplus.yaml            # P02 safe_roi_v2, fgp_v2 masks (read, never changed)
+splits:
+  test: {path: benchmark/splits/test_v2_seed42.json, name: test_v2, sha256: 177712d3478b53079eaf93405dfe54ff49e19faf4f18ce422a3449ee24db7c7f, n: 516}
+  dev: {path: benchmark/splits/dev_v2_seed42.json, name: dev_v2, n: 124}           # regression only
+query_features:                                   # frozen global (pooled) query features of the original images
+  test: retrieval/confirm_test_v2/_cache
+  dev: retrieval/diag_dev_v2/_cache/stage3
+phase8:
+  dir: retrieval/phase8_dev_v2                    # T02 texts (texts.json) and their SigLIP2 embeddings (cache d853e66a8737d8ff)
+  text_arm: T02
+  text_cache_key: d853e66a8737d8ff
+  rrf_k: 60
+phase10a_dir: retrieval/phase10a_dev_v2           # P00 reference patch tokens (read only)
+phase10aplus_dir: retrieval/phase10aplus_dev_v2   # P02 reference patch tokens / pooled / info (read only)
+historical:
+  bp1_rankings: retrieval/bp1_test_v2             # B13 R12b, B14 R13, B15 R14 (frozen test rankings)
+  bp1_results: reports/benchmark_phase1_results.json
+out_dir: retrieval/phase10b0_test_v2
+local:
+  prep: P02
+  score: symmetric_nn_uniform                     # S00: all 576 tokens, 0.5 * (mean_i max_j + mean_j max_i)
+  ablation_prep: P00                              # T08
+candidates: {top_k: 10, rrf_k: 60}
+matching: {q_chunk: 8, p_chunk: 16}
+evaluation:
+  n_resamples: 10000
+  seed: 0
+  primary: [T07-vs-T03, T07-vs-T05, T07-vs-T08, T07-vs-T09]
+expected_dev:                                     # Phase 10A+ (reports/phase10aplus_eval.json, A05-FT02)
+  L2_acc: 0.516129
+  L2_macro_f1: 0.456
+  MRR: 0.630
+  corrected_vs_FT02: 16
+  corrupted_vs_FT02: 0
