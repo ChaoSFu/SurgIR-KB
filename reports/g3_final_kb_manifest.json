@@ -1,0 +1,772 @@
+{
+ "created_at": "2026-12-10T05:26:19+00:00",
+ "protocol": "SurgIR_Bench/docs/hospi_g3_benchmark_protocol.md",
+ "versions": {
+  "kb_v1_extended_g3": {
+   "path": "knowledge/kb_v1_extended_g3",
+   "content_hash": "29bc3a32163b66f051ee5bb9e29df6663d41c1988462d823fde3884ab1e03824",
+   "status": "built_pending_owner_review",
+   "review": null,
+   "formal_types": 18,
+   "representatives": 57,
+   "r13_texts": {
+    "sha256": "1588dfda9a4daa1ad6482fd3c966b95882200da23a0ffdf78109f21cbd28ce75",
+    "n_texts": 71,
+    "by_kind": {
+     "?": 71
+    },
+    "attribute_texts": "(original build did not record text kinds)"
+   }
+  },
+  "g3_rules_clean_v1": {
+   "path": "knowledge/g3_rules_clean_v1",
+   "content_hash": "4ef103e25e9741470151e10e01d88682d86be4add6e3d9133c8d3bfef427bb65",
+   "status": "auto_quality_controlled_ai_assisted_review",
+   "review": {
+    "human_verified": false,
+    "expert_verified": false,
+    "owner_authorized_for_experimental_use": true,
+    "basis": "AI-assisted pre-review (ChatGPT, textual) + automated quality control; no human or expert review"
+   },
+   "formal_types": 18,
+   "representatives": 57,
+   "r13_texts": {
+    "sha256": "3a5292e73cc0611ca4731e56196df337d25a87b27ec2fe86353722746dfcc9d8",
+    "n_texts": 61,
+    "by_kind": {
+     "name": 33,
+     "family": 18,
+     "attribute": 10
+    },
+    "attribute_texts": [
+     "a photo of a Morris Retractor with working end type: blade.",
+     "a photo of a Ollier Rake Retractor with prong count: 4 or 3.",
+     "a photo of a Roberts Artery Forceps with curvature: curved or straight.",
+     "a photo of a Roberts Artery Forceps with handle design: ring handle.",
+     "a photo of a Roberts Artery Forceps with jaw surface: serrated.",
+     "a photo of a Roberts Artery Forceps with locking mechanism: ratchet.",
+     "a photo of a St Mark's Retractor with curvature: angled.",
+     "a photo of a St Mark's Retractor with working end type: blade.",
+     "a photo of a Watson-Cheyne Probe / Dissector with curvature: curved.",
+     "a photo of a Watson-Cheyne Probe / Dissector with tip profile: blunt/blunt."
+    ]
+   }
+  },
+  "g3_llm_clean_v1": {
+   "path": "knowledge/g3_llm_clean_v1",
+   "content_hash": "e0fb066e8d594be851ad99095a5141f2cc7f534721eb22ea51d350e350e62109",
+   "status": "auto_quality_controlled_ai_assisted_review",
+   "review": {
+    "human_verified": false,
+    "expert_verified": false,
+    "owner_authorized_for_experimental_use": true,
+    "basis": "AI-assisted pre-review (ChatGPT, textual) + automated quality control; no human or expert review"
+   },
+   "formal_types": 18,
+   "representatives": 57,
+   "r13_texts": {
+    "sha256": "4072cf9180da2c1c49d14d10491737c0624b417afdeee2d81c2f6d2d2ff69e66",
+    "n_texts": 64,
+    "by_kind": {
+     "name": 33,
+     "family": 18,
+     "attribute": 13
+    },
+    "attribute_texts": [
+     "a photo of a Cobra Retractor with working end type: blade.",
+     "a photo of a Morris Retractor with working end type: blade.",
+     "a photo of a Ollier Rake Retractor with prong count: 4 or 3.",
+     "a photo of a Ollier Rake Retractor with prong tip: blunt.",
+     "a photo of a Ollier Rake Retractor with working end type: prong.",
+     "a photo of a Roberts Artery Forceps with curvature: curved or straight.",
+     "a photo of a Roberts Artery Forceps with handle design: ring handle.",
+     "a photo of a Roberts Artery Forceps with jaw surface: serrated.",
+     "a photo of a Roberts Artery Forceps with locking mechanism: ratchet.",
+     "a photo of a St Mark's Retractor with curvature: angled.",
+     "a photo of a St Mark's Retractor with working end type: blade.",
+     "a photo of a Watson-Cheyne Probe / Dissector with curvature: curved or angled or straight.",
+     "a photo of a Watson-Cheyne Probe / Dissector with tip profile: blunt/blunt."
+    ]
+   }
+  }
+ },
+ "base": {
+  "kb_v1_sha256": "7ffc2306b2d328a30b3b55e8762a4669c428a6091d9171e64542018b1ecad190",
+  "fineg_kb_v1_content_hash": "51316b15d85cf5d2b49c16f15a1e11832bfec28e503a7d38f9cb561e645b49c6"
+ },
+ "coverage_status": {
+  "g3:awl": "FULL",
+  "g3:pedicle_feeler_probe": "PERMISSION_BLOCKED",
+  "g3:pick_bent_tip_probe": "AMBIGUOUS",
+  "g3:trocar": "PERMISSION_BLOCKED",
+  "g3:ball_socket_towel_clamp": "FULL",
+  "g3:littlewood_tissue_forceps": "FULL",
+  "g3:mayo_artery_forceps": "MISSING",
+  "g3:roberts_artery_forceps": "FULL",
+  "g3:watson_cheyne_probe": "FULL",
+  "g3:depth_gauge": "FULL",
+  "g3:drill_guide_sleeve": "IMAGE_ONLY",
+  "g3:pin_guide_block": "PERMISSION_BLOCKED",
+  "g3:bone_tap": "FULL",
+  "g3:countersink": "PERMISSION_BLOCKED",
+  "g3:drill_bit": "FULL",
+  "g3:electrosurgical_pencil": "IMAGE_ONLY",
+  "g3:plate_holding_forceps": "FULL",
+  "g3:rod_holder": "PERMISSION_BLOCKED",
+  "g3:impactor": "FULL",
+  "g3:bone_graft_funnel": "PERMISSION_BLOCKED",
+  "g3:laminoplasty_trial": "PERMISSION_BLOCKED",
+  "g3:plate_bending_iron": "TEXT_ONLY",
+  "g3:cobra_retractor": "FULL",
+  "g3:morris_retractor": "FULL",
+  "g3:ollier_rake_retractor": "FULL",
+  "g3:st_marks_retractor": "FULL",
+  "g3:screw_extraction_bolt": "PERMISSION_BLOCKED",
+  "g3:screwdriver": "FULL",
+  "g3:articulated_tension_device": "PERMISSION_BLOCKED",
+  "g3:spreader_forceps": "AMBIGUOUS",
+  "g3:wrench_spanner": "FULL"
+ },
+ "formal_types": [
+  "g3:awl",
+  "g3:ball_socket_towel_clamp",
+  "g3:bone_tap",
+  "g3:cobra_retractor",
+  "g3:depth_gauge",
+  "g3:drill_bit",
+  "g3:drill_guide_sleeve",
+  "g3:electrosurgical_pencil",
+  "g3:impactor",
+  "g3:littlewood_tissue_forceps",
+  "g3:morris_retractor",
+  "g3:ollier_rake_retractor",
+  "g3:plate_holding_forceps",
+  "g3:roberts_artery_forceps",
+  "g3:screwdriver",
+  "g3:st_marks_retractor",
+  "g3:watson_cheyne_probe",
+  "g3:wrench_spanner"
+ ],
+ "taxonomy_decisions": {
+  "completion_of_partial_knowledge": [
+   "g3:ollier_rake_retractor",
+   "g3:st_marks_retractor"
+  ],
+  "in_scope": [
+   "g3:electrosurgical_pencil"
+  ],
+  "stays_g4": "Plate_Holding_Forceps_with_Swivel_Foot",
+  "never_indexed_identity_unclear": [
+   "g3:pick_bent_tip_probe",
+   "g3:spreader_forceps"
+  ]
+ },
+ "quality_control": {
+  "rules": [
+   {
+    "type_id": "g3:awl",
+    "attribute": "curvature",
+    "action": "removed",
+    "reason": "qc_flagged:attribution+image"
+   },
+   {
+    "type_id": "g3:bone_tap",
+    "attribute": "curvature",
+    "action": "removed",
+    "reason": "qc_flagged:attribution"
+   },
+   {
+    "type_id": "g3:cobra_retractor",
+    "attribute": "curvature",
+    "action": "removed",
+    "reason": "qc_flagged:identity+unsure"
+   },
+   {
+    "type_id": "g3:cobra_retractor",
+    "attribute": "jaw_surface",
+    "action": "removed",
+    "reason": "qc_flagged:attribution+image+unsure"
+   },
+   {
+    "type_id": "g3:drill_bit",
+    "attribute": "curvature",
+    "action": "removed",
+    "reason": "qc_flagged:attribution+image"
+   },
+   {
+    "type_id": "g3:impactor",
+    "attribute": "curvature",
+    "action": "removed",
+    "reason": "qc_flagged:attribution+image"
+   },
+   {
+    "type_id": "g3:impactor",
+    "attribute": "jaw_surface",
+    "action": "removed",
+    "reason": "qc_flagged:attribution+unsure"
+   },
+   {
+    "type_id": "g3:impactor",
+    "attribute": "serration_pattern",
+    "action": "removed",
+    "reason": "qc_flagged:attribution+unsure"
+   },
+   {
+    "type_id": "g3:morris_retractor",
+    "attribute": "jaw_design",
+    "action": "removed",
+    "reason": "duplicate_of_working_end_type"
+   },
+   {
+    "type_id": "g3:st_marks_retractor",
+    "attribute": "jaw_design",
+    "action": "removed",
+    "reason": "duplicate_of_working_end_type"
+   }
+  ],
+  "llm": [
+   {
+    "type_id": "g3:cobra_retractor",
+    "attribute": "working_end_type",
+    "scope": "type_typical",
+    "values": {
+     "blade": 3
+    },
+    "units": [
+     "g3:cobra_retractor::working_end_form=blade"
+    ]
+   },
+   {
+    "type_id": "g3:morris_retractor",
+    "attribute": "working_end_type",
+    "scope": "type_typical",
+    "values": {
+     "blade": 7
+    },
+    "units": [
+     "g3:morris_retractor::working_end_form=blade"
+    ]
+   },
+   {
+    "type_id": "g3:ollier_rake_retractor",
+    "attribute": "prong_count",
+    "scope": "variant_level",
+    "values": {
+     "4": 3,
+     "3": 1
+    },
+    "units": [
+     "g3:ollier_rake_retractor::prong_count=3",
+     "g3:ollier_rake_retractor::prong_count=4"
+    ]
+   },
+   {
+    "type_id": "g3:ollier_rake_retractor",
+    "attribute": "prong_tip",
+    "scope": "type_typical",
+    "values": {
+     "blunt": 4
+    },
+    "units": [
+     "g3:ollier_rake_retractor::prong_tip=blunt"
+    ]
+   },
+   {
+    "type_id": "g3:ollier_rake_retractor",
+    "attribute": "working_end_type",
+    "scope": "type_typical",
+    "values": {
+     "prong": 4
+    },
+    "units": [
+     "g3:ollier_rake_retractor::working_end_form=prong"
+    ]
+   },
+   {
+    "type_id": "g3:roberts_artery_forceps",
+    "attribute": "curvature",
+    "scope": "variant_level",
+    "values": {
+     "straight": 4,
+     "curved": 5
+    },
+    "units": [
+     "g3:roberts_artery_forceps::working_end_curvature=curved",
+     "g3:roberts_artery_forceps::working_end_curvature=straight"
+    ]
+   },
+   {
+    "type_id": "g3:roberts_artery_forceps",
+    "attribute": "handle_design",
+    "scope": "type_typical",
+    "values": {
+     "ring_handle": 4
+    },
+    "units": [
+     "g3:roberts_artery_forceps::handle_form=ring_handle"
+    ]
+   },
+   {
+    "type_id": "g3:roberts_artery_forceps",
+    "attribute": "jaw_surface",
+    "scope": "variant_level",
+    "values": {
+     "serrated": 9
+    },
+    "units": [
+     "g3:roberts_artery_forceps::jaw_surface=serrated"
+    ]
+   },
+   {
+    "type_id": "g3:roberts_artery_forceps",
+    "attribute": "locking_mechanism",
+    "scope": "type_typical",
+    "values": {
+     "ratchet": 4
+    },
+    "units": [
+     "g3:roberts_artery_forceps::locking_mechanism=ratchet"
+    ]
+   },
+   {
+    "type_id": "g3:st_marks_retractor",
+    "attribute": "curvature",
+    "scope": "variant_level",
+    "values": {
+     "angled": 3
+    },
+    "units": [
+     "g3:st_marks_retractor::working_end_curvature=angled"
+    ]
+   },
+   {
+    "type_id": "g3:st_marks_retractor",
+    "attribute": "working_end_type",
+    "scope": "type_typical",
+    "values": {
+     "blade": 3
+    },
+    "units": [
+     "g3:st_marks_retractor::working_end_form=blade"
+    ]
+   },
+   {
+    "type_id": "g3:watson_cheyne_probe",
+    "attribute": "curvature",
+    "scope": "variant_level",
+    "values": {
+     "curved": 5,
+     "angled": 2,
+     "straight": 1
+    },
+    "units": [
+     "g3:watson_cheyne_probe::working_end_curvature=angled",
+     "g3:watson_cheyne_probe::working_end_curvature=curved",
+     "g3:watson_cheyne_probe::working_end_curvature=straight"
+    ]
+   }
+  ],
+  "llm_rejected": [
+   {
+    "type_id": "g3:awl",
+    "attribute": "curvature",
+    "values": [
+     "curved",
+     "straight"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "qc_flagged:attribution+image"
+   },
+   {
+    "type_id": "g3:awl",
+    "attribute": "tip_profile",
+    "values": [
+     "sharp"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "value_outside_kb_v1_vocabulary"
+   },
+   {
+    "type_id": "g3:bone_tap",
+    "attribute": "handle_design",
+    "values": [
+     "t_bar_handle"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "value_outside_kb_v1_vocabulary"
+   },
+   {
+    "type_id": "g3:cobra_retractor",
+    "attribute": "blade_edge",
+    "values": [
+     "serrated",
+     "smooth"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "qc_flagged:attribution+image+unsure"
+   },
+   {
+    "type_id": "g3:cobra_retractor",
+    "attribute": "handle_design",
+    "values": [
+     "single_piece_handle"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "value_outside_kb_v1_vocabulary"
+   },
+   {
+    "type_id": "g3:cobra_retractor",
+    "attribute": "tip_profile",
+    "values": [
+     "blunt",
+     "sharp"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "value_outside_kb_v1_vocabulary"
+   },
+   {
+    "type_id": "g3:impactor",
+    "attribute": "curvature",
+    "values": [
+     "straight"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "qc_flagged:attribution+image"
+   },
+   {
+    "type_id": "g3:impactor",
+    "attribute": "serration_pattern",
+    "values": [
+     "cross"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "qc_flagged:attribution+unsure"
+   },
+   {
+    "type_id": "g3:plate_bending_iron",
+    "attribute": "curvature",
+    "values": [
+     "straight"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "type_not_indexed"
+   },
+   {
+    "type_id": "g3:plate_bending_iron",
+    "attribute": "handle_design",
+    "values": [
+     "single_piece_handle"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "type_not_indexed"
+   },
+   {
+    "type_id": "g3:plate_holding_forceps",
+    "attribute": "handle_design",
+    "values": [
+     "plier_handle",
+     "ring_handle"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "value_outside_kb_v1_vocabulary"
+   },
+   {
+    "type_id": "g3:st_marks_retractor",
+    "attribute": "handle_design",
+    "values": [
+     "single_piece_handle"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "value_outside_kb_v1_vocabulary"
+   },
+   {
+    "type_id": "g3:watson_cheyne_probe",
+    "attribute": "handle_design",
+    "values": [
+     "single_piece_handle"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "value_outside_kb_v1_vocabulary"
+   },
+   {
+    "type_id": "g3:watson_cheyne_probe",
+    "attribute": "tip_profile",
+    "values": [
+     "blunt"
+    ],
+    "action": "llm_increment_rejected",
+    "reason": "value_outside_kb_v1_vocabulary"
+   }
+  ],
+  "qc_flags": [
+   {
+    "type_id": "g3:awl",
+    "attribute": "curvature",
+    "reasons": [
+     "attribution",
+     "image"
+    ]
+   },
+   {
+    "type_id": "g3:awl",
+    "attribute": "handle_design",
+    "reasons": [
+     "attribution",
+     "image"
+    ]
+   },
+   {
+    "type_id": "g3:ball_socket_towel_clamp",
+    "attribute": "handle_design",
+    "reasons": [
+     "image"
+    ]
+   },
+   {
+    "type_id": "g3:bone_tap",
+    "attribute": "curvature",
+    "reasons": [
+     "attribution"
+    ]
+   },
+   {
+    "type_id": "g3:cobra_retractor",
+    "attribute": "blade_edge",
+    "reasons": [
+     "attribution",
+     "image",
+     "unsure"
+    ]
+   },
+   {
+    "type_id": "g3:cobra_retractor",
+    "attribute": "curvature",
+    "reasons": [
+     "identity",
+     "unsure"
+    ]
+   },
+   {
+    "type_id": "g3:cobra_retractor",
+    "attribute": "jaw_surface",
+    "reasons": [
+     "attribution",
+     "image",
+     "unsure"
+    ]
+   },
+   {
+    "type_id": "g3:drill_bit",
+    "attribute": "curvature",
+    "reasons": [
+     "attribution",
+     "image"
+    ]
+   },
+   {
+    "type_id": "g3:impactor",
+    "attribute": "curvature",
+    "reasons": [
+     "attribution",
+     "image"
+    ]
+   },
+   {
+    "type_id": "g3:impactor",
+    "attribute": "jaw_surface",
+    "reasons": [
+     "attribution",
+     "unsure"
+    ]
+   },
+   {
+    "type_id": "g3:impactor",
+    "attribute": "serration_pattern",
+    "reasons": [
+     "attribution",
+     "unsure"
+    ]
+   },
+   {
+    "type_id": "g3:impactor",
+    "attribute": "tip_profile",
+    "reasons": [
+     "attribution"
+    ]
+   },
+   {
+    "type_id": "g3:impactor",
+    "attribute": "working_end_type",
+    "reasons": [
+     "attribution",
+     "identity",
+     "unsure"
+    ]
+   },
+   {
+    "type_id": "g3:littlewood_tissue_forceps",
+    "attribute": "tip_profile",
+    "reasons": [
+     "attribution",
+     "image"
+    ]
+   },
+   {
+    "type_id": "g3:plate_holding_forceps",
+    "attribute": "tip_profile",
+    "reasons": [
+     "image"
+    ]
+   },
+   {
+    "type_id": "g3:wrench_spanner",
+    "attribute": "handle_design",
+    "reasons": [
+     "identity",
+     "image",
+     "unsure"
+    ]
+   }
+  ]
+ },
+ "vocabulary": {
+  "zero_shot": {
+   "base": 94,
+   "g3": [
+    "Articulated Tension Device",
+    "Awl",
+    "Ball-and-Socket Towel Clamp",
+    "Bone Graft Funnel",
+    "Bone Tap",
+    "Cobra Retractor",
+    "Countersink",
+    "Depth Gauge",
+    "Drill Bit",
+    "Drill Guide / Drill Sleeve",
+    "Electrosurgical Pencil",
+    "Impactor",
+    "Laminoplasty Trial (sizer)",
+    "Littlewood Tissue Forceps",
+    "Mayo Artery Forceps",
+    "Morris Retractor",
+    "Ollier Rake Retractor",
+    "Pedicle / Feeler Probe",
+    "Pick (bent-tip probe)",
+    "Pin Guide Block",
+    "Plate Bending Iron",
+    "Plate Holding Forceps",
+    "Roberts Artery Forceps",
+    "Rod Holder",
+    "Screw Extraction Bolt",
+    "Screwdriver",
+    "Spreader Forceps",
+    "St Mark's Retractor",
+    "Trocar (orthopaedic)",
+    "Watson-Cheyne Probe / Dissector",
+    "Wrench / Spanner"
+   ]
+  },
+  "indexed_g3": [
+   "g3:awl",
+   "g3:ball_socket_towel_clamp",
+   "g3:bone_tap",
+   "g3:cobra_retractor",
+   "g3:depth_gauge",
+   "g3:drill_bit",
+   "g3:drill_guide_sleeve",
+   "g3:electrosurgical_pencil",
+   "g3:impactor",
+   "g3:littlewood_tissue_forceps",
+   "g3:morris_retractor",
+   "g3:ollier_rake_retractor",
+   "g3:plate_holding_forceps",
+   "g3:roberts_artery_forceps",
+   "g3:screwdriver",
+   "g3:st_marks_retractor",
+   "g3:watson_cheyne_probe",
+   "g3:wrench_spanner"
+  ]
+ },
+ "test_set": {
+  "g3_all": {
+   "images": 5531,
+   "types": 31,
+   "folders": 118,
+   "speciality": {
+    "General_Surgery": 532,
+    "Orthopaedics": 4999
+   },
+   "near_duplicate_groups": 213
+  },
+  "g3_covered": {
+   "images": 4570,
+   "types": 18,
+   "folders": 96
+  },
+  "uncovered_images": 961,
+  "per_type": {
+   "g3:articulated_tension_device": 39,
+   "g3:awl": 69,
+   "g3:ball_socket_towel_clamp": 74,
+   "g3:bone_graft_funnel": 24,
+   "g3:bone_tap": 138,
+   "g3:cobra_retractor": 171,
+   "g3:countersink": 132,
+   "g3:depth_gauge": 499,
+   "g3:drill_bit": 969,
+   "g3:drill_guide_sleeve": 1085,
+   "g3:electrosurgical_pencil": 21,
+   "g3:impactor": 237,
+   "g3:laminoplasty_trial": 91,
+   "g3:littlewood_tissue_forceps": 83,
+   "g3:mayo_artery_forceps": 79,
+   "g3:morris_retractor": 44,
+   "g3:ollier_rake_retractor": 66,
+   "g3:pedicle_feeler_probe": 71,
+   "g3:pick_bent_tip_probe": 49,
+   "g3:pin_guide_block": 68,
+   "g3:plate_bending_iron": 170,
+   "g3:plate_holding_forceps": 94,
+   "g3:roberts_artery_forceps": 86,
+   "g3:rod_holder": 34,
+   "g3:screw_extraction_bolt": 57,
+   "g3:screwdriver": 648,
+   "g3:spreader_forceps": 80,
+   "g3:st_marks_retractor": 38,
+   "g3:trocar": 67,
+   "g3:watson_cheyne_probe": 41,
+   "g3:wrench_spanner": 207
+  }
+ },
+ "leakage_history": {
+  "n_g3_images": 125,
+  "max_hamming": 4,
+  "sets": {
+   "HOSPI": {
+    "n_compared": 24924,
+    "exact_sha256": 0,
+    "phash_candidates": 2
+   },
+   "UFG-SIC": {
+    "n_compared": 2683,
+    "exact_sha256": 0,
+    "phash_candidates": 0
+   },
+   "KB v1 images": {
+    "n_compared": 1720,
+    "exact_sha256": 1,
+    "phash_candidates": 5
+   },
+   "KB v2/v3 derived": {
+    "n_compared": 1615,
+    "exact_sha256": 1,
+    "phash_candidates": 46
+   },
+   "FineG KB v1 references": {
+    "n_compared": 373,
+    "exact_sha256": 0,
+    "phash_candidates": 0
+   }
+  }
+ }
+}

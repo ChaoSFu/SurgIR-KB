@@ -1,0 +1,9 @@
+{
+ "what": "review of pHash near-duplicate candidates between the 57 G3 representatives and the 5,531 frozen G3 test images (hospi_g3_preflight.py)",
+ "reviewer": "assistant (Claude) visual comparison of the two images, not an expert annotation",
+ "rule": "a pHash hit is a candidate only; confirmed_leakage = same image, same physical instrument or same product photo",
+ "decisions": [
+  {"rep": "img:6a0b5279a10d9e992969", "test": "hospi-a98b5be327afdced", "hamming": 4, "decision": "not_leakage",
+   "reason": "different image and instrument: a manufacturer line drawing of a screwdriver (G3 screwdriver) vs a HOSPI photo of a knurled cylindrical instrument (G3 depth-gauge class); the pHash match comes from the mostly blank backgrounds"}
+ ]
+}
