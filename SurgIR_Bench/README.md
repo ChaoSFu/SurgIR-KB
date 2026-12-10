@@ -1546,6 +1546,37 @@ prompts `prompts/hospi_phase3/` (generated from the frozen prompts by `src/surgi
 ../.venv/bin/python scripts/eval_hospi_g1_benchmark.py          # after the server runs (results copied back)
 ```
 
+## 10u. Phase 10A: SigLIP2 local patch matching feasibility (dev_v2, exploratory)
+
+Branch `research/phase10a-siglip2-local-feasibility` (own worktree). Protocol: `docs/phase10a_siglip2_local_feasibility_protocol.md`
+(142177f, before any dev_v2 local-matching computation; amendment 1, b4129dd, before any accuracy computation). Settings:
+`configs/phase10a_local_matching.yaml`. Code: `src/surgir_bench/local_visual_matching/` (patch tokens of the frozen SigLIP2 vision tower,
+fgp_v2 patch foreground, chunked symmetric nearest-neighbour matching, R12b-identical aggregation, top-10 reranking, fixed RRF fusion).
+No training, no LLM / VLM, dev_v2 only (test splits refused), GT read by the evaluator only.
+
+```bash
+../.venv/bin/python scripts/phase10a_audit.py                                  # frozen assets, R12b / R13 / R14 reproduction, encoder audit
+../.venv/bin/python scripts/phase10a_local_matching.py encode-match --resolution native
+../.venv/bin/python scripts/phase10a_local_matching.py encode-match --resolution high   # 768, interpolated position embedding
+../.venv/bin/python scripts/phase10a_local_matching.py timing
+../.venv/bin/python scripts/phase10a_local_matching.py rank
+../.venv/bin/python scripts/phase10a_eval.py                                   # reports ../reports/phase10a_*.md
+../.venv/bin/python scripts/phase10a_html.py                                   # local pages (benchmark + manufacturer images; never committed)
+```
+
+| dev_v2 (124 records) | L2 | MRR |
+|---|---:|---:|
+| L03 global I2I (R12b) | 21.8 | 0.376 |
+| L04 uniform patch matching | 33.1 | 0.460 |
+| L05 foreground patch matching | 24.2 | 0.408 |
+| L06 / L07 768 global / foreground patch | 5.6 / 16.9 | 0.193 / 0.341 |
+| L00 R14 | 34.7 | 0.511 |
+| L08-F R14 + foreground patch (fixed RRF inside the R14 top 10) | 41.1 | 0.561 |
+
+Decision under the frozen gates: CONDITIONAL GO (gates A and B pass; gate C fails: 62.5% of the fusion's net corrections are one class,
+and the local score is below the global one with photographs only). Local-only reranking of the top 10 loses (corruption rate 30-51%).
+Summary: `../reports/phase10a_final_summary.md`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1572,6 +1603,7 @@ prompts `prompts/hospi_phase3/` (generated from the frozen prompts by `src/surgi
 | Benchmark phase 1, UFG-SIC comparative evaluation B01-B15 (§10r) | run and evaluated once on test_v2 (2026-12-08; supplementary benchmark, test_v2 was already unblinded): SurgIR best without task labels (L2 30.8%), equal to its own R14 retrieval (VLM adds +0.0); supervised baselines 85-91% under image-pair-level isolation only; see `docs/benchmark_phase1_results_ufgsic.md`; amendment 2 (B16 RAR, B17 G2D; `docs/benchmark_rar_g2d_method_audit.md`) run and evaluated once (2026-12-08): L2 8.3% / 0.0%, SurgIR better by +22.5 / +30.8; amendment 3 (exploratory, SigLIP2 instead of CLIP): L2 23.4% / 14.3%, SurgIR better by +7.4 (class interval crosses 0) / +16.5; controlled comparison C0-C4 (2026-12-09): only the retriever helps (C2 - C1 +15.9); no VLM step beats R14 direct |
 | HOSPI-Tools external validation, phases 0-2 (§10s) | phase 0 done, mapping approved as proposed, multi-instrument frames of G1 + G2 reviewed (amendment 1); phase 1 done (TopCam-only R14 36.4% vs dual 30.8% on test_v2, exploratory); phase 2 run once after the mapping approval (2026-12-09); primary result on 2,185 single-instrument KB-covered images: SurgIR-R L2 30.8% (G1 55.1%, G2 9.9%), better than SigLIP2 I2I / DINOv2 but not than the text channel alone (34.1%); folder-label sensitivity analysis 27.2% vs 30.1%; 67% of eligible images are of types KB v1 does not cover; see `docs/hospi_external_validation_results.md` |
 | HOSPI phase 3, full G1 benchmark B01-B17 (§10t) | all 17 methods run once on HOSPI G1 (1,010 single-instrument images) and on the matched UFG-SIC TopCam subset (2026-12-09; B08 by the user): best L2 SigLIP2 zero-shot 57.4%, SurgIR-R 55.1% (highest macro recall, stable across domains), SurgIR-V 34.3% (VLM corrupts 350 / corrects 139); supervised 9-39% after 71-86% on UFG TopCam; SurgIR-R - I2T +3.4 n.s.; see `docs/hospi_phase3_results.md` |
+| Phase 10A, SigLIP2 local patch matching feasibility (§10u) | run on dev_v2 only (Mac, no VLM, 2026-12-10), exploratory: uniform patch matching +11.3 L2 over global I2I (Holm n.s.), pairwise GT-vs-distractor win rate +8 to +11 (CI excludes 0), R14 + local fixed RRF 41.1% (+6.5 vs R14); foreground filtering and 768 input do not help; CONDITIONAL GO; see `../reports/phase10a_final_summary.md`; **not run on test_v2 / HOSPI** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

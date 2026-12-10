@@ -130,15 +130,19 @@ def main() -> int:
 
     # ------------------------------------------------------------------ transitions (reranking / fusion vs generator)
     trans = {}
+    ev = tax["eval_type"]
+
+    def gt_in_head(gk):                                   # GT inside the 10 KB-type candidates that are re-ordered
+        return {s for s in ids if any(ev.get(t, t) == gtl[s]["type"] for t in rk[gk][s][:10])}
     for g, gk in GENS.items():
-        in10 = {s for s in ids if PS[gk][s]["rank"] is not None and PS[gk][s]["rank"] <= 10}
+        in10 = gt_in_head(gk)
         for lm in LOCALS:
             n = f"RR-{g}-{lm}"
             trans[n] = {**LE.transitions(PS[gk], PS[n], ids, unit, gt), "conditional": LE.conditional_correction(PS[gk], PS[n], ids, in10),
                         "generator": gk, "candidate_R@10": SUM[gk]["R@10"], "R@10_after": SUM[n]["R@10"]}
             if abs(SUM[n]["R@10"] - SUM[gk]["R@10"]) > 1e-12:
                 raise SystemExit(f"R@10 changed by reranking {n}: implementation error")
-    in10 = {s for s in ids if PS["L00"][s]["rank"] is not None and PS["L00"][s]["rank"] <= 10}
+    in10 = gt_in_head("L00")
     for tag in ("U", "F", "H"):
         n = f"L08-{tag}"
         trans[n] = {**LE.transitions(PS["L00"], PS[n], ids, unit, gt), "conditional": LE.conditional_correction(PS["L00"], PS[n], ids, in10),
@@ -170,17 +174,19 @@ def main() -> int:
 
     # ------------------------------------------------------------------ subsets
     fam = {s: gtl[s]["L1"] for s in ids}
+    kbfam = {t["type_id"]: t["kb_family"] for t in tax["types"]}
+    hemo = [s for s in ids if kbfam.get(gtl[s]["kb_type"]) == "hemostatic_forceps"]
     caki = caki_subset(d, ids)
     subsets = {"all": ids, "unique_pairs": reps, "R14_correct": [s for s in ids if PS["L00"][s]["correct"]],
                "R14_wrong": [s for s in ids if not PS["L00"][s]["correct"]], "GT_in_R14_top10": sorted(in10, key=ids.index),
                "R14_wrong_same_family": [s for s in ids if not PS["L00"][s]["correct"] and PS["L00"][s]["pred_L1"] == gtl[s]["L1"]],
                "R14_wrong_cross_family": [s for s in ids if not PS["L00"][s]["correct"] and PS["L00"][s]["pred_L1"] != gtl[s]["L1"]],
-               "CAKI_stable_but_wrong": caki, "hemostatic_forceps": [s for s in ids if fam[s] == "hemostatic_forceps"],
-               "other_families": [s for s in ids if fam[s] != "hemostatic_forceps"]}
+               "CAKI_stable_but_wrong": caki, "hemostatic_forceps_kb_family": hemo,
+               "other_kb_families": [s for s in ids if s not in set(hemo)]}
     sub_methods = ["L00", "L03", "L04", "L05", "L06", "L07", "L08-U", "L08-F", "L08-H", "RR-R14-L05"]
     R["subsets"] = {k: {"n": len(v), **{m: (round(float(np.mean([PS[m][s]["correct"] for s in v])), 6) if v else None) for m in sub_methods}}
                     for k, v in subsets.items()}
-    for k in ("R14_wrong", "GT_in_R14_top10", "R14_wrong_same_family", "R14_wrong_cross_family", "CAKI_stable_but_wrong", "hemostatic_forceps"):
+    for k in ("R14_wrong", "GT_in_R14_top10", "R14_wrong_same_family", "R14_wrong_cross_family", "CAKI_stable_but_wrong", "hemostatic_forceps_kb_family"):
         v = subsets[k]
         R["subsets"][k]["pairwise_win_L03_L05"] = ([round(float(np.mean([pw["win"]["L03"][s] for s in v if s in pw["win"]["L03"]])), 4),
                                                     round(float(np.mean([pw["win"]["L05"][s] for s in v if s in pw["win"]["L05"]])), 4)]
@@ -449,7 +455,7 @@ def write_reports(R, SUM, man, audit):
               "## 表 F：按 GT 家族（L1）", "", "| 家族 | N | Global I2I | Uniform Patch | Foreground Patch | R14 | R14 + Local (L08-F) |", "|---|---|---|---|---|---|---|"]
     for f, v in R["families"].items():
         lines.append(f"| {f} | {v['n']} | {pct(v['L03'])} | {pct(v['L04'])} | {pct(v['L05'])} | {pct(v['L00'])} | {pct(v['L08-F'])} |")
-    lines += ["", "## 前景提取（fgp_v1）", "", "| 分辨率 | 对象 | 图像 | 保留 Patch 比例（中位） | 其他 | 回退 |", "|---|---|---|---|---|---|"]
+    lines += ["", "## 前景提取（fgp_v2，修订 1）", "", "| 分辨率 | 对象 | 图像 | 保留 Patch 比例（中位） | 其他 | 回退 |", "|---|---|---|---|---|---|"]
     for res in ("native", "high"):
         o = fg[res]
         for v in ("topCam", "sideView"):
@@ -555,8 +561,11 @@ def write_reports(R, SUM, man, audit):
     lines += ["", "## 正式运行", "", "| 分辨率 | 查询图像 | 参考图像 | 匹配对数 | 匹配总时间 | 每对 | 参考编码总时间 |", "|---|---|---|---|---|---|---|"]
     for r, g in (("原生 384", gnat), ("768", ghi)):
         t = g["timing"]
+        enc = t.get("ref_encode_total_s") or 0
+        enc_txt = (f"{enc} s" if enc else f"约 {t.get('ref_encode_s_per_image', 0) * g['n_reference_images']:.1f} s（本次命中 token 缓存，按首次编码的每张时间换算）")
         lines.append(f"| {r} | {g['n_query_images']} | {g['n_reference_images']} | {t.get('pairs_matched', '-')} | {t.get('match_total_s', '-')} s | "
-                     f"{t.get('match_ms_per_pair', '-')} ms | {t.get('ref_encode_total_s', '-')} s |")
+                     f"{t.get('match_ms_per_pair', '-')} ms | {enc_txt} |")
+    lines += ["", "768 正式运行期间，同一台机器上并行跑了约 2 分钟的回归测试，768 的匹配与编码时间因此偏高（无负载时的 smoke 估计为每对约 1.5 ms、每张图 0.11 s）。原生运行没有并行负载。"]
     lines += ["", f"查询编码（每条记录两张图）：原生 {tn.get('query_encode_s_per_record', '-')} s，768 {th.get('query_encode_s_per_record', '-')} s；"
               f"前景 mask（两张图）约 {tn.get('query_mask_s_per_record', '-')} s。Top-10 重排平均匹配 {np.mean(tn.get('candidate_reference_images', [0])):.0f} 张候选参考图（含旋转）。",
               "", "实现要点：分块相似度计算（原生每块 8 × 32 张图，768 每块 2 × 8 张图），不构造完整的四维张量；分块不改变任何结果（测试）。全类别匹配对每个查询只计算一次，重排和融合直接复用保存的类型分数。"]
