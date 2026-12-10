@@ -1612,6 +1612,36 @@ modules only the safe foreground crop entered; padding, soft foreground, mutual 
 Holm-significantly worse). A05 vs L08-F +4.0 L2, CI [-5.0, +13.1], Holm p = 1.0; P02 was chosen on the same dev set.
 Summary: `../reports/phase10aplus_final_summary.md`.
 
+## 10w. Phase 10B.0: frozen best method on UFG-SIC test_v2 (retrospective)
+
+Branch `research/phase10b0-frozen-test-evaluation` (own worktree). Protocol: `docs/phase10b0_frozen_test_protocol.md` (80001dc, before any
+test_v2 inference); runner / evaluator committed after the dev_v2 regression gate and before the test run (c89f85b). Settings:
+`configs/phase10b0_frozen_test.yaml`. SurgIR-MG-v1 (working name) = Phase 10A+ A05-FT02: frozen F-T02 (R12b + Phase 8 T02 name / alias
+I2T, RRF k = 60) and, inside its Top-10, RRF with P02 safe-crop uniform patch matching (S00). The runner reuses the Phase 8 / Phase 10A+
+code and caches (no reference re-encoding), accepts only the registered test_v2 / dev_v2 lists and reads no GT.
+
+```bash
+../.venv/bin/python scripts/run_phase10b0_test.py audit
+../.venv/bin/python scripts/run_phase10b0_test.py encode --split dev --prep P02   # also P00; then match, rank (--split dev): regression gate
+../.venv/bin/python scripts/eval_phase10b0_test.py --split dev                    # must reproduce 51.6 / 45.6 / 0.630, 16 / 0
+../.venv/bin/python scripts/run_phase10b0_test.py encode --split test --prep P02  # also P00; then match, rank, timing
+../.venv/bin/python scripts/eval_phase10b0_test.py --split test                   # ../reports/phase10b0_*.md
+../.venv/bin/python scripts/phase10b0_html.py                                     # local case page (test + manufacturer images; never committed)
+```
+
+| test_v2 (516 records, 94 candidate types) | L1 | L2 | L2 Macro-F1 | MRR |
+|---|---:|---:|---:|---:|
+| R14 / SurgIR-R (B15) | 77.1 | 30.8 | 23.8 | 0.476 |
+| F-T02 | 80.8 | 30.6 | 25.2 | 0.484 |
+| P02 uniform patch (direct) | 83.7 | 33.7 | 28.3 | 0.491 |
+| F-T02 + P00 patch (ablation) / + P02 crop global (ablation) | - | 33.3 / 33.1 | 28.1 / 25.9 | 0.509 / 0.499 |
+| SurgIR-MG-v1 | 88.6 | 38.8 | 33.8 | 0.546 |
+
+All four primary comparisons are Holm-significant: vs R14 +7.9 [+3.9, +12.0], vs F-T02 +8.1 (46 corrected / 4 corrupted), vs no crop +5.4,
+vs the same-ROI global embedding +5.6. dev_v2 51.6% shrinks to 38.8% (F-T02's dev gain does not hold on test; the P02 local gain does).
+TopCam-only: no gain over F-T02 (-0.6). Retrospective evaluation of a frozen development-selected method; test_v2 was used before.
+Summary: `../reports/phase10b0_final_summary.md`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1640,6 +1670,7 @@ Summary: `../reports/phase10aplus_final_summary.md`.
 | HOSPI phase 3, full G1 benchmark B01-B17 (§10t) | all 17 methods run once on HOSPI G1 (1,010 single-instrument images) and on the matched UFG-SIC TopCam subset (2026-12-09; B08 by the user): best L2 SigLIP2 zero-shot 57.4%, SurgIR-R 55.1% (highest macro recall, stable across domains), SurgIR-V 34.3% (VLM corrupts 350 / corrects 139); supervised 9-39% after 71-86% on UFG TopCam; SurgIR-R - I2T +3.4 n.s.; see `docs/hospi_phase3_results.md` |
 | Phase 10A, SigLIP2 local patch matching feasibility (§10u) | run on dev_v2 only (Mac, no VLM, 2026-12-10), exploratory: uniform patch matching +11.3 L2 over global I2I (Holm n.s.), pairwise GT-vs-distractor win rate +8 to +11 (CI excludes 0), R14 + local fixed RRF 41.1% (+6.5 vs R14); foreground filtering and 768 input do not help; CONDITIONAL GO; see `../reports/phase10a_final_summary.md`; **not run on test_v2 / HOSPI** |
 | Phase 10A+, local representation and matching refinement (§10v) | run on dev_v2 only (Mac, no VLM, 2026-12-10), exploratory: the safe foreground crop (P02) is the only new module that entered (uniform patch 33.1 -> 37.1, TopCam-only 15.3 -> 29.8); R14 + P02 local 45.2% (+4.0 vs L08-F, Holm n.s.); padding, soft foreground, mutual NN, geometry and candidate-contrastive matching do not help; GO for the simple method only; see `../reports/phase10aplus_final_summary.md`; **not run on test_v2 / HOSPI** |
+| Phase 10B.0, frozen best method on test_v2 (§10w) | run once on UFG-SIC test_v2 (Mac, no VLM, 2026-12-10), retrospective: SurgIR-MG-v1 (= A05-FT02) L2 38.8% (L1 88.6%, F1 33.8%) vs R14 30.8% and F-T02 30.6%; all four primary comparisons Holm-significant (+7.9 / +8.1 / +5.4 / +5.6); 46 corrected / 4 corrupted vs F-T02; no TopCam-only gain; dev 51.6% did not hold in size; see `../reports/phase10b0_final_summary.md`; **not run on HOSPI** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

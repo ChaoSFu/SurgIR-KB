@@ -50,6 +50,10 @@ def f3(x):
     return "-" if x is None else f"{x:.3f}"
 
 
+def pfmt(x):
+    return "-" if x is None else (f"{x:.1e}" if x < 0.001 else f"{x:.3f}")
+
+
 def sgn(x, scale=100, d=1):
     return "-" if x is None else f"{scale * x:+.{d}f}"
 
@@ -319,8 +323,8 @@ def cmp_rows(R, keys, primary=True):
         clo, chi = c["dL2_ci_class"]
         mlo, mhi = c["dMRR_ci_dup"]
         L.append(f"| {k} | {sgn(c['dL2'])} [{100 * lo:+.1f}, {100 * hi:+.1f}] | [{100 * clo:+.1f}, {100 * chi:+.1f}] | {c['dMRR']:+.3f} [{mlo:+.3f}, {mhi:+.3f}] | "
-                 f"{sgn(c['dF1'])} | {sgn(c['dL2_unique'])} | {c['gained']} / {c['lost']} | {c['unique_gained']} / {c['unique_lost']} | {f3(c['p_mcnemar'])} | "
-                 f"{f3(c.get('holm_p')) if primary else '-'} | {c['level']} |")
+                 f"{sgn(c['dF1'])} | {sgn(c['dL2_unique'])} | {c['gained']} / {c['lost']} | {c['unique_gained']} / {c['unique_lost']} | {pfmt(c['p_mcnemar'])} | "
+                 f"{pfmt(c.get('holm_p')) if primary else '-'} | {c['level']} |")
     return "\n".join(L) + "\n"
 
 
@@ -459,7 +463,7 @@ def write_reports(R):
         m, sd = v
         return pct(m) if sd is None else f"{100 * m:.1f} ± {100 * sd:.1f}"
     for mid, h in H.items():
-        L.append(f"| {mid} | {h['name']} | {cond.get(h['kind'], h['kind'])} | {h['training']} | {'是' if h['external_kb'] else '否'} | 双视角 | {ms(h['L1'])} | {ms(h['L2'])} | "
+        L.append(f"| {mid} | {h['name']} | {cond.get(h['kind'], h['kind'])} | {"0" if h["training"] in (None, "none") else h["training"]} | {"是" if h["external_kb"] else "否"} | 双视角 | {ms(h['L1'])} | {ms(h['L2'])} | "
                  f"{ms(h['F1'])} | {ms(h['L1F1'])} | {ms(h['U'])} |")
     x = A["T07"]
     L.append(f"| **T07** | **SurgIR-MG-v1** | 免训练检索 + 局部匹配，94 类 | 0 | 是 | 双视角 | {pct(x['L1_acc'])} | **{pct(x['L2_acc'])}** | {pct(x['L2_macro_f1'])} | "
