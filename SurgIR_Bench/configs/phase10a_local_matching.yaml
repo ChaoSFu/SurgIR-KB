@@ -10,7 +10,7 @@ patch_feature:
   normalisation: l2_per_token
   dtype: float32
 foreground:
-  version: fgp_v1
+  version: fgp_v2                                    # amendment 1 (protocol section 14): exact area weights, no opening on drawings
   tau: 0.25                                          # patch kept when its foreground area share >= tau (engineering setting)
   fallback: uniform                                  # empty mask / no kept patch -> all patches, status recorded
 matching:
