@@ -558,3 +558,11 @@
    - 修正后，P00 前景比例与 Phase 10A 缓存的最大差为 3e-8（缓存为 float32），keep 完全一致。
 2. **P03 的填充色**取被 Padding 的那张图（即裁剪后的图）的 1 像素边框中位数。§7.1 中的"原图"，对 P01 指整图，对 P03 指裁剪图。
 3. **实现位置**：S01 / S02 / S03 的批量实现在 `matching_v2.py`。`mutual_matching.py` 和 `geometry_matching.py` 是单对 numpy 参考实现，测试中与批量实现逐对比较。
+
+## 19. 结果（按本协议执行后追加）
+
+- 全部结果见仓库根目录 `reports/phase10aplus_*.md`，总结在 `reports/phase10aplus_final_summary.md`。
+- 选择结果：P* = P02；F*、S*、D* 均为空（未通过 §11 的进入规则）；D02–D04 与 S03 标记为 GATE_NOT_PASSED，未运行。
+- 链条：A01（P02 Uniform）保留，A02–A04 跳过，A05 = R14 + A01。
+- Gate A 通过、Gate B 不通过、Gate C 全部通过，判定为 **GO（只针对简单方法）**。
+- H8（A05 vs L08-F）：+4.0 [−5.0, +13.1]，Holm p = 1.0。

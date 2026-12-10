@@ -139,13 +139,13 @@ def cmp_table(R, prim: list[str], sec: list[str]) -> str:
         if not c:
             L.append(f"| {h} | primary | NOT_EVALUATED | | | | | | | |")
             continue
-        L.append(f"| {h}: {c['new']} vs {c['ref']} | primary | {sgn(c['dL2'])} {ci(c)} | {sgn(c['dMRR'], 1, 3)} {ci(c, 'dMRR_ci_dup', 1).replace('+0.', '+.')} | "
+        L.append(f"| {h}: {c['new']} vs {c['ref']} | primary | {sgn(c['dL2'])} {ci(c)} | {sgn(c['dMRR'], 1, 3)} [{c['dMRR_ci_dup'][0]:+.3f}, {c['dMRR_ci_dup'][1]:+.3f}] | "
                  f"{sgn(c['dF1'])} | {c['gained']} / {c['lost']} | {c['unique_gained']} / {c['unique_lost']} | {f3(c['p_mcnemar'])} | {f3(c['holm_p'])} | {c['level']} |")
     for k in sec:
         c = R["secondary"].get(k)
         if not c:
             continue
-        L.append(f"| {k} | secondary | {sgn(c['dL2'])} {ci(c)} | {sgn(c['dMRR'], 1, 3)} | {sgn(c['dF1'])} | {c['gained']} / {c['lost']} | "
+        L.append(f"| {k} | secondary | {sgn(c['dL2'])} {ci(c)} | {sgn(c['dMRR'], 1, 3)} [{c['dMRR_ci_dup'][0]:+.3f}, {c['dMRR_ci_dup'][1]:+.3f}] | {sgn(c['dF1'])} | {c['gained']} / {c['lost']} | "
                  f"{c['unique_gained']} / {c['unique_lost']} | {f3(c['p_mcnemar'])} | - | {c['level']} |")
     return "\n".join(L) + "\n"
 
@@ -389,7 +389,11 @@ def ablation_md(R, E):
         L.append("\n| 条件 | 结果 |\n|---|---|")
         for k in ("C1_gain", "C2_beats_stage1", "C3_unique_net_vs_L08F", "C4_f1_mrr", "C5_ratio", "C6_corruption", "C7_type_share", "C8_topcam", "C9_cost"):
             L.append(f"| {k} | {c[k]} |")
-        L.append(f"\n数值：{c['values']}\n")
+        v = c["values"]
+        L.append(f"\n数值：A05 L2 {pct(v['A05_L2'])} vs L08-F {pct(v['L08F_L2'])}；Stage 1 最强简单融合 {v['best_stage1'][0]} {pct(v['best_stage1'][1])}；"
+                 f"相对 L08-F 唯一对净 {v['unique_net_vs_L08F']:+d}、ΔF1 {sgn(v['dF1'])}、ΔMRR {v['dMRR']:+.3f}；相对 R14 纠正 {v['corrected']} / 破坏 {v['corrupted']}，"
+                 f"破坏率 {pct(v['corruption_rate'])}，最大单类型 {v['max_type']} 占 {pct(v['max_type_share'])}；链条局部 {v['chain_local']} TopCam {pct(v['chain_local_topcam'])}"
+                 f"（L04 {pct(v['L04_topcam'])}）；完整 94 类 {v['full_vocab_s']} s / 记录，Top-10 {v['top10_s']} s / 记录（各变体中的最大值）。\n")
         L.append(f"**判定：{R['decision']['final']}**（A05 的局部来源：{R['decision']['A05_local']}；仅来自简单模块：{R['decision']['gain_from_simple_modules_only']}）。\n")
     L.append("## 表 G：失败子集\n")
     L.append("| 子集 | N | R14 | F-A07 | L08-F | A05 | 成对胜率 L04 → 链条局部 |\n|---|---|---|---|---|---|---|")
@@ -442,7 +446,7 @@ def eff_md(R, E):
         enc = (pr.get("timing") or {}).get("encode_s_per_image")
         mm = ef.get(f"match_{p}", [{}])[-1] if ef.get(f"match_{p}") else {}
         L.append(f"| {p} Uniform | {cache} | {'0.021 s / 图（Phase 10A）' if p == 'P00' else f'{enc} s / 图'} | "
-                 f"{tm.get('full_94_S00_s_per_record', '-') if p == 'P00' else '同 P00（token 形状相同）'} s | {tm.get('top10_S00_s_per_record', '-') if p == 'P00' else '-'} s | "
+                 f"{str(tm.get('full_94_S00_s_per_record', '-')) + ' s' if p == 'P00' else '同 P00（token 形状相同）'} | {str(tm.get('top10_S00_s_per_record', '-')) + ' s' if p == 'P00' else '同 P00'} | "
                  f"{(mm.get('memory') or {}).get('rss_max_GiB', '-')} GiB RSS |")
     for n in ("M03", "S01", "S02"):
         L.append(f"| {n}（P00） | 复用 | - | {tm.get(f'full_94_{n}_s_per_record', '-')} s | {tm.get(f'top10_{n}_s_per_record', '-')} s | {(tm.get('memory') or {}).get('rss_max_GiB', '-')} GiB RSS |")

@@ -1577,6 +1577,41 @@ Decision under the frozen gates: CONDITIONAL GO (gates A and B pass; gate C fail
 and the local score is below the global one with photographs only). Local-only reranking of the top 10 loses (corruption rate 30-51%).
 Summary: `../reports/phase10a_final_summary.md`.
 
+## 10v. Phase 10A+: local representation and discriminative matching refinement (dev_v2, exploratory)
+
+Branch `research/phase10aplus-local-matching-refinement` (own worktree, from the Phase 10A results f7b6957). Protocol:
+`docs/phase10aplus_protocol.md` (915b8a2, before any new-method accuracy; amendment A1 with the code, b4e2572). Settings:
+`configs/phase10aplus.yaml`. New modules in `src/surgir_bench/local_visual_matching/` (preprocessing P00-P03, foreground weights,
+long-axis coordinates, matching variants incl. mutual / geometry-aware, candidate-contrastive matching, view aggregation). Phase 10A
+caches are read only (sha256 snapshot before and after). Native 384 only; no training, no LLM / VLM, dev_v2 only, GT read by the
+evaluator only; module choices go to the ranking side as ids only (`selection.json`).
+
+```bash
+../.venv/bin/python scripts/phase10aplus_stage0.py                           # fingerprints, frozen reproduction (--final: cache integrity)
+../.venv/bin/python scripts/phase10aplus_engine.py prepare --prep P00         # P01 / P02 / P03 also encode (about 2.8 GiB tokens each)
+../.venv/bin/python scripts/phase10aplus_engine.py match --prep P00 --names S00,M01,M02,M03,M04,S01,S02
+../.venv/bin/python scripts/phase10aplus_engine.py supports --prep P00 --names S00,S01,S02
+../.venv/bin/python scripts/phase10aplus_engine.py rank                      # repeat after each evaluation round
+../.venv/bin/python scripts/phase10aplus_engine.py timing
+../.venv/bin/python scripts/phase10aplus_eval.py                             # selection rounds, Holm, gates, ../reports/phase10aplus_*.md
+../.venv/bin/python scripts/phase10aplus_html.py                             # local case page (benchmark + manufacturer images; never committed)
+```
+
+| dev_v2 (124 records) | L2 | MRR |
+|---|---:|---:|
+| L04 uniform patch (P00, Phase 10A) | 33.1 | 0.460 |
+| P02 safe foreground crop + uniform patch | 37.1 | 0.525 |
+| P01 aspect-preserving padding + uniform patch | 16.1 | 0.302 |
+| S01 mutual NN / S02 geometry-aware / M03 soft foreground | 9.7 / 31.5 / 28.2 | 0.245 / 0.467 / 0.443 |
+| CCLM D01, R14 top 10, local only / fused | 16.9 / 30.6 | 0.376 / 0.489 |
+| L08-F R14 + foreground patch (Phase 10A) | 41.1 | 0.561 |
+| A05 R14 + P02 uniform patch (fixed RRF inside the R14 top 10) | 45.2 | 0.585 |
+
+Decision under the frozen gates: GO for the simple method only (gate C passes; gate A passes through P02; gate B fails). Of the new
+modules only the safe foreground crop entered; padding, soft foreground, mutual NN, geometry and CCLM did not (P01, S01 and CCLM are
+Holm-significantly worse). A05 vs L08-F +4.0 L2, CI [-5.0, +13.1], Holm p = 1.0; P02 was chosen on the same dev set.
+Summary: `../reports/phase10aplus_final_summary.md`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1604,6 +1639,7 @@ Summary: `../reports/phase10a_final_summary.md`.
 | HOSPI-Tools external validation, phases 0-2 (§10s) | phase 0 done, mapping approved as proposed, multi-instrument frames of G1 + G2 reviewed (amendment 1); phase 1 done (TopCam-only R14 36.4% vs dual 30.8% on test_v2, exploratory); phase 2 run once after the mapping approval (2026-12-09); primary result on 2,185 single-instrument KB-covered images: SurgIR-R L2 30.8% (G1 55.1%, G2 9.9%), better than SigLIP2 I2I / DINOv2 but not than the text channel alone (34.1%); folder-label sensitivity analysis 27.2% vs 30.1%; 67% of eligible images are of types KB v1 does not cover; see `docs/hospi_external_validation_results.md` |
 | HOSPI phase 3, full G1 benchmark B01-B17 (§10t) | all 17 methods run once on HOSPI G1 (1,010 single-instrument images) and on the matched UFG-SIC TopCam subset (2026-12-09; B08 by the user): best L2 SigLIP2 zero-shot 57.4%, SurgIR-R 55.1% (highest macro recall, stable across domains), SurgIR-V 34.3% (VLM corrupts 350 / corrects 139); supervised 9-39% after 71-86% on UFG TopCam; SurgIR-R - I2T +3.4 n.s.; see `docs/hospi_phase3_results.md` |
 | Phase 10A, SigLIP2 local patch matching feasibility (§10u) | run on dev_v2 only (Mac, no VLM, 2026-12-10), exploratory: uniform patch matching +11.3 L2 over global I2I (Holm n.s.), pairwise GT-vs-distractor win rate +8 to +11 (CI excludes 0), R14 + local fixed RRF 41.1% (+6.5 vs R14); foreground filtering and 768 input do not help; CONDITIONAL GO; see `../reports/phase10a_final_summary.md`; **not run on test_v2 / HOSPI** |
+| Phase 10A+, local representation and matching refinement (§10v) | run on dev_v2 only (Mac, no VLM, 2026-12-10), exploratory: the safe foreground crop (P02) is the only new module that entered (uniform patch 33.1 -> 37.1, TopCam-only 15.3 -> 29.8); R14 + P02 local 45.2% (+4.0 vs L08-F, Holm n.s.); padding, soft foreground, mutual NN, geometry and candidate-contrastive matching do not help; GO for the simple method only; see `../reports/phase10aplus_final_summary.md`; **not run on test_v2 / HOSPI** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

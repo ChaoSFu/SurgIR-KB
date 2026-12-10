@@ -105,6 +105,10 @@ class Ev:
         self.cclm = read_json(self.d / "cclm_diagnostics.json") if (self.d / "cclm_diagnostics.json").exists() else {}
         self.rdiag = read_json(self.d / "rank_diagnostics.json") if (self.d / "rank_diagnostics.json").exists() else {}
 
+    def chain_kept(self, step: str) -> bool:
+        p = self.d / "selection.json"
+        return bool(p.exists() and read_json(p).get("chain", {}).get(step, {}).get("kept") is True)
+
     def has(self, *names):
         return all(n in self.rk for n in names)
 
@@ -399,7 +403,9 @@ def ref_forms(E: Ev, methods: list[str]) -> dict:
             ps = EV.per_sample(E.rk[f"{m}#{tag}"], both, E.gtl, E.tax)
             row[tag] = round(float(np.mean([ps[s]["correct"] for s in both])), 6)
             row[f"MRR_{tag}"] = round(float(np.mean([ps[s]["rr"] for s in both])), 6)
-        row["all"] = round(float(np.mean([E.PS[m][s]["correct"] for s in both])), 6)
+        m_all = m if m != "CHAIN" else next((st for st in ("A03", "A02", "A01") if E.has(st) and E.chain_kept(st)), "L04")
+        row["all"] = round(float(np.mean([E.PS[m_all][s]["correct"] for s in both])), 6)
+        row["all_from"] = m_all
         pm = EV.per_sample(E.rk[f"{m}#photo_m"], both, E.gtl, E.tax)
         im = EV.per_sample(E.rk[f"{m}#illus_m"], both, E.gtl, E.tax)
         bs = paired_bootstrap([im[s]["correct"] for s in both], [pm[s]["correct"] for s in both], [E.dup[s] for s in both], n_resamples=E.nres)
@@ -549,7 +555,8 @@ def main() -> int:
             pw[f"{d}-vs-L03"] = pairwise_block(E, "L03", sc("L03"), d, M)
     sub = subset_ids(E)
     for k in ("hemostatic_forceps_kb_family", "needle_holder_tissue_group", "R14_wrong"):
-        for ref, new in (("L03", "L05"), ("L03", "L04"), ("L04", "S01"), ("L04", "S02"), ("L04", "S03"), ("L04", "M03"), ("L04", "A03")):
+        for ref, new in (("L03", "L05"), ("L03", "L04"), ("L04", "S01"), ("L04", "S02"), ("L04", "S03"), ("L04", "M03"), ("L04", "A01"), ("L04", "A02"),
+                         ("L04", "A03"), ("L03", "A01"), ("L04", "P02-U")):
             if sc(ref) is not None and sc(new) is not None:
                 pw[f"{new}-vs-{ref}@{k}"] = pairwise_block(E, ref, sc(ref), new, sc(new), sub[k])
         for d in ("D01", "D02", "D03", "D04", "A04"):
