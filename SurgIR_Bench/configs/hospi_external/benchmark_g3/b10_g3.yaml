@@ -1,0 +1,16 @@
+# HOSPI G3 overlay: B10 on the G3 test set (single image, label-free aliases); phase-3 overlay with G3 paths only.
+# Applied on top of the method's frozen UFG-SIC benchmark config (base_config in phase3.yaml); only the listed keys change.
+experiment:
+  id: HOSPI_G3_B10
+  input_mode: single_view
+  prompt: prompts/hospi_phase3/fineg_rag_single_view_v1.yaml
+  prompt_version: fineg_rag_v1__single_view_v1
+evaluation:
+  run_after_inference: false
+dataset:
+  root: data/hospi/g3/aliases_g3
+  benchmark_root: data/hospi/g3/benchmark_g3
+  verify_images: true
+fineg:
+  knowledge_root: knowledge/fineg_kb_v1_g3           # FineG KB v1 (373) + 57 G3 references, G3 descriptions
+  retrieval_root: data/hospi/g3/fineg_hospi_g3       # DINOv2 I2I, one view (top_only fusion)

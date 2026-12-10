@@ -1,0 +1,21 @@
+# HOSPI G3 overlay: B11 on the G3 test set (single image, label-free aliases); phase-3 overlay with G3 paths only.
+# Applied on top of the method's frozen UFG-SIC benchmark config (base_config in phase3.yaml); only the listed keys change.
+experiment:
+  id: HOSPI_G3_B11
+  input_mode: single_view
+  prompt: prompts/hospi_phase3/e4new_candidates_single_view_v1.yaml
+  prompt_version: e4new_candidates_v1__single_view_v1
+evaluation:
+  run_after_inference: false
+dataset:
+  root: data/hospi/g3/aliases_g3
+  benchmark_root: data/hospi/g3/benchmark_g3
+  verify_images: true
+candidate_rec:
+  candidates_root: data/hospi/g3/candidates_hospi_g3 # Mac B15 rankings (112 types), top 5 used
+  generator: B15
+  candidate_kb_root: knowledge/candidate_kb_v1_g3    # candidate_kb_v1 (94) + 18 indexed G3 types
+  fineg_knowledge_root: knowledge/fineg_kb_v1_g3
+  knowledge: names
+  top_k: 5
+  inference_cache: results/_vlm_input_cache_hospi_g3

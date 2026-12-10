@@ -1,0 +1,48 @@
+# HOSPI G3 full benchmark (docs/hospi_g3_benchmark_protocol.md). Same methods, checkpoints, prompts and settings as phase 3
+# (configs/hospi_external/benchmark_phase3/phase3.yaml); only the inputs, vocabulary and knowledge extensions change.
+version: hospi_g3_v1
+protocol: SurgIR_Bench/docs/hospi_g3_benchmark_protocol.md
+phase3_config: configs/hospi_external/benchmark_phase3/phase3.yaml
+
+inputs:
+  root: data/hospi/g3                              # built by scripts/hospi_g3_prepare.py build (git-ignored; copy to the server)
+  expected: 5531                                   # frozen G3 single-instrument test set
+  amendment: configs/hospi_external/amendment_g3_single_instrument.json
+  mac_rankings: retrieval/hospi_g3                 # B12-B15, B18-B22 (Mac) - B15 = B11 candidate generator
+
+knowledge:                                         # every extension is a new versioned copy; the originals are read only
+  extension: knowledge/g3_llm_clean_v1             # LLM Clean (names, cards, references)
+  fineg_kb: knowledge/fineg_kb_v1_g3               # FineG KB v1 373 references + 57 G3 references, G3 descriptions (B10, B16)
+  candidate_kb: knowledge/candidate_kb_v1_g3       # 94 + 18 indexed types (B11 candidate names)
+  vocabulary: data/hospi/g3/g3_vocabulary.json     # 31 G3 type names + verified aliases (B05 / B06 / B17 names; answer mapping)
+  text_kb_base: ../data/text_knowledge             # Text KB 1.0 as used by B09 (corpus copied unchanged)
+  text_kb_base_version: text_kb-1.0+17ac6e2f6202
+  text_kb_base_index: ../indexes/text              # its BM25 index (used only to check that the rebuild reproduces it)
+  text_kb_g3_staging: ../data/kb_extension_g3_llm_v1/text_kb_llm/staging     # G3 text-KB staging (rule + LLM facts, 114 products)
+  text_kb_g3_review: ../data/kb_extension_g3_llm_v1/review                   # AI-assisted pre-review + consolidation (QC source)
+  text_kb: knowledge/text_kb_g3                    # release text_kb-1.0+g3_llm_clean_v1 (release/ + index/bm25)
+  text_kb_version: text_kb-1.0+g3_llm_clean_v1
+
+targets:
+  hospi_g3: {sample_list: data/hospi/g3/hospi_g3.json, benchmark: benchmark_g3, alias_dir: data/hospi/g3/aliases_g3}
+  smoke: {sample_list: data/hospi/g3/hospi_g3_smoke.json, benchmark: benchmark_g3_smoke, alias_dir: data/hospi/g3/aliases_g3_smoke,
+          note: "8 G3 reference images (manufacturer images), never a test image"}
+
+methods:                                           # run ids are new; phase-3 and UFG-SIC runs are never overwritten
+  B01: {run: HOSPI_G3_B01, phase3_run: HOSPI3_B01}
+  B02: {run: HOSPI_G3_B02, phase3_run: HOSPI3_B02}
+  B03: {run: HOSPI_G3_B03, phase3_run: HOSPI3_B03}
+  B04: {run: HOSPI_G3_B04, phase3_run: HOSPI3_B04}
+  B05: {run: HOSPI_G3_B05, vocabulary: 125}
+  B06: {run: HOSPI_G3_B06, vocabulary: 125}
+  B07: {run: HOSPI_G3_B07, overlay: configs/hospi_external/benchmark_g3/b07_g3.yaml}
+  B08: {run: HOSPI_G3_B08, overlay: configs/hospi_external/benchmark_g3/b08_g3.yaml, api: true}
+  B09: {run: HOSPI_G3_B09, overlay: configs/hospi_external/benchmark_g3/b09_g3.yaml}
+  B10: {run: HOSPI_G3_B10, overlay: configs/hospi_external/benchmark_g3/b10_g3.yaml}
+  B11: {run: HOSPI_G3_B11, overlay: configs/hospi_external/benchmark_g3/b11_g3.yaml}
+  B16: {run: HOSPI_G3_B16, memory: 430}
+  B17: {run: HOSPI_G3_B17, vocabulary: 125}
+
+supervised:
+  checkpoints_root: results/HOSPI3_supervised      # phase-3 final checkpoints (3 seeds per method), reused without retraining
+  out_root: results/HOSPI_G3_supervised
