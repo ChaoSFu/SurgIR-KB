@@ -1,0 +1,34 @@
+# Phase 10A SigLIP2 local patch matching (docs/phase10a_siglip2_local_feasibility_protocol.md). Fixed before any dev_v2
+# local-matching computation; not tuned. dev_v2 only; test splits refused; local weights only; no GT in inference.
+encoder_settings: configs/retrieval_stage3.yaml      # frozen SigLIP2 (model, revision, dtype) and rotation angles
+sample_list: benchmark/splits/dev_v2_seed42.json
+resolutions:
+  native: 384                                        # the checkpoint's own size (24 x 24 tokens)
+  high: 768                                          # one pre-registered high resolution (48 x 48 tokens, interpolated position embedding)
+patch_feature:
+  layer: last_hidden_state                           # post_layernorm output of encoder layer 12 / 12
+  normalisation: l2_per_token
+  dtype: float32
+foreground:
+  version: fgp_v1
+  tau: 0.25                                          # patch kept when its foreground area share >= tau (engineering setting)
+  fallback: uniform                                  # empty mask / no kept patch -> all patches, status recorded
+matching:
+  score: symmetric_nn                                # 0.5 * (mean_i max_j + mean_j max_i)
+  q_chunk: {native: 8, high: 2}                      # chunk sizes only change speed / memory, never a result
+  p_chunk: {native: 32, high: 8}
+aggregation: r12b                                    # topCam: best rotation per reference, best reference per type; sideView: 0 deg; mean of views
+candidates:
+  top_k: 10
+  primary: R14
+  secondary: [F-T02, F-A07]
+  supplementary: [K00]
+fusion:
+  rule: rrf_topk
+  k: 60
+  primary: L08-F
+evaluation:
+  n_resamples: 10000
+  seed: 0
+  holm_family: [L04-vs-L03, L05-vs-L04, L06-vs-L03, L07-vs-L05, L07-vs-L06, L08-F-vs-L00, L08-F-vs-L01, L08-F-vs-L02]
+cases_per_category: 4
