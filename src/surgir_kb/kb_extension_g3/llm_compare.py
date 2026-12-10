@@ -24,33 +24,53 @@ def _norm(v) -> str:
     return " ".join(str(v).lower().replace("_", " ").split())
 
 
+def load_context() -> dict:
+    return {"ptype": {n["product_id"]: n["g3_type_id"] for n in read_jsonl(DATA_DIR / "semantic" / "normalized_products_g3.jsonl")},
+            "fam": {t["id"]: t["kb_family"] for t in load_yaml(CONFIG_DIR / "g3_type_definitions.yaml")["types"]}}
+
+
+def llm_facts(records: list[dict]) -> list[dict]:
+    return [f for r in records if r["provider"] != "mock" and r["status"] == "success" for f in r["accepted_facts"]]
+
+
+def type_profiles(facts: list[dict], ptype: dict) -> dict:
+    """type -> attribute -> Counter(normalised value) over morphology facts."""
+    tp = defaultdict(lambda: defaultdict(Counter))
+    for f in facts:
+        t = ptype.get(f["product_id"])
+        if t and _morph(f):
+            tp[t][f["attribute"]][_norm(f["value"])] += 1
+    return tp
+
+
+def contrasts(tp: dict, fam: dict) -> list[dict]:
+    """Derived contrasts: same KB family, both types document the attribute, value sets disjoint."""
+    out = []
+    ts = sorted(tp)
+    for i, a in enumerate(ts):
+        for b in ts[i + 1:]:
+            if fam.get(a) != fam.get(b):
+                continue
+            for x in sorted(tp[a]):
+                if x in tp[b] and not set(tp[a][x]) & set(tp[b][x]):
+                    out.append({"type_a": a, "type_b": b, "attribute": x, "values_a": sorted(tp[a][x]), "values_b": sorted(tp[b][x])})
+    return out
+
+
 def compare(staging, records: list[dict]) -> dict:
-    ptype = {n["product_id"]: n["g3_type_id"] for n in read_jsonl(DATA_DIR / "semantic" / "normalized_products_g3.jsonl")}
-    fam = {t["id"]: t["kb_family"] for t in load_yaml(CONFIG_DIR / "g3_type_definitions.yaml")["types"]}
-    llm = [f for r in records if r["provider"] != "mock" and r["status"] == "success" for f in r["accepted_facts"]]
+    C = load_context()
+    ptype, fam = C["ptype"], C["fam"]
+    llm = llm_facts(records)
     rule = read_jsonl(staging / "facts_rule.jsonl")
     out = {}
     pairs = {}
     profiles = {}
     for name, fs in (("rules", rule), ("llm", llm)):
         mf = [f for f in fs if _morph(f)]
-        tp = defaultdict(lambda: defaultdict(Counter))
-        for f in mf:
-            t = ptype.get(f["product_id"])
-            if t:
-                tp[t][f["attribute"]][_norm(f["value"])] += 1
+        tp = type_profiles(fs, ptype)
         pairs[name] = {(t, a) for t, attrs in tp.items() for a in attrs}
-        # derived contrasts: same KB family, both sides document the attribute, value sets disjoint
-        disc, contrasts = set(), 0
-        ts = sorted(tp)
-        for i, a in enumerate(ts):
-            for b in ts[i + 1:]:
-                if fam.get(a) != fam.get(b):
-                    continue
-                d = [x for x in tp[a] if x in tp[b] and not set(tp[a][x]) & set(tp[b][x])]
-                if d:
-                    contrasts += 1
-                    disc |= {(a, x) for x in d} | {(b, x) for x in d}
+        con = contrasts(tp, fam)
+        disc = {(c["type_a"], c["attribute"]) for c in con} | {(c["type_b"], c["attribute"]) for c in con}
         prof = {}
         for t, attrs in tp.items():
             for at, vals in attrs.items():
@@ -63,8 +83,8 @@ def compare(staging, records: list[dict]) -> dict:
                      "type_statements": sum(f.get("scope") == "type_statement" for f in fs),
                      "types_with_morphology": len(tp), "type_attribute_pairs": len(pairs[name]),
                      "type_typical_observed": sum(1 for p in prof.values() for x in p if x["scope"] == "type_typical_observed"),
-                     "discriminative_type_attributes": len(disc), "derived_contrasts_same_family": contrasts, "direct_contrasts": 0,
-                     "evidence_traceability": "100% (field id + verbatim supporting text verified)"}
+                     "discriminative_type_attributes": len(disc), "derived_contrasts_same_family": len({(c["type_a"], c["type_b"]) for c in con}),
+                     "direct_contrasts": 0, "evidence_traceability": "100% (field id + verbatim supporting text verified)"}
     # agreement on the same (product, attribute), morphology only
     def vals(fs):
         d = defaultdict(set)

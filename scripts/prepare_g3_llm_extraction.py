@@ -36,7 +36,8 @@ def mock_responder(system: str, user: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["permissions", "prepare", "dry-run", "estimate", "extract", "compare"])
+    ap.add_argument("step", choices=["permissions", "prepare", "dry-run", "estimate", "extract", "compare", "review", "review-import"])
+    ap.add_argument("--decisions", default=None, help="review-import: the JSON exported from the review page")
     ap.add_argument("--config", default="configs/text_kb.local.yaml")
     ap.add_argument("--owner-approved", default=None)
     ap.add_argument("--limit", type=int, default=None)
@@ -89,6 +90,30 @@ def main() -> int:
         write_jsonl(L.LLM_DIR / "candidate_type_profiles.jsonl",            # local candidate knowledge: never indexed before review
                     [{"type_id": t, "method": m, "attributes": p} for m, prof in res["profiles"].items() for t, p in sorted(prof.items())])
         print(json.dumps(res["summary"], indent=1))
+        return 0
+    if a.step in ("review", "review-import"):
+        from surgir_kb.common.core import load_yaml, write_jsonl
+        from surgir_kb.kb_extension_g3 import CONFIG_DIR, DATA_DIR
+        from surgir_kb.kb_extension_g3 import llm_compare, llm_review
+        recs = read_jsonl(L.OUT / "staging" / "extractions.jsonl")
+        ctx = llm_compare.load_context()
+        defs = {t["id"]: t for t in load_yaml(CONFIG_DIR / "g3_type_definitions.yaml")["types"]}
+        products = {n["product_id"]: n for n in read_jsonl(DATA_DIR / "semantic" / "normalized_products_g3.jsonl")}
+        refs = read_jsonl(DATA_DIR / "visual" / "reference_records.jsonl")
+        items = llm_review.build_items(recs, read_jsonl(L.OUT / "staging" / "facts_rule.jsonl"), ctx["ptype"], ctx["fam"], defs, products, refs)
+        rdir = L.LLM_DIR / "review"                                        # local only (under data/): manufacturer text and images
+        if a.step == "review":
+            write_jsonl(rdir / "review_items.jsonl", items)
+            build = llm_review.render_html(items, llm_review.context_facts(recs, ctx["ptype"]), defs, refs, rdir / "llm_knowledge_review.html")
+            print(json.dumps({"build_id": build, "items": len(items), "page": str((rdir / "llm_knowledge_review.html").relative_to(PROJECT_ROOT))}))
+            return 0
+        if not a.decisions:
+            sys.exit("review-import needs --decisions <exported JSON>")
+        res = llm_review.import_decisions(json.loads(Path(a.decisions).read_text()), items)
+        write_jsonl(rdir / "decisions.jsonl", res["accepted"])
+        write_json(rdir / "decisions_import_report.json", {"created_at": utc_now(), "source": Path(a.decisions).name,
+                                                           **{k: v for k, v in res.items() if k != "accepted"}, "n_accepted": len(res["accepted"])})
+        print(json.dumps({"accepted": len(res["accepted"]), "refused": res["refused"], "undecided": res["n_undecided"]}, ensure_ascii=False))
         return 0
     # ---------------------------------------------------------------- real extraction (owner approval required)
     if not a.owner_approved:
