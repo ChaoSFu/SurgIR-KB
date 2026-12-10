@@ -1,0 +1,26 @@
+# Final clean G3 knowledge versions for the HOSPI G3 benchmark (Phase 9B). Owner decision 2026-12-10: the AI-assisted
+# pre-review plus automated quality control is the knowledge-quality basis of this research run; whatever stays uncertain
+# is excluded conservatively. No human or expert review is claimed.
+version: g3_clean_v1
+review_label: auto_quality_controlled_ai_assisted_review
+review_flags: {human_verified: false, expert_verified: false, owner_authorized_for_experimental_use: true}
+base_extension: knowledge/kb_v1_extended_g3          # original G3 rules version: read only, never rewritten
+outputs: {rules: knowledge/g3_rules_clean_v1, llm: knowledge/g3_llm_clean_v1}
+consolidation: {config: configs/kb_extension_g3/llm_review_consolidation_v1.yaml, review_type: ai_assisted_pre_review}
+
+taxonomy:                                             # owner decisions; never changed from recognition results
+  completion_of_partial_knowledge: [g3:ollier_rake_retractor, g3:st_marks_retractor]   # D1: stay G3
+  in_scope: [g3:electrosurgical_pencil]                                                 # D3
+  stays_g4: Plate_Holding_Forceps_with_Swivel_Foot                                      # D2: no new mapping this round
+  never_indexed_identity_unclear: [g3:pick_bent_tip_probe, g3:spreader_forceps]         # external knowledge of unclear identity
+
+# Same quality-control standard for both versions (applied to the R13 attribute texts of the indexed types)
+quality_control:
+  r13_vocabulary: kb_v1_only          # a value outside the KB v1 vocabulary of its R13 attribute drops the whole attribute
+  exclude_queue_categories: [identity, attribution, image, unsure]   # consolidation queue: unresolved -> excluded
+  curvature_dimensions: [shaft_curvature, working_end_curvature]     # an unresolved shaft-vs-working-end attribution flags 'curvature'
+  no_jaw_types: [g3:cobra_retractor, g3:impactor]                    # jaw_surface removed (AI pre-review: these types have no jaws)
+  duplicate_rules:
+    - {drop: jaw_design, when_same_value_as: working_end_type}       # Morris / St Mark's: one fact, two R13 attributes
+  llm_increment: "effective consolidated units, scope variant_level or type_typical (never product_level), legal R13 mapping,
+    every value of the (type, attribute) in the KB v1 vocabulary, not QC-flagged; merged with the rules attribute (union of values)"
