@@ -1,0 +1,62 @@
+# Phase 10A+ local representation and discriminative matching refinement (docs/phase10aplus_protocol.md).
+# Fixed before any accuracy of a new method was computed; nothing here is tuned on dev accuracy. dev_v2 only; test splits
+# refused; local weights only; no GT in inference; native 384 only (no high-resolution arm).
+encoder_settings: configs/retrieval_stage3.yaml      # frozen SigLIP2 (model, revision, dtype) and rotation angles
+base_config: configs/phase10a_local_matching.yaml    # Phase 10A settings reused unchanged (feature layer, fgp_v2, tau, chunks)
+sample_list: benchmark/splits/dev_v2_seed42.json
+phase10a_dir: retrieval/phase10a_dev_v2              # read-only (symlink to the Phase 10A worktree)
+phase8_dir: retrieval/phase8_dev_v2                  # read-only
+out_dir: retrieval/phase10aplus_dev_v2
+image_size: 384
+preprocessing:
+  ids: [P00, P01, P02, P03]
+  pad_fill: border_median                            # per-image median of the 1-px border, normalised like the pixels
+  safe_roi: {version: safe_roi_v2, margin: 0.15, min_area: 0.02, max_area: 0.90, query_holder: true}
+foreground:
+  version: fgp_v2
+  tau: 0.25                                          # frozen hard mask (M01 = Phase 10A L05)
+  reliability: {min_pixel_share: 0.005, max_pixel_share: 0.90, min_patch_mass: 3.0}
+  soft_epsilon: 0.1                                  # M03 / M04: w = eps * v + (1 - eps) * f
+  bg_lambda: 0.1                                     # M04: A' = A - lambda_bg * (1 - f_j / v_j)
+  dilation: 1                                        # M02: one grid step, 8-neighbourhood
+geometry:
+  lambda_geo: 0.1                                    # S02: A' = A - lambda_geo * |u_i - u_j| (best of forward / reverse)
+  min_anisotropy: 0.5                                # 1 - lambda2 / lambda1
+  min_extent_px: 16
+  cross_region_threshold: 0.25
+  views: [topCam]                                    # sideView pairs always use S00
+mutual:
+  neutral_value: 0.0
+cclm:
+  generators: {primary: R14, secondary: [F-T02, F-A07]}
+  representative: global_i2i_p00                      # best original reference by frozen P00 global I2I (topCam: best rotation)
+  sensitivity_top_refs: 3
+  min_effective_patches: 16                           # n_eff = (sum w)^2 / sum w^2 below this -> neutral comparison
+  tie_eps: 1.0e-9
+candidates:
+  top_k: 10
+fusion:
+  rule: rrf_topk
+  k: 60
+entry_rule:
+  min_unique_net: 1
+  min_dMRR_if_no_dL2: 0.010
+  max_dMRR_drop: 0.010
+  max_dF1_drop: 0.020
+  min_positive_types: 2
+  select_tolerance: {dMRR: 0.010, dL2_records: 1}
+  complexity: {P: [P01, P02, P03], M: [M02, M03, M04], S: [S01, S02, S03], D: [D01, D02, D03, D04]}
+gates:
+  topcam_tolerance: 0.0161                           # 2 of 124 records
+  c1_min_gain: 0.030
+  c5_ratio: 2.0
+  c6_max_corruption: 0.10
+  c7_max_type_share: 0.50
+  c9_full_vocab_s_per_record: 2.0
+  c9_top10_s_per_record: 1.0
+  b4_max_neutral_share: 0.25
+evaluation:
+  n_resamples: 10000
+  seed: 0
+  holm_family: [H1, H2, H3, H4, H5, H6, H7, H8]
+cases_per_category: 3
