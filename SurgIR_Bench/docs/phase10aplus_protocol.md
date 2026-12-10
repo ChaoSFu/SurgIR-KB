@@ -550,4 +550,11 @@
 
 ## 18. 修订记录
 
-（暂无）
+**修订 A1（2026-12-10，早于任何新方法的准确率计算，与代码一同提交）**
+
+1. **P00 / P02 的 Patch 前景比例改用 Phase 10A 的同一函数。**
+   - 无标签的 P00 几何复现检查发现：15 张参考图（4 个旋转组）有恰好 0.25 的 Patch 前景比例。新写的通用面积公式与 Phase 10A `patch_ratio` 的浮点舍入不同，使这些 Patch 落在 τ 的另一侧，hard keep 不再与 L05 逐位一致。
+   - 修正：无 Padding 时（P00、P02）直接调用 Phase 10A 的 `foreground_patches.patch_ratio`，v ≡ 1；有 Padding 时（P01、P03）用 §7.1 的仿射面积公式。
+   - 修正后，P00 前景比例与 Phase 10A 缓存的最大差为 3e-8（缓存为 float32），keep 完全一致。
+2. **P03 的填充色**取被 Padding 的那张图（即裁剪后的图）的 1 像素边框中位数。§7.1 中的"原图"，对 P01 指整图，对 P03 指裁剪图。
+3. **实现位置**：S01 / S02 / S03 的批量实现在 `matching_v2.py`。`mutual_matching.py` 和 `geometry_matching.py` 是单对 numpy 参考实现，测试中与批量实现逐对比较。
