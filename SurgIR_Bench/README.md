@@ -1771,6 +1771,8 @@ Branch `research/phase10b4-vlm-grounding` (own worktree, from ea959a3). Principl
   * Protocol `docs/phase10b4_protocol.md` and the annotation schema: 50abb41. Code: e9ffece. Both came before any Qwen call.
   * Amendment 1 (protocol section 9): c2c1a84 for the protocol and d8d90b1 for the code. Both came after the original
     coordinate smoke test failed, and before any rerun or annotation.
+  * Amendment 2 (post hoc, format-tolerant parser P2 and prediction-blind annotation): 837475d for the protocol and
+    5e86acf for the code. Both came before any annotation.
 
 ```bash
 # server (local Qwen3.5-9B snapshot, never downloaded): smoke first; the pilot refuses to run without a passing smoke.json
@@ -1778,7 +1780,8 @@ python scripts/run_phase10b4_grounding.py smoke --server-config <server yaml>
 python scripts/run_phase10b4_grounding.py pilot --server-config <server yaml>
 # Mac
 ../.venv/bin/python scripts/phase10b4_pilot_prepare.py     # pilot manifest (30 queries + 30 references) and G00 / G01 boxes
-../.venv/bin/python scripts/phase10b4_review.py            # local review / annotation page (never committed)
+../.venv/bin/python scripts/phase10b4_reparse.py           # amendment 2: P2 re-parse of the saved responses (no reinference)
+../.venv/bin/python scripts/phase10b4_review.py            # local annotation page (never committed), predictions hidden until done
 ../.venv/bin/python scripts/phase10b4_pilot_stats.py       # GT-free automatic statistics
 ../.venv/bin/python scripts/eval_phase10b4_grounding.py --annotations <exported JSON>   # after the human annotation
 ```
@@ -1786,8 +1789,11 @@ python scripts/run_phase10b4_grounding.py pilot --server-config <server yaml>
 * **Coordinate convention.** The original smoke test failed (relative 0-1000 median IoU 0.71): Qwen3.5-9B mixes coordinate
   conventions on non-square images. With every image letterboxed to 1000 x 1000, the smoke test passes (median IoU 0.95, 8 / 8).
 * **Pilot.** All 60 images inferred, with no parse failure.
-  * Under the frozen parser, 21 boxes of four nulls (absent fixture / joint) and 3 labelled-box list answers count as
-    failures. That is 35% per image, so step-2 entry-gate item 4 cannot pass under the frozen rules.
+  * Under the frozen parser P0, 21 boxes of four nulls (absent fixture / joint) and 3 labelled-box list answers count as
+    failures. That is 35% per image, so step-2 entry-gate item 4 cannot pass under P0.
+  * Amendment 2's parser P2 (post hoc, approved before any annotation) reads the four nulls as missing and the lists
+    through a fixed label map. It does not change coordinates and does not re-run inference, and gives 0 failures.
+  * Results and the gate are reported under P0 and P2. The decision is taken under P2.
   * Localization accuracy awaits the human annotation.
   * Report: `reports/phase10b4_grounding_pilot.md`. Registry summary: `reports/phase10b4_registry_summary.json`.
 
@@ -1823,7 +1829,7 @@ python scripts/run_phase10b4_grounding.py pilot --server-config <server yaml>
 | Phase 10B.1, domain-independent localization and single-view retrieval (§10x) | run on dev_v2 only (Mac MPS, no VLM, 2026-12-11), exploratory: CONDITIONAL GO. Generic foreground ROI R03 (no tray / holder / view rule) lifts TopCam local direct 15.3 -> 29.8 (= P02) and passes Gate A, but F-T02 + R03 local stays at 41.9 (= F-T02, 4 / 4; Gate B failed); SigLIP2 saliency and SAM ViT-B fall back on ~68 % of images; reference-side ROI adds nothing; candidate-restricted oracle 50.8 points at the fusion decision. No test_v2 / HOSPI run |
 | Phase 10B.2, single-view reference discriminability and evidence-aware fusion (§10y) | run on dev_v2 TopCam-only (Mac MPS, no VLM, no re-encoding, 2026-12-11), exploratory: CONDITIONAL GO. Three-branch fusion F03 / F04 / F05 37.9 / 41.9 / 40.3 and consensus rules E03-E05 do not beat F-T02 (41.9); KB-only cross-class reference prior H01 passes its entry gate (ROI global) and improves GT-vs-distractor discrimination, but F-T02 + corrected ROI gains (45.2 / 47.6) shrink to +1 unique image; next: local visual information acquisition. No test_v2 / HOSPI / SideView |
 | Phase 10B.3, knowledge-guided discriminative part evidence KDVER (§10z) | run on dev_v2 TopCam-only (Mac MPS, no VLM, 2026-12-11), exploratory: INCONCLUSIVE. KB v1 differences exist for 5.3 % of type pairs and only at the working end, so knowledge-guided part selection equals the fixed working end (feasibility 0 / 20 images); part-level pooled / S00 matching is far below the whole ROI; final recognition not run. No test_v2 / HOSPI / SideView |
-| Phase 10B.4, VLM-assisted semantic grounding, step 1 (§10za) | coordinate smoke test, amendment 1 (1000 x 1000 letterbox) and the 60-image Qwen3.5-9B grounding pilot run on one A100 (2026-12-11), diagnostic: amended smoke passes (median IoU 0.95), pilot 60 / 60 inferred; four-null boxes and labelled-box lists count as failures under the frozen parser (35% per image), so step-2 gate item 4 cannot pass under the frozen rules; localization accuracy awaits human annotation. No test_v2 / HOSPI / SideView |
+| Phase 10B.4, VLM-assisted semantic grounding, step 1 (§10za) | coordinate smoke test, amendment 1 (1000 x 1000 letterbox) and the 60-image Qwen3.5-9B grounding pilot run on one A100 (2026-12-11), diagnostic: amended smoke passes (median IoU 0.95), pilot 60 / 60 inferred; four-null boxes and labelled-box lists count as failures under the frozen parser P0 (35% per image, gate item 4 cannot pass); post-hoc parser P2 (amendment 2, before any annotation) gives 0 failures; localization accuracy awaits human annotation. No test_v2 / HOSPI / SideView |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
