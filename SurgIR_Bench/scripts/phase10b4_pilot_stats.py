@@ -5,8 +5,10 @@
 
 Reads only the smoke / pilot outputs of the server runner and the Mac-side historical G00 / G01 boxes (no class label, no
 annotation). Reports calls, latency, tokens, GPU memory, cache hits, parse / coordinate failures, response formats, box
-coverage per method and region, near-identical part boxes, and the GT-free part of entry-gate item 4 under the frozen rules.
-The format-tolerant reading at the end is a SENSITIVITY count only: it is not the frozen parser and decides nothing.
+coverage per method and region, near-identical part boxes, and the GT-free part of entry-gate item 4.
+Protocol amendment 2: Qwen results are summarised under the frozen parser P0 and the amended parser P2 (read from
+grounding_a1/pilot_parsed_a2.json, made by scripts/phase10b4_reparse.py); parse success, part coverage and (later)
+localization accuracy are separate metric families.
 """
 from __future__ import annotations
 
@@ -42,27 +44,6 @@ def smoke_block(path: Path) -> dict:
                      for r in s["rows"]]}
 
 
-def tolerant(raw: str | None, W: int, H: int, tf: dict) -> dict:
-    """SENSITIVITY ONLY (not the frozen parser): a list answer is read by its "label" fields; a box of four nulls is MISSING."""
-    obj = GR.extract_json(raw)
-    if GR.response_shape(raw) == "labelled_box_list":
-        import json
-        import re
-        t = re.search(r"\[.*\]", raw, re.S)
-        try:
-            lst = json.loads(t.group(0)) if t else []
-        except json.JSONDecodeError:
-            lst = []
-        obj = {d.get("label"): d for d in lst if isinstance(d, dict) and d.get("label") in GR.REGIONS}
-    if not isinstance(obj, dict):
-        return {"status": "PARSE_FAILURE", "regions": {}, "coordinate_failures": 0}
-    for v in obj.values():
-        if isinstance(v, dict) and isinstance(v.get("bbox_2d"), list) and all(x is None for x in v["bbox_2d"]):
-            v["bbox_2d"] = None
-    import json
-    return GR.parse_grounding(json.dumps(obj), W, H, "relative_1000", None, tf)
-
-
 def coverage(rows, get) -> dict:
     return {p: round(float(np.mean([get(r, p) is not None for r in rows])), 4) for p in PARTS}
 
@@ -71,12 +52,17 @@ def main() -> int:
     P = read_json(resolve_path(f"{D}/grounding_a1/pilot.json"))
     O = read_json(resolve_path(f"{D}/grounding/pilot.json"))
     H = read_json(resolve_path(f"{D}/pilot/historical.json"))["images"]
+    A2 = read_json(resolve_path(f"{D}/grounding_a1/pilot_parsed_a2.json"))
+    if A2["pilot_sha256"] != sha256_file(resolve_path(f"{D}/grounding_a1/pilot.json")):
+        raise SystemExit("pilot_parsed_a2.json was made from another pilot.json: rerun scripts/phase10b4_reparse.py")
+    P2 = {r["id"]: r["parsed_p2"] for r in A2["rows"]}
     if P.get("mock") or not (P.get("amendment") == "A1" and P["smoke_gate"]["pass"]):
         raise SystemExit("only the amendment-1 pilot after a passing smoke gate is summarised")
     out = {"created_at": utc_now(), "ground_truth_read": False, "annotations_read": False,
            "inputs": {"pilot_a1_sha256": sha256_file(resolve_path(f"{D}/grounding_a1/pilot.json")),
                       "pilot_original_sha256": sha256_file(resolve_path(f"{D}/grounding/pilot.json")),
                       "historical_sha256": sha256_file(resolve_path(f"{D}/pilot/historical.json")),
+                      "pilot_parsed_a2_sha256": sha256_file(resolve_path(f"{D}/grounding_a1/pilot_parsed_a2.json")),
                       "manifest_sha256": P["manifest_sha256"], "prompt_sha256": P["prompt_sha256"]},
            "model": {"name": P["model"].get("name"), "checkpoint": P["fingerprint"]["checkpoint"], "runtime_versions": P["fingerprint"]["runtime_versions"],
                      "thinking_effective": P["model"]["thinking"]["effective"], "generation": P["generation"],
@@ -97,8 +83,8 @@ def main() -> int:
                                     if isinstance(reg(r, p).get("raw"), list) and all(x is None for x in reg(r, p)["raw"]))
         box = lambda r, p: reg(r, p).get("bbox")  # noqa: E731
         near = lambda r, a, b: box(r, a) is not None and box(r, b) is not None and GR.iou(box(r, a), box(r, b)) >= 0.95  # noqa: E731
-        tol = {r["id"]: tolerant(r["raw"], r["size"][0], r["size"][1], r["normalization"]) for r in rows}
-        tbox = lambda r, p: (tol[r["id"]]["regions"].get(p) or {}).get("bbox")  # noqa: E731
+        box2 = lambda r, p: (P2[r["id"]]["regions"].get(p) or {}).get("bbox")  # noqa: E731
+        near2 = lambda r, a, b: box2(r, a) is not None and box2(r, b) is not None and GR.iou(box2(r, a), box2(r, b)) >= 0.95  # noqa: E731
         hist_role = {g: collections.Counter(H[i][g]["role"]["status"] for i in ids) for g in ("G00", "G01")}
         hist_axis = {g: collections.Counter(H[i][g]["axis"]["status"] for i in ids) for g in ("G00", "G01")}
         out["subsets"][kind] = {
@@ -115,29 +101,26 @@ def main() -> int:
             "all_null_box_slots": dict(nulls),
             "coverage": {"G00": coverage(ids, lambda i, p: H[i]["G00"].get(p) if p != "fixture" else None),
                          "G01": coverage(ids, lambda i, p: H[i]["G01"].get(p) if p != "fixture" else None),
-                         "G02": {"instrument": round(float(np.mean([box(r, "instrument") is not None for r in rows])), 4)},
-                         "G03": coverage(rows, box)},
-            "g03_near_identical_boxes_iou95": {"working_end=instrument": sum(near(r, "working_end", "instrument") for r in rows),
-                                               "handle=instrument": sum(near(r, "handle", "instrument") for r in rows),
-                                               "working_end=handle": sum(near(r, "working_end", "handle") for r in rows)},
+                         "P0": {"G02": {"instrument": round(float(np.mean([box(r, "instrument") is not None for r in rows])), 4)},
+                                "G03": coverage(rows, box)},
+                         "P2": {"G02": {"instrument": round(float(np.mean([box2(r, "instrument") is not None for r in rows])), 4)},
+                                "G03": coverage(rows, box2)}},
+            "parsing": {p: A2["summary"][p][kind]["parsing"] for p in ("P0", "P2")},
+            "p2_region_status": A2["summary"]["P2"][kind]["region_status"],
+            "g03_near_identical_boxes_iou95": {pp: {"working_end=instrument": sum(f(r, "working_end", "instrument") for r in rows),
+                                                    "handle=instrument": sum(f(r, "handle", "instrument") for r in rows),
+                                                    "working_end=handle": sum(f(r, "working_end", "handle") for r in rows)}
+                                               for pp, f in (("P0", near), ("P2", near2))},
             "historical_role_status": {g: dict(c) for g, c in hist_role.items()},
             "historical_axis_status": {g: dict(c) for g, c in hist_axis.items()},
-            "sensitivity_format_tolerant": {
-                "note": "not the frozen parser; list answers read by label, four-null boxes as missing",
-                "coordinate_failures": sum(t["coordinate_failures"] for t in tol.values()),
-                "parse_failures": sum(t["status"] == "PARSE_FAILURE" for t in tol.values()),
-                "coverage_G03": coverage(rows, tbox),
-                "coverage_G02_instrument": round(float(np.mean([tbox(r, "instrument") is not None for r in rows])), 4)}}
-    s = P["summary"]
-    fr = (s["parse_failures"] + s["coordinate_failures"]) / max(1, s["images"])
-    cov = [out["subsets"][k]["coverage"]["G02"]["instrument"] for k in ("query", "reference")] + \
-          [out["subsets"][k]["coverage"]["G03"]["working_end"] for k in ("query", "reference")]
-    out["gate_item4_gt_free"] = {
-        "rule": "min(G02 / G03 effective coverage, query and reference) >= 0.90 and (parse + coordinate failures) / images <= 0.05",
-        "parse_plus_coordinate_failure_rate": round(fr, 4), "failure_part_passes": fr <= 0.05,
-        "coverage_if_all_images_annotated": min(cov), "coverage_part_passes_if_all_annotated": min(cov) >= 0.90,
-        "item4_can_pass": fr <= 0.05 and min(cov) >= 0.90,
-        "per_region_slot_failure_rate": round((s["parse_failures"] + s["coordinate_failures"]) / (5 * s["images"]), 4)}
+}
+    out["gate_item4_gt_free"] = {"rule": "min(G02 / G03 effective coverage, query and reference) >= 0.90 and failures / images <= 0.05"}
+    for pp in ("P0", "P2"):
+        fr = A2["summary"][pp]["all"]["parsing"]["failures_per_image"]
+        cov = [out["subsets"][k]["coverage"][pp]["G02"]["instrument"] for k in ("query", "reference")] + \
+              [out["subsets"][k]["coverage"][pp]["G03"]["working_end"] for k in ("query", "reference")]
+        out["gate_item4_gt_free"][pp] = {"failures_per_image": fr, "failure_part_passes": fr <= 0.05, "coverage_if_all_images_annotated": min(cov),
+                                         "coverage_part_passes_if_all_annotated": min(cov) >= 0.90, "item4_can_pass": fr <= 0.05 and min(cov) >= 0.90}
     write_json(resolve_path("reports/phase10b4_pilot_stats.json"), out)
     print(resolve_path("reports/phase10b4_pilot_stats.json"), out["gate_item4_gt_free"])
     return 0

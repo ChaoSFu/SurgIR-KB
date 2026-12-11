@@ -99,10 +99,11 @@ def test_mock_smoke_run_writes_both_conventions(tmp_path):
 def test_annotation_validation_and_metrics():
     ev = load("eval_phase10b4_grounding")
     man = {"sha256": "a" * 64, "images": [{"id": "Q01", "size": [100, 100]}, {"id": "R01", "size": [50, 20]}]}
-    good = {"schema": "phase10b4-annotation/v1", "annotator": "x", "pilot_manifest_sha256": "a" * 64,
+    good = {"schema": "phase10b4-annotation/v2", "annotator": "x", "pilot_manifest_sha256": "a" * 64,
             "images": {"Q01": {"boxes": {"instrument": [0, 0, 100, 50], "working_end": [0, 0, 20, 50], "handle": [80, 0, 100, 50],
                                          "joint": None, "fixture": [0, 60, 100, 100]},
-                               "method_errors": {"G00": ["on_fixture_or_tray"]}, "done": True}}}
+                               "method_errors": {"G00": ["on_fixture_or_tray"]}, "done": True, "predictions_revealed": True,
+                               "gt_modified_after_reveal": False}}}
     assert ev.validate(good, man) == []
     bad = json.loads(json.dumps(good))
     bad["images"]["Q01"]["boxes"]["handle"] = [90, 0, 80, 50]
@@ -217,10 +218,179 @@ def test_response_shape_and_review_status_hide_model_text():
     assert GR.response_shape(wrapped) == "list_wrapped_object" and GR.parse_grounding(wrapped, 100, 100)["regions"]["instrument"]["status"] == "OK"
     assert GR.response_shape("[1, 2]") == "list_other"
     raw = json.dumps({"instrument": {"bbox_2d": [0, 0, 500, 500], "visibility": "visible", "reason": "looks like tweezers"},
-                      "fixture": {"bbox_2d": [None, None, None, None], "visibility": "not_visible", "reason": "no clip seen"},
+                      "fixture": {"bbox_2d": [None, 10, 20, 30], "visibility": "not_visible", "reason": "no clip seen"},
                       "joint": {"visibility": "not_applicable", "reason": "a hinge-free blade"}})
-    st = load("phase10b4_review").qwen_status({"raw": raw, "parsed": GR.parse_grounding(raw, 100, 100)})
+    rv = load("phase10b4_review")
+    st = rv.qwen_status(GR.parse_grounding_a2(raw, 100, 100), GR.parse_grounding(raw, 100, 100))
     assert "tweezers" not in st and "clip seen" not in st and "blade" not in st
     assert "fixture: COORDINATE_FAILURE/not_visible (not_numeric)" in st and "instrument: OK/visible" in st
-    lst = '[{"bbox_2d": [0, 0, 500, 500], "label": "instrument"}]'
-    assert "list of labelled boxes" in load("phase10b4_review").qwen_status({"raw": lst, "parsed": GR.parse_grounding(lst, 100, 100)})
+    lst = '[{"bbox_2d": [0, 0, 500, 500], "label": "instrument"}, {"bbox_2d": [0, 0, 9, 9], "label": "forceps tip"}]'
+    st = rv.qwen_status(GR.parse_grounding_a2(lst, 100, 100), GR.parse_grounding(lst, 100, 100))
+    assert "label failures 1" in st and "forceps" not in st and "frozen parser P0 gives no box for: instrument" in st
+
+
+# ------------------------------------------------------------------------------- amendment 2: parser P2 regression tests
+OBJ = {"instrument": {"bbox_2d": [100, 100, 900, 900], "visibility": "visible", "reason": "whole thing"},
+       "fixture": {"bbox_2d": [None, None, None, None], "visibility": "not_visible", "reason": "none"},
+       "working_end": {"bbox_2d": [800, 100, 900, 300], "visibility": "visible"},
+       "handle": {"bbox_2d": [100, 700, 300, 900], "visibility": "partially_visible"},
+       "joint": {"bbox_2d": [None, None, None, None], "visibility": "not_applicable"}}
+
+
+def test_p2_four_nulls_become_missing_and_keep_visibility():
+    raw = "```json\n" + json.dumps(OBJ) + "\n```"
+    p0, p2 = GR.parse_grounding(raw, 1000, 1000), GR.parse_grounding_a2(raw, 1000, 1000)
+    assert p0["coordinate_failures"] == 2 and p0["regions"]["fixture"]["status"] == "COORDINATE_FAILURE"      # P0 unchanged
+    f = p2["regions"]["fixture"]
+    assert f["status"] == "MISSING" and f["reason"] == "all_null_box" and f["visibility"] == "not_visible" and f["bbox"] is None
+    assert p2["regions"]["joint"]["visibility"] == "not_applicable" and p2["failures"] == 0 and p2["regions_read"] == 5
+    for k in ("instrument", "working_end", "handle"):                       # boxes identical to P0: no coordinate changes
+        assert p2["regions"][k]["bbox"] == p0["regions"][k]["bbox"] and p2["regions"][k]["visibility"] == p0["regions"][k]["visibility"]
+    assert p2["regions"]["instrument"]["reason"] == "" and p2["regions"]["instrument"]["model_reason"] == "whole thing"
+
+
+def test_p2_partial_nulls_and_invalid_coordinates_still_fail():
+    o = dict(OBJ, fixture={"bbox_2d": [None, 1, 2, 3]}, joint={"bbox_2d": [500, 500, 400, 600]}, handle={"bbox_2d": [0, 0, 1200, 900]})
+    p2 = GR.parse_grounding_a2(json.dumps(o), 1000, 1000)
+    assert [p2["regions"][k]["reason"] for k in ("fixture", "joint", "handle")] == ["not_numeric", "degenerate_or_inverted", "out_of_range"]
+    assert p2["coordinate_failures"] == 3 and p2["failures"] == 3
+    assert GR.parse_grounding_a2("no json at all", 10, 10)["status"] == "PARSE_FAILURE"
+    assert GR.parse_grounding_a2("no json at all", 10, 10)["failures"] == 1
+
+
+def test_p2_labelled_box_list_explicit_label_map():
+    lst = [{"bbox_2d": [100, 100, 900, 900], "label": "instrument", "visibility": "visible", "reason": "x"},
+           {"bbox_2d": [800, 100, 900, 300], "label": "Working End", "visibility": "visible"},
+           {"bbox_2d": [100, 700, 300, 900], "label": " handle ", "visibility": "visible"},
+           {"bbox_2d": [100, 100, 900, 900], "label": "working-end", "visibility": "visible"}]       # conflicts with "Working End"
+    raw = "```json\n" + json.dumps(lst) + "\n`"                                               # unterminated fence, as in R25
+    assert GR.response_shape(raw) == "labelled_box_list"
+    p0, p2 = GR.parse_grounding(raw, 2000, 2000), GR.parse_grounding_a2(raw, 2000, 2000)
+    assert all(v["bbox"] is None for v in p0["regions"].values())                                  # P0 reads nothing
+    r = p2["regions"]
+    assert r["instrument"]["bbox"] == [200.0, 200.0, 1800.0, 1800.0] and r["handle"]["status"] == "OK"
+    assert r["working_end"]["status"] == "LABEL_CONFLICT" and r["working_end"]["bbox"] is None and p2["label_conflicts"] == 1
+    assert r["joint"]["reason"] == "not_in_list" and r["fixture"]["status"] == "MISSING"
+    assert p2["label_failures"] == 1 and p2["failures"] == 1 and p2["regions_read"] == 3
+
+
+def test_p2_unknown_labels_duplicates_and_bad_boxes_in_lists():
+    lst = [{"bbox_2d": [0, 0, 500, 500], "label": "instrument"}, {"bbox_2d": [0, 0, 500, 500], "label": "instrument"},   # identical
+           {"bbox_2d": [0, 0, 100, 100], "label": "tip"}, {"bbox_2d": [0, 0, 100, 100]}, {"bbox_2d": [1, 2, 3, 4], "label": 7},
+           {"bbox_2d": [10, 10, 5, 50], "label": "joint"}, {"bbox_2d": [None, None, None, None], "label": "fixture", "visibility": "not_visible"}]
+    p2 = GR.parse_grounding_a2(json.dumps(lst), 1000, 1000)
+    assert p2["regions"]["instrument"]["status"] == "OK" and p2["label_conflicts"] == 0
+    assert p2["unknown_labels"] == ["tip", None, 7] and p2["label_failures"] == 3
+    assert p2["regions"]["joint"]["status"] == "COORDINATE_FAILURE" and p2["coordinate_failures"] == 1
+    assert p2["regions"]["fixture"]["reason"] == "all_null_box" and p2["regions"]["fixture"]["visibility"] == "not_visible"
+    assert p2["failures"] == 4
+    assert GR.norm_label("  Working-End ") == "working_end" and GR.norm_label("workingend") == "workingend" and GR.norm_label(3) is None
+    assert set(GR.LABEL_MAP) == set(GR.REGIONS) and all(k == v for k, v in GR.LABEL_MAP.items())
+
+
+def test_p2_list_wrapped_object_and_amendment1_frame():
+    from PIL import Image
+    _, tf = GR.normalize_1000(Image.new("RGB", (1000, 400)))
+    raw = "```json\n[" + json.dumps({"instrument": {"bbox_2d": [0, 300, 1000, 700]}, "fixture": None}) + "]\n```"
+    assert GR.response_shape(raw) == "list_wrapped_object"
+    p0, p2 = GR.parse_grounding(raw, 1000, 400, tf=tf), GR.parse_grounding_a2(raw, 1000, 400, tf=tf)
+    assert p2["regions"]["instrument"]["bbox"] == p0["regions"]["instrument"]["bbox"] == [0.0, 0.0, 1000.0, 400.0]
+    assert GR.p0_regions_read(raw) == 2 and GR.p0_regions_read('[{"bbox_2d": [1, 2, 3, 4], "label": "instrument"}]') == 0
+
+
+def test_eval_reports_both_parsers_and_excludes_modified_images(tmp_path):
+    ev = load("eval_phase10b4_grounding")
+    man = {"sha256": "a" * 64, "images": [{"id": "Q01", "size": [100, 100]}]}
+    img = {"boxes": {"instrument": [0, 0, 50, 50], "working_end": None, "handle": None, "joint": None, "fixture": None},
+           "not_applicable": {}, "completeness": {}, "key_structure_visible": True, "method_errors": {}, "done": True,
+           "predictions_revealed": True, "gt_modified_after_reveal": False}
+    ann = {"schema": "phase10b4-annotation/v2", "pilot_manifest_sha256": "a" * 64, "images": {"Q01": img}}
+    assert ev.validate(ann, man) == []
+    assert any("not a boolean" in b for b in ev.validate({**ann, "images": {"Q01": {**img, "predictions_revealed": None}}}, man))
+    assert any("before the annotation was done" in b for b in ev.validate({**ann, "images": {"Q01": {**img, "done": False}}}, man))
+    assert "schema" in ev.validate({**ann, "schema": "phase10b4-annotation/v1"}, man)[0]
+    hist = {"Q01": {g: {"instrument": [0, 0, 50, 50], "working_end": None, "handle": None, "joint": None} for g in ("G00", "G01")}}
+    g0 = {"Q01": {"parsed": {"regions": {}}}}
+    g2 = {"Q01": {"parsed": {"regions": {"instrument": {"bbox": [0, 0, 50, 50]}}}}}
+    a = {"Q01": {**img, "method_errors": {"G02": ["on_fixture_or_tray"]}}}
+    m0, m2 = ev.metrics(["Q01"], a, hist, g0, "G02"), ev.metrics(["Q01"], a, hist, g2, "G02")
+    assert m0["instrument_iou_mean"] == 0.0 and m0["effective_coverage"] == 0.0 and m0["fixture_mislocalization"] is None   # no box: label not counted
+    assert m2["instrument_iou_mean"] == 1.0 and m2["fixture_mislocalization"] == 1.0
+    src = (BENCH / "scripts/eval_phase10b4_grounding.py").read_text()
+    assert 'gt_modified_after_reveal' in src and '"P0"' in src and '"P2"' in src
+
+
+NODE_HARNESS = r"""
+const els={}, store={}, rects=[], alerts=[]; let exported=null, confirmAns=true;
+const ctx={drawImage(){},setLineDash(){},strokeRect(...a){rects.push([this._c].concat(a));},set strokeStyle(v){this._c=v;},get strokeStyle(){return this._c;},set lineWidth(v){}};
+function mk(id){if(!els[id])els[id]={id,style:{},classList:{toggle(){}},checked:false,value:"",textContent:"",_h:"",className:"",
+ set innerHTML(h){this._h=h;},get innerHTML(){return this._h;},appendChild(c){if(c.id)els[c.id]=c;},click(){},getBoundingClientRect(){return {left:0,top:0};},getContext(){return ctx;}};return els[id];}
+let nt=0;global.document={getElementById:id=>mk(id),createElement:t=>mk("__new"+(nt++)),querySelectorAll:()=>[]};
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v;}};
+global.Image=function(){return {set src(v){this.width=100;this.height=50;this.onload&&this.onload();}};};
+global.Blob=function(parts){exported=parts.join("");};global.URL={createObjectURL:()=>"blob:x"};
+global.alert=m=>alerts.push(m);global.confirm=()=>confirmAns;global.location={reload(){}};
+"""
+
+NODE_ACTIONS = r"""
+const out={};const cv=els["c_Q01"];
+out.pred_before=preds("Q01");reveal("Q01");out.reveal_before_done=rec("Q01").predictions_revealed;
+out.html_before=els["it_Q01"].innerHTML.includes("STATUS_MARKER")||els["it_Q01"].innerHTML.includes("preds");
+cv.onmousedown({clientX:10,clientY:10});cv.onmouseup({clientX:60,clientY:40});out.box=rec("Q01").boxes.instrument;
+setTool("Q01","fixture");cv.onmousedown({clientX:90,clientY:45});cv.onmouseup({clientX:150,clientY:80});out.clip=rec("Q01").boxes.fixture;
+rects.length=0;draw(dd("Q01"));out.rects_before=rects.length;
+confirmAns=false;setDone("Q01",true);out.done_refused=rec("Q01").done;confirmAns=true;setDone("Q01",true);out.done=rec("Q01").done;
+reveal("Q01");out.revealed=rec("Q01").predictions_revealed;out.locked=locked("Q01");
+out.html_after=els["it_Q01"].innerHTML.includes("STATUS_MARKER");
+rects.length=0;draw(dd("Q01"));out.rects_after=rects.length;
+setTool("Q01","instrument");cv.onmousedown({clientX:0,clientY:0});cv.onmouseup({clientX:80,clientY:40});out.box_locked=rec("Q01").boxes.instrument;
+setNA("Q01","joint",true);out.na_locked=rec("Q01").not_applicable.joint;setDone("Q01",false);out.done_locked=rec("Q01").done;
+setE("Q01","G03","correct",true);out.err=rec("Q01").method_errors.G03;setE("Q02","G03","correct",true);out.err_hidden=rec("Q02").method_errors.G03;
+unlock("Q01");out.modified=rec("Q01").gt_modified_after_reveal;out.locked_after_unlock=locked("Q01");
+exportJSON();out.exported=JSON.parse(exported);console.log(JSON.stringify(out));
+"""
+
+
+def test_review_page_is_blind_until_done_locks_after_reveal_and_exports_original_pixels():
+    import base64
+    import re
+    import shutil
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not available")
+    rv = load("phase10b4_review")
+    pred = {"G00": {"instrument": [10, 10, 150, 90], "status": "STATUS_MARKER axis OK"}, "G01": {"status": "x"}, "G02": {"status": "x"},
+            "G03": {"instrument": [5, 5, 190, 95], "working_end": [150, 5, 190, 40], "status": "STATUS_MARKER P2 OK"}}
+    items = [{"id": i, "kind": "query", "size": [200, 100], "scale": 0.5, "src": "data:image/jpeg;base64,AAAA", "pred": rv.encode(pred)}
+             for i in ("Q01", "Q02")]
+    html = rv.render(items, "p" * 16, "m" * 64, {"available": True, "parser": "P2", "mock": True})
+    assert "STATUS_MARKER" not in html and "150, 90" not in html                       # predictions are not readable in the page
+    assert json.loads(base64.b64decode(items[0]["pred"]))["G00"]["status"].startswith("STATUS_MARKER")
+    script = re.search(r"<script>(.*)</script>", html, re.S).group(1)
+    r = subprocess.run([node, "-e", NODE_HARNESS + script + NODE_ACTIONS], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    o = json.loads(r.stdout.strip().splitlines()[-1])
+    assert o["pred_before"] is None and o["reveal_before_done"] is False and o["html_before"] is False
+    assert o["box"] == [20, 20, 120, 80] and o["clip"] == [180, 90, 200, 100]           # display scale 0.5 -> original pixels, clipped
+    assert o["rects_before"] == 2 and o["done_refused"] is False and o["done"] is True    # only the two human boxes before reveal
+    assert o["revealed"] and o["locked"] and o["html_after"] and o["rects_after"] > 2
+    assert o["box_locked"] == [20, 20, 120, 80] and o["na_locked"] is False and o["done_locked"] is True
+    assert o["err"] == ["correct"] and o["err_hidden"] == []
+    assert o["modified"] is True and o["locked_after_unlock"] is False
+    ex = o["exported"]
+    assert ex["schema"] == "phase10b4-annotation/v2" and set(ex["images"]) == {"Q01", "Q02"} and ex["pilot_manifest_sha256"] == "m" * 64
+    q1 = ex["images"]["Q01"]
+    assert q1["predictions_revealed"] and q1["gt_modified_after_reveal"] and q1["boxes"]["instrument"] == [20, 20, 120, 80]
+    ev = load("eval_phase10b4_grounding")
+    assert ev.validate(ex, {"sha256": "m" * 64, "images": [{"id": i, "size": [200, 100]} for i in ("Q01", "Q02")]}) == []
+    schema = json.loads((BENCH / "docs/phase10b4_annotation_schema.json").read_text())
+    req = set(schema["definitions"]["image"]["required"])
+    assert req <= set(q1) and set(q1) <= set(schema["definitions"]["image"]["properties"])
+
+
+def test_review_canvas_enlarges_small_images_and_keeps_the_scale():
+    from PIL import Image
+    rv = load("phase10b4_review")
+    src, s = rv.b64(Image.new("RGB", (23, 437)), 900, upscale=True)
+    assert abs(s - 900 / 437) < 1e-9 and src.startswith("data:image/jpeg;base64,")
+    assert rv.b64(Image.new("RGB", (1000, 1000)), 900, upscale=True)[1] == 0.9 and rv.b64(Image.new("RGB", (40, 40)), 160)[1] == 1.0

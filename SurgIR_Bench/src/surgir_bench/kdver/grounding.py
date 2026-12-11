@@ -209,6 +209,129 @@ def response_shape(text: str | None) -> str:
     return "list_other"
 
 
+# ---------------------------------------------------------------------------------------------- amendment 2 (P2)
+LABEL_MAP = {r: r for r in REGIONS}            # fixed, explicit: normalised label -> region; no synonyms, no fuzzy matching
+MACHINE_REASONS = {"null", "no box", "not_in_list", "all_null_box", "label_conflict", "not_four_numbers", "not_numeric", "not_finite",
+                   "out_of_range", "degenerate_or_inverted", "too_small", "outside_image", "no_resized_size"}
+
+
+def norm_label(x) -> str | None:
+    """Amendment 2 label normalisation: lower case, outer spaces removed, inner spaces / hyphens -> underscore."""
+    return re.sub(r"[\s\-]+", "_", x.strip().lower()) if isinstance(x, str) else None
+
+
+def extract_json_list(text: str | None):
+    """First JSON array in the response (```json fences, also unterminated, allowed); None if there is none."""
+    if not text:
+        return None
+    t = text.strip()
+    m = re.search(r"```(?:json)?\s*(.*?)(?:```|$)", t, re.S)
+    if m:
+        t = m.group(1).strip()
+    start = t.find("[")
+    while start >= 0:
+        depth, instr, esc = 0, False, False
+        for i in range(start, len(t)):
+            ch = t[i]
+            if instr:
+                esc = (ch == "\\" and not esc)
+                if ch == '"' and not esc:
+                    instr = False
+                continue
+            if ch == '"':
+                instr = True
+            elif ch == "[":
+                depth += 1
+            elif ch == "]":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        v = json.loads(t[start:i + 1])
+                        return v if isinstance(v, list) else None
+                    except json.JSONDecodeError:
+                        break
+        start = t.find("[", start + 1)
+    return None
+
+
+def p0_regions_read(text: str | None) -> int:
+    """Region fields the frozen parser P0 finds in the response (its object must carry region keys)."""
+    obj = extract_json(text)
+    return sum(r in obj for r in REGIONS) if isinstance(obj, dict) else 0
+
+
+def _a2_entry(v, W, H, convention, resized, tf) -> tuple[dict, int]:
+    """One region under P2. "reason" holds machine codes only; the model's own text goes to "model_reason"."""
+    if v is None:
+        return {"bbox": None, "status": "MISSING", "visibility": None, "reason": "null"}, 0
+    if isinstance(v, list):
+        v = {"bbox_2d": v}
+    if not isinstance(v, dict):
+        return {"bbox": None, "status": "MISSING", "visibility": None, "reason": "null"}, 0
+    vis = v.get("visibility")
+    vis = vis if vis in VISIBILITY else None
+    mr = str(v.get("reason") or "")
+    raw = v.get("bbox_2d", v.get("bbox"))
+    if raw is None:
+        return {"bbox": None, "status": "MISSING", "visibility": vis, "reason": "no box", "model_reason": mr}, 0
+    if isinstance(raw, list) and len(raw) == 4 and all(x is None for x in raw):          # rule 1: four nulls = null
+        return {"bbox": None, "status": "MISSING", "visibility": vis, "reason": "all_null_box", "model_reason": mr, "raw": raw}, 0
+    box, why = _convert(raw, W, H, convention, resized, tf)
+    return {"bbox": box, "status": "OK" if box else "COORDINATE_FAILURE", "visibility": vis, "reason": "" if box else why,
+            "model_reason": mr, "raw": raw}, int(box is None)
+
+
+def _sig(d: dict) -> str:
+    return json.dumps({"bbox": d.get("bbox_2d", d.get("bbox")), "visibility": d.get("visibility")}, sort_keys=True, default=str)
+
+
+def parse_grounding_a2(text: str | None, W: int, H: int, convention: str = "relative_1000", resized=None, tf: dict | None = None) -> dict:
+    """Protocol amendment 2 parser P2 (the frozen parse_grounding stays P0). Same coordinate rules; four-null boxes are null;
+    Qwen-native labelled-box lists are read through LABEL_MAP; unknown labels and conflicting duplicates are label failures.
+    -> {"parser": "P2", "format", "status", "regions", "regions_read", "coordinate_failures", "label_failures", "unknown_labels",
+        "label_conflicts", "failures"}"""
+    shape = response_shape(text)
+    out = {"parser": "P2", "format": shape, "status": "OK", "regions": {}, "regions_read": 0, "coordinate_failures": 0,
+           "label_failures": 0, "unknown_labels": [], "label_conflicts": 0, "failures": 0}
+    if shape == "labelled_box_list":
+        lst = extract_json_list(text)
+        if not isinstance(lst, list):
+            out.update(status="PARSE_FAILURE", failures=1)
+            return out
+        groups: dict[str, list] = {}
+        for d in lst:
+            lab = norm_label(d.get("label")) if isinstance(d, dict) else None
+            if lab not in LABEL_MAP:
+                out["unknown_labels"].append(d.get("label") if isinstance(d, dict) else None)
+                continue
+            groups.setdefault(LABEL_MAP[lab], []).append(d)
+        for r in REGIONS:
+            ds = groups.get(r)
+            if not ds:
+                out["regions"][r] = {"bbox": None, "status": "MISSING", "visibility": None, "reason": "not_in_list"}
+                continue
+            out["regions_read"] += 1
+            if any(_sig(x) != _sig(ds[0]) for x in ds[1:]):
+                out["regions"][r] = {"bbox": None, "status": "LABEL_CONFLICT", "visibility": None, "reason": "label_conflict",
+                                     "raw": [x.get("bbox_2d", x.get("bbox")) for x in ds]}
+                out["label_conflicts"] += 1
+                continue
+            out["regions"][r], f = _a2_entry(ds[0], W, H, convention, resized, tf)
+            out["coordinate_failures"] += f
+    else:
+        obj = extract_json(text)
+        if not isinstance(obj, dict):
+            out.update(status="PARSE_FAILURE", failures=1)
+            return out
+        for r in REGIONS:
+            out["regions_read"] += r in obj
+            out["regions"][r], f = _a2_entry(obj.get(r), W, H, convention, resized, tf)
+            out["coordinate_failures"] += f
+    out["label_failures"] = len(out["unknown_labels"]) + out["label_conflicts"]
+    out["failures"] = out["coordinate_failures"] + out["label_failures"]
+    return out
+
+
 def parse_smoke(text: str | None, W: int, H: int, convention: str, resized=None, tf: dict | None = None):
     obj = extract_json(text)
     if not isinstance(obj, dict):
