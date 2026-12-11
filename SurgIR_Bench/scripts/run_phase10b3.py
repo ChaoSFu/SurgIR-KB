@@ -6,7 +6,8 @@ feature, score or ranking (SideView sha256 strings of questions.jsonl only locat
   python scripts/run_phase10b3.py knowledge   # Stage 1: attribute index, pairwise differences, KB cross-check (no images)
   python scripts/run_phase10b3.py parts       # Stage 2: masks, PCA / grid regions, crops encoded (pooled), roles, 180-degree check
   python scripts/run_phase10b3.py evidence    # Stage 3-4: per-record Top-10 pairwise evidence for M00-M06 (+ shuffled control)
-  python scripts/run_phase10b3.py tokens      # pre-registered conditional S00 control (run only when the evaluator says triggered)
+  python scripts/run_phase10b3.py tokens      # pre-registered conditional S00 control on the same semantic regions (M03 / M04);
+                                              # run only after the evaluator reports the trigger (protocol section 5)
   python scripts/run_phase10b3.py timing      # online latency per TopCam image (Mac MPS)
 """
 from __future__ import annotations
@@ -430,6 +431,97 @@ def evidence(a) -> int:
     return 0 if h0 == h1 and all(checks.values()) else 1
 
 
+# ---------------------------------------------------------------------------------------------------- tokens (S00 control)
+def ustore(n: int, grid: int = 24) -> dict:
+    m = grid * grid
+    return {"v": np.ones((n, m)), "keep_hard": np.ones((n, m), dtype=bool), "keep_dilated": np.ones((n, m), dtype=bool), "w_soft": np.ones((n, m)),
+            "bg": np.zeros((n, m)), "u": np.zeros((n, m)), "geo": np.zeros(n, dtype=bool), "core": np.zeros((n, m), dtype=bool)}
+
+
+def tokens(a) -> int:
+    """Same crops (regenerated from the frozen geometry), frozen encoder, S00 (uniform symmetric NN, 576 tokens) instead of the
+    pooled cosine; semantic parts only (M03 / M04). Pooled outputs of this pass are checked against the stored ones."""
+    import torch
+    from surgir_bench.local_visual_matching import matching_v2 as MV
+    c = Ctx(a)
+    h0 = c.kb_hash()
+    d = c.out / "parts"
+    Q, R = read_json(d / "query_parts.json"), read_json(d / "reference_parts.json")
+    FT = Feats(d)
+    e, pe = c.encoder()
+    fkb = c.assets["fkb"]
+    jobs = []                                                   # (key, image loader, region geometry, axis, fill, orientation)
+    for q in Q:
+        if q["axial"]["status"] == "OK" and q["role"]["status"] == "OK":
+            for g in PT.REGIONS:
+                jobs.append((f"q{q['index']}|axial|{g}|0", ("q", q["index"]), q, g, 0))
+    for x in R:
+        if x["axial"]["status"] == "OK" and x["role"]["status"] == "OK":
+            for g in PT.REGIONS:
+                for o in (0, 180):
+                    jobs.append((f"r{x['index']}|axial|{g}|{o}", ("r", x["index"]), x, g, o))
+    tok = np.lib.format.open_memmap(c.out / "parts" / "tokens_semantic.npy", mode="w+", dtype=np.float16, shape=(len(jobs), 576, 768))
+    keys, maxdiff, cache = [], 0.0, {}
+    t0 = time.perf_counter()
+    for b0 in range(0, len(jobs), 16):
+        batch = jobs[b0:b0 + 16]
+        ims = []
+        for key, (kind, i), p_, g, o in batch:
+            if (kind, i) not in cache:
+                cache.clear()
+                cache[(kind, i)] = IN.load_query_image(c.data_root, c.timgs[i]) if kind == "q" else IN.load_reference(fkb, c.reps[i]).convert("RGB")
+            im = cache[(kind, i)]
+            cr = PT.affine_crop(im, p_["axial_regions"][g]["center"], p_["axial"]["u"], p_["axial_regions"][g]["side"], p_["fill"])
+            ims.append(cr.rotate(180) if o == 180 else cr)
+        out = pe.encode(ims)
+        tok[b0:b0 + len(batch)] = out["tokens"].astype(np.float16)
+        for (key, *_), pv in zip(batch, out["pooled"]):
+            maxdiff = max(maxdiff, float(np.abs(pv - FT.get(key)).max()))
+            keys.append(key)
+    tok.flush()
+    t_enc = time.perf_counter() - t0
+    pos = {k: i for i, k in enumerate(keys)}
+    qrows = [i for i, k in enumerate(keys) if k.startswith("q")]
+    rrows = [i for i, k in enumerate(keys) if k.startswith("r")]
+    t0 = time.perf_counter()
+    S = MV.match_variants(torch, device(), np.asarray(tok[qrows], dtype=np.float32), np.asarray(tok[rrows], dtype=np.float32),
+                          ustore(len(qrows)), ustore(len(rrows)), ["S00"], 0.0, 0.0, True, 8, 16, diag=False)["S00"]
+    t_m = time.perf_counter() - t0
+    qpos = {keys[i]: n for n, i in enumerate(qrows)}
+    rpos = {keys[i]: n for n, i in enumerate(rrows)}
+    by_type = defaultdict(list)
+    for x in R:
+        by_type[x["type_id"]].append(x)
+    rows = read_jsonl(c.out / "evidence" / "pairs.jsonl")
+    base = c.frozen_rankings()[c.cfg["candidates"]["ranking"]]
+    k = int(c.cfg["candidates"]["top_k"])
+    score = {}
+    for i, s in enumerate(c.ids):
+        j = int(c.rec2t[i])
+        q = Q[j]
+        sem = PT.semantic_map(q["role"]) if q["axial"]["status"] == "OK" else {}
+        for t in base[s][:k]:
+            for p_ in M.SEMANTIC:
+                g = sem.get(p_)
+                qk = f"q{j}|axial|{g}|0" if g else None
+                cols = [rpos[f"r{x['index']}|axial|{PT.semantic_map(x['role']).get(p_)}|{o}"] for x in by_type[t]
+                        if x["axial"]["status"] == "OK" and x["role"]["status"] == "OK" and PT.semantic_map(x["role"]).get(p_) for o in (0, 180)]
+                score[(s, t, p_)] = float(S[qpos[qk], cols].max()) if qk in qpos and cols else None
+    out = []
+    for r in rows:
+        out.append({"sample_id": r["sample_id"], "a": r["a"], "b": r["b"],
+                    "parts": {p_: M.delta(score[(r["sample_id"], r["a"], p_)], score[(r["sample_id"], r["b"], p_)]) for p_ in M.SEMANTIC},
+                    "knowledge": r["knowledge"]})
+    write_jsonl(c.out / "evidence" / "pairs_tokens.jsonl", out)
+    h1 = c.kb_hash()
+    write_json(c.out / "evidence" / "tokens_manifest.json", {"stage": "p10b3_tokens", "created_at": utc_now(), "ground_truth_read": False,
+               "score": "S00", "match_version": MV.MATCH_VERSION, "crops": len(keys), "pooled_max_abs_diff_vs_stored": maxdiff,
+               "timing_s": {"encode": round(t_enc, 1), "match": round(t_m, 1)}, "kb_v1_hash": {"before": h0, "after": h1, "unchanged": h0 == h1},
+               "pairs_sha256": sha256_file(c.out / "evidence" / "pairs_tokens.jsonl")})
+    print("token control:", len(keys), "crops; pooled max diff", maxdiff, "; S00", S.shape, round(t_m, 1), "s")
+    return 0 if h0 == h1 and maxdiff < 1e-3 else 1
+
+
 # ---------------------------------------------------------------------------------------------------- timing
 def timing(a) -> int:
     """Online path per TopCam image (first 10 images, medians): R03 mask, PCA + crops, encoding of the 3 axial query crops,
@@ -446,7 +538,7 @@ def timing(a) -> int:
     base = c.frozen_rankings()[c.cfg["candidates"]["ranking"]]
     TT = defaultdict(list)
     dev = device()
-    for j in range(10):
+    for j in range(10):                                       # first 10 TopCam images (medians); images without an axis cost 0 here
         im = IN.load_query_image(c.data_root, c.timgs[j])
         t0 = time.perf_counter()
         res, mask, sx, sy = r03_mask(im, gcfg)
@@ -455,6 +547,10 @@ def timing(a) -> int:
         prop = propose(im, mask, sx, sy, pc)
         cr = crops_of(im, prop, "axial")
         TT["pca_crops"].append(time.perf_counter() - t0)
+        if not cr:                                            # no valid axis: the method keeps F-T02 (no part evidence)
+            TT["encode_parts"].append(0.0)
+            TT["roles_and_matching"].append(0.0)
+            continue
         t0 = time.perf_counter()
         f = pe.encode(list(cr.values()))["pooled"]
         if dev == "mps":
@@ -479,12 +575,12 @@ def timing(a) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stage", choices=["audit", "knowledge", "parts", "evidence", "timing"])
+    ap.add_argument("stage", choices=["audit", "knowledge", "parts", "evidence", "tokens", "timing"])
     ap.add_argument("--benchmark-root", default=os.environ.get(ENV_OVERRIDES["benchmark_root"], "benchmark"))
     ap.add_argument("--dataset-root", default=os.environ.get(ENV_OVERRIDES["dataset_root"], "FGVC12_CVPR2025_Datasets"))
     ap.add_argument("--kb-root", default=os.environ.get(ENV_OVERRIDES["knowledge_base_root"], ".."))
     a = ap.parse_args()
-    return {"audit": audit, "knowledge": knowledge, "parts": parts, "evidence": evidence, "timing": timing}[a.stage](a)
+    return {"audit": audit, "knowledge": knowledge, "parts": parts, "evidence": evidence, "tokens": tokens, "timing": timing}[a.stage](a)
 
 
 if __name__ == "__main__":

@@ -117,7 +117,7 @@ def stage0(a) -> int:
 
 
 # ---------------------------------------------------------------------------------------------------- pairs with GT
-def gt_pairs(E: Ev, rows: list[dict]) -> dict[str, list[dict]]:
+def gt_pairs(E: Ev, rows: list[dict], tok: dict | None = None) -> dict[str, list[dict]]:
     """record -> GT-vs-other pair entries (values oriented as 'GT wins'; GT representative = best-ranked GT KB type)."""
     col = {t: j for j, t in enumerate(E.types)}
     by = defaultdict(list)
@@ -148,6 +148,11 @@ def gt_pairs(E: Ev, rows: list[dict]) -> dict[str, list[dict]]:
             for m in ("M03", "M04", "M05", "M06"):
                 v = M.method_value(m, mr)
                 vals[f"{m}-matched"] = None if v is None else (1.0 - v if flip else v)
+            if tok is not None:
+                tr = tok[(s, r["a"], r["b"])]
+                for m in ("M03", "M04"):
+                    v = M.method_value(m, {"parts": tr["parts"], "knowledge": tr["knowledge"]})
+                    vals[f"{m}-S00"] = None if v is None else (1.0 - v if flip else v)
             vals["F-T02 rank"] = 1.0 if head.index(gr) < head.index(other) else 0.0
             for h in ("R03 Global", "R03 Local", "H01 Local"):
                 sg, so = E.hist_scores[h][E.rid[s], col[gr]], E.hist_scores[h][E.rid[s], col[other]]
@@ -215,7 +220,15 @@ def full(a) -> int:
     R = read_json(E.out / "parts" / "reference_parts.json")
     kidx = read_jsonl(E.out / "knowledge" / "attribute_index.jsonl")
     kpairs = read_json(E.out / "knowledge" / "pairs.json")
-    P = gt_pairs(E, rows)
+    tok = None
+    tm = d / "tokens_manifest.json"
+    if tm.exists():
+        tmm = read_json(tm)
+        if sha256_file(d / "pairs_tokens.jsonl") != tmm["pairs_sha256"] or tmm["ground_truth_read"]:
+            raise SystemExit("token evidence changed after inference")
+        tok = {(r["sample_id"], r["a"], r["b"]): r for r in read_jsonl(d / "pairs_tokens.jsonl")}
+    P = gt_pairs(E, rows, tok)
+    TOKM = ("M03-S00", "M04-S00") if tok is not None else ()
     allp = [e for s in E.unique_ids for e in P[s]]
     res: dict = {"created_at": utc_now(), "exploratory": True, "n_records": len(E.ids), "n_unique_images": len(E.unique_ids)}
 
@@ -277,7 +290,7 @@ def full(a) -> int:
         tab[sn] = {}
         for mn, mp in metrics.items():
             tab[sn][mn] = {}
-            for m in METHODS + ("M06-shuffled",) + HIST + ("M03-matched", "M04-matched", "M05-matched", "M06-matched"):
+            for m in METHODS + ("M06-shuffled",) + HIST + ("M03-matched", "M04-matched", "M05-matched", "M06-matched") + TOKM:
                 nd = need if sn == "S2_common_all_methods" else ((m,) if m in METHODS else ())
                 tab[sn][mn][m] = {"unique": agg(E, P, m, lambda e: sp(e) and mp(e), True, nd), "records": agg(E, P, m, lambda e: sp(e) and mp(e), False, nd)}
     res["tables"] = tab
@@ -295,6 +308,10 @@ def full(a) -> int:
     res["secondary"] = {f"{m}-vs-M00": compare(E, P, m, "M00") for m in ("M01", "M02", "M03", "M04", "M05")}
     res["secondary"].update({f"{m}-vs-F-T02 rank": compare(E, P, m, "F-T02 rank") for m in ("M00", "M03", "M04")})
     res["secondary"]["M04-vs-M04-matched"] = compare(E, P, "M04", "M04-matched")
+    for m in TOKM:
+        res["secondary"][f"{m}-vs-{m[:3]}"] = compare(E, P, m, m[:3])
+        res["secondary"][f"{m}-vs-M00"] = compare(E, P, m, "M00")
+        res["secondary"][f"{m}-vs-F-T02 rank"] = compare(E, P, m, "F-T02 rank")
 
     # ---- gates
     g = E.gtl
@@ -353,7 +370,11 @@ def full(a) -> int:
     # ---- pre-registered token-control trigger
     w04 = u("S2_common_all_methods", "same_family", "M04")
     w00 = u("S2_common_all_methods", "same_family", "M00")
-    res["token_control"] = {"triggered": w04 is not None and w00 is not None and w04 <= w00, "M04_same_family": w04, "M00_same_family": w00}
+    res["token_control"] = {"triggered": w04 is not None and w00 is not None and w04 <= w00, "M04_same_family": w04, "M00_same_family": w00,
+                            "run": tok is not None}
+    if tok is not None:
+        nd = ("M00", "M03", "M04", "M03-S00", "M04-S00")
+        res["token_control"]["same_pairs"] = {m: {mn: agg(E, P, m, mp, True, nd) for mn, mp in metrics.items()} for m in nd + ("F-T02 rank",)}
     # ---- reference-count confounder
     nref = Counter(x["type_id"] for x in R if x["axial"]["status"] == "OK" and x["role"]["status"] == "OK")
     conf = {"gt_more_refs": [], "gt_fewer_or_equal_refs": []}

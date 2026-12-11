@@ -111,36 +111,33 @@ def cases(a) -> int:
     names = {}
     for r in read_jsonl(c.kb / "data/knowledge_cards/instrument_type_cards.jsonl"):
         names[r["instrument_type_id"]] = r["canonical_name"]
-    cats = {"success (part prefers GT, F-T02 Top-1 wrong)": [], "failure (part prefers the F-T02 Top-1 distractor)": [],
+    cats = {"success (part prefers GT, F-T02 Top-1 wrong)": [], "failure (part prefers the distractor)": [],
             "knowledge insufficient (no usable difference)": [], "localization failure / role ambiguous": [],
             "wrong visual preference despite selected knowledge": [], "fallback (no part evidence, F-T02 kept)": []}
-    seen = set()
+    used = {k: set() for k in cats}
     for s, ents in E["gt_pairs"].items():
         i = c.ids.index(s)
         j = int(c.rec2t[i])
-        if j in seen:
-            continue
-        for e in ents:
-            if not e["top1"]:
-                continue
+        q = Q[j]
+        for e in sorted(ents, key=lambda x: not x["top1"]):                # F-T02 Top-1 distractor pairs first
             v4, kn = e["vals"]["M04"], e["knowledge"]
-            q = Q[j]
-            key = None
+            keys = []
             if q["axial"]["status"] != "OK" or q["role"]["status"] != "OK":
-                key = "localization failure / role ambiguous"
+                keys.append("localization failure / role ambiguous")
             elif v4 is None:
-                key = "fallback (no part evidence, F-T02 kept)"
-            elif kn in ("NO_KNOWLEDGE", "FULL_ONLY"):
-                key = "knowledge insufficient (no usable difference)" if v4 < 1 else "success (part prefers GT, F-T02 Top-1 wrong)"
-            elif kn == "SELECTED" and v4 == 0:
-                key = "wrong visual preference despite selected knowledge"
-            elif v4 == 1:
-                key = "success (part prefers GT, F-T02 Top-1 wrong)"
+                keys.append("fallback (no part evidence, F-T02 kept)")
             else:
-                key = "failure (part prefers the F-T02 Top-1 distractor)"
-            if len(cats[key]) < 6:
-                cats[key].append((s, j, e))
-                seen.add(j)
+                if kn == "SELECTED" and v4 == 0:
+                    keys.append("wrong visual preference despite selected knowledge")
+                if kn in ("NO_KNOWLEDGE", "FULL_ONLY"):
+                    keys.append("knowledge insufficient (no usable difference)")
+                keys.append("success (part prefers GT, F-T02 Top-1 wrong)" if v4 == 1 and e["top1"] else
+                            ("failure (part prefers the distractor)" if v4 == 0 else None))
+            for key in keys:
+                if key and len(cats[key]) < 6 and j not in used[key]:
+                    cats[key].append((s, j, e))
+                    used[key].add(j)
+                    break
     body = []
     for cat, items in cats.items():
         body.append(f"<h3>{html.escape(cat)} ({len(items)})</h3><table><tr><th>query</th><th>pair / knowledge</th><th>query part</th><th>GT reference part</th>"

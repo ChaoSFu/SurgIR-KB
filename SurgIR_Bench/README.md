@@ -1719,6 +1719,50 @@ cross-class prior (H01, lambda 0.5) passes its entry gate on the ROI-global bran
 candidates, unused) and D (no ROI representation beats F-T02's own same-family ranking) hold: next, local visual information
 (high-resolution part-level representation), not more fusion. Summary: `../reports/phase10b2_final_summary.md`.
 
+## 10z. Phase 10B.3: knowledge-guided discriminative visual evidence retrieval, KDVER (dev_v2 TopCam-only, exploratory)
+
+Branch `research/phase10b3-knowledge-guided-evidence` (own worktree, from 4bb6db7).
+
+* **Order of commits.** Protocol `docs/phase10b3_protocol.md` and `configs/phase10b3.yaml` (899c30c, before any new-method
+  result); code and tests 09106d0, before any pairwise result.
+* **Constraints.** Frozen F-T02 Top-10, KB v1 / FineG KB v1 (read only) and SigLIP2 pooled features. No SideView, test_v2, HOSPI,
+  training, LLM or VLM.
+* **Modules** (`src/surgir_bench/kdver/`):
+  * `knowledge.py`: KB attribute index (scope, conflict, observability, synonym dimensions), pairwise differences and
+    deterministic part selection;
+  * `parts.py`: R03 / fgp_v2 PCA axial regions, square affine crops from the original pixels, two-template working-end /
+    handle roles;
+  * `matching.py`: contrastive part deltas, M00-M06, exact random / shuffled expectations.
+
+```bash
+../.venv/bin/python scripts/run_phase10b3.py audit
+../.venv/bin/python scripts/run_phase10b3.py knowledge     # Stage 1, no images
+../.venv/bin/python scripts/eval_phase10b3.py stage0      # baselines + 10B.2 pairwise values reproduced
+../.venv/bin/python scripts/run_phase10b3.py parts         # Stage 2, 4,996 crops (~163 s, MPS)
+../.venv/bin/python scripts/run_phase10b3.py evidence      # Stage 3-4, 5,580 Top-10 candidate pairs, GT-free
+../.venv/bin/python scripts/eval_phase10b3.py full        # gates, primary comparisons, decision
+../.venv/bin/python scripts/run_phase10b3.py tokens        # pre-registered S00 control (triggered), then rerun eval full
+../.venv/bin/python scripts/run_phase10b3.py timing
+../.venv/bin/python scripts/phase10b3_html.py review && ../.venv/bin/python scripts/phase10b3_html.py cases   # local pages only
+```
+
+**Result: INCONCLUSIVE.** Reports: `reports/phase10b3_{knowledge_audit,part_representation,knowledge_contribution,final_summary}.md`.
+
+* **Knowledge.** KB v1 gives usable, type-level, visual, deterministic differences for only 231 / 4,371 type pairs.
+  * In the F-T02 Top-10, 88.9% of candidate pairs have no comparable knowledge.
+  * Where knowledge selects a part (2.2%), it is always the working end. Handle attributes take the same value in every type,
+    and no attribute describes the joint.
+  * Feasibility and knowledge-variation gates: 0 / 20 images.
+* **Parts.**
+  * Only 35% of queries get valid semantic parts: R03 foreground includes tray / holder, and 48 / 94 axes are unstable.
+  * Reference role ambiguity is 43.5%.
+  * Part-level pooled matching is far below the whole ROI on the same pairs (working end -37.3 pp, uniform parts -24.7 pp).
+    The triggered S00 token control does not help.
+  * PCA vs grid crops: -8.1 pp, Holm p 0.74.
+* **Knowledge vs controls.** M06 equals the fixed working end pair by pair.
+* **Stop.** The evidence gate failed, so the final recognition step was not run.
+* **Registry.** The summary is in `reports/phase10b3_registry_summary.json` (`surgir-experiment-result/v1`).
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1750,6 +1794,7 @@ candidates, unused) and D (no ROI representation beats F-T02's own same-family r
 | Phase 10B.0, frozen best method on test_v2 (§10w) | run once on UFG-SIC test_v2 (Mac, no VLM, 2026-12-10), retrospective: SurgIR-MG-v1 (= A05-FT02) L2 38.8% (L1 88.6%, F1 33.8%) vs R14 30.8% and F-T02 30.6%; all four primary comparisons Holm-significant (+7.9 / +8.1 / +5.4 / +5.6); 46 corrected / 4 corrupted vs F-T02; no TopCam-only gain; dev 51.6% did not hold in size; see `../reports/phase10b0_final_summary.md`; **not run on HOSPI** |
 | Phase 10B.1, domain-independent localization and single-view retrieval (§10x) | run on dev_v2 only (Mac MPS, no VLM, 2026-12-11), exploratory: CONDITIONAL GO. Generic foreground ROI R03 (no tray / holder / view rule) lifts TopCam local direct 15.3 -> 29.8 (= P02) and passes Gate A, but F-T02 + R03 local stays at 41.9 (= F-T02, 4 / 4; Gate B failed); SigLIP2 saliency and SAM ViT-B fall back on ~68 % of images; reference-side ROI adds nothing; candidate-restricted oracle 50.8 points at the fusion decision. No test_v2 / HOSPI run |
 | Phase 10B.2, single-view reference discriminability and evidence-aware fusion (§10y) | run on dev_v2 TopCam-only (Mac MPS, no VLM, no re-encoding, 2026-12-11), exploratory: CONDITIONAL GO. Three-branch fusion F03 / F04 / F05 37.9 / 41.9 / 40.3 and consensus rules E03-E05 do not beat F-T02 (41.9); KB-only cross-class reference prior H01 passes its entry gate (ROI global) and improves GT-vs-distractor discrimination, but F-T02 + corrected ROI gains (45.2 / 47.6) shrink to +1 unique image; next: local visual information acquisition. No test_v2 / HOSPI / SideView |
+| Phase 10B.3, knowledge-guided discriminative part evidence KDVER (§10z) | run on dev_v2 TopCam-only (Mac MPS, no VLM, 2026-12-11), exploratory: INCONCLUSIVE. KB v1 differences exist for 5.3 % of type pairs and only at the working end, so knowledge-guided part selection equals the fixed working end (feasibility 0 / 20 images); part-level pooled / S00 matching is far below the whole ROI; final recognition not run. No test_v2 / HOSPI / SideView |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
