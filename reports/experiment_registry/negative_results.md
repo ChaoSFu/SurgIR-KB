@@ -327,3 +327,13 @@
 | P10B2 F03: F03: three-branch RRF B + G + L [F03@top] | dev_v2 / TOPCAM_ONLY | 124 | 37.9 | B04@top 41.9 | -4.0 | COMPLETED | wt:phase10b2-single-view-fusion:SurgIR_Bench/reports/phase10b2_eval.json#metrics/F03 | low priority (small loss, dev only) |
 | P10B2 F04: F04: B + ROI group rank (G+L RRF inside top 10) [F04@top] | dev_v2 / TOPCAM_ONLY | 124 | 41.9 | B04@top 41.9 | +0.0 | COMPLETED | wt:phase10b2-single-view-fusion:SurgIR_Bench/reports/phase10b2_eval.json#metrics/F04 | maybe: no loss here, rejected on other criteria |
 | P10B2 F05: F05: B + 0.5 G + 0.5 L [F05@top] | dev_v2 / TOPCAM_ONLY | 124 | 40.3 | B04@top 41.9 | -1.6 | COMPLETED | wt:phase10b2-single-view-fusion:SurgIR_Bench/reports/phase10b2_eval.json#metrics/F05 | low priority (small loss, dev only) |
+
+## P10B3 — Phase 10B.3 KDVER: knowledge-guided discriminative visual evidence retrieval
+
+阶段结论：INCONCLUSIVE；淘汰：knowledge-guided fusion, part-level pooled / S00 matching
+
+| Experiment [arm] | Condition | N | L2 | Baseline (L2) | Δ L2 (pp) | Status | Evidence | Worth revisiting? |
+|---|---|---|---|---|---|---|---|---|
+| KDVER FT02+KnowledgeParts [FT02+KnowledgeParts@top] | dev_v2 / TOPCAM_ONLY | 124 | – | – | – | GATE_NOT_PASSED | wt:phase10b3-knowledge-guided-evidence:reports/phase10b3_registry_summary.json#records/11 | only if the gate premise changes |
+| KDVER FT02+UniformParts [FT02+UniformParts@top] | dev_v2 / TOPCAM_ONLY | 124 | – | – | – | GATE_NOT_PASSED | wt:phase10b3-knowledge-guided-evidence:reports/phase10b3_registry_summary.json#records/9 | only if the gate premise changes |
+| KDVER FT02+WorkingEnd [FT02+WorkingEnd@top] | dev_v2 / TOPCAM_ONLY | 124 | – | – | – | GATE_NOT_PASSED | wt:phase10b3-knowledge-guided-evidence:reports/phase10b3_registry_summary.json#records/10 | only if the gate premise changes |

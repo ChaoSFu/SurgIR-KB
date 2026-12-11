@@ -454,19 +454,19 @@
 | Records in registry | 0 (0 completed) |
 | Protocol / report | None / None |
 
-## G3 — HOSPI G3 benchmark (Phase 9B) - Mac retrieval methods; server methods pending
+## G3 — HOSPI G3 benchmark (Phase 9B): 22 methods on 5,531 single-instrument frames
 
 | Item | Content |
 |---|---|
-| Date / branch / results commit | 2026-12-10 / `research/hospi-g3-benchmark` / `5a74555` |
-| Hypothesis | Extended G3 knowledge transfers to 5,531 HOSPI G3 frames. |
-| New modules | B12-B15, B18-B22 (G3 extension, rules vs LLM knowledge) |
-| Result (report) | interim: Mac methods done; server methods B01-B11, B16, B17 not synced |
+| Date / branch / results commit | 2026-12-11 / `research/hospi-g3-benchmark` / `eb98c3b` |
+| Hypothesis | Extending the frozen KB with G3 knowledge (no retraining) lets training-free methods recognise 31 new instrument types. |
+| New modules | B01-B22: supervised (L1 only), zero-shot encoders / VLMs, RAG VLMs, SurgIR-R / SurgIR-V with the G3 extension, Phase 8 arms, LLM vs rules knowledge |
+| Result (report) | SigLIP2 zero-shot over 125 names best on G3-All (41.5%); best knowledge method B14 I2T 39.7% (48.0% covered); SurgIR-R 35.3%; SurgIR-V 32.2% (VLM refinement -3.1 pp, n.s.); LLM = rules knowledge; supervised L2 structurally 0 |
 | Main-method records (registry) | – |
-| Decision | interim |
-| Kept | – |
-| Dropped | – |
-| Records in registry | 63 (50 completed) |
+| Decision | external validation: knowledge extension recognises new types without retraining, but does not beat names-only zero-shot |
+| Kept | B14 / B15 as G3 knowledge baselines; names-only SigLIP2 as the reference to beat |
+| Dropped | VLM refinement as default on new types (net negative) |
+| Records in registry | 121 (121 completed) |
 | Protocol / report | SurgIR_Bench/docs/hospi_g3_benchmark_protocol.md / reports/hospi_g3_benchmark_results.md |
 
 ## P10A — Phase 10A SigLIP2 local patch matching feasibility
@@ -543,3 +543,33 @@
 | Dropped | three-branch fusion, consensus rules |
 | Records in registry | 65 (65 completed) |
 | Protocol / report | SurgIR_Bench/docs/phase10b2_protocol.md / reports/phase10b2_final_summary.md |
+
+## P10B3 — Phase 10B.3 KDVER: knowledge-guided discriminative visual evidence retrieval
+
+| Item | Content |
+|---|---|
+| Date / branch / results commit | 2026-12-11 / `research/phase10b3-knowledge-guided-evidence` / `4e177cd78426cb09f3883e877005a1fca4c8da7c` |
+| Hypothesis | knowledge-guided part selection beats knowledge-free part selection at equal model, candidates, references and region budget |
+| New modules | KB v1 attribute index and pairwise differences; PCA axial parts with SigLIP2 roles; contrastive part matching; M00-M06 |
+| Result (report) | KB v1 differences only at the working end (selection = fixed working end); feasibility 0/20 images; part matching far below whole ROI |
+| Main-method records (registry) | – |
+| Decision | INCONCLUSIVE |
+| Kept | KB attribute index / audit, part review page |
+| Dropped | knowledge-guided fusion, part-level pooled / S00 matching |
+| Records in registry | 12 (9 completed) |
+| Protocol / report | SurgIR_Bench/docs/phase10b3_protocol.md / reports/phase10b3_final_summary.md |
+
+## P10B4 — Phase 10B.4 VLM-assisted semantic grounding and visual evidence diagnosis (step 1)
+
+| Item | Content |
+|---|---|
+| Date / branch / results commit | 2026-12-11 / `research/phase10b4-vlm-grounding` / `9900cc7` |
+| Hypothesis | a frozen VLM locates the instrument and its working end more reliably than R03 / fgp_v2 + PCA (Qwen locates, SigLIP2 compares) |
+| New modules | class-free Qwen3.5-9B grounding prompt; coordinate smoke test; 1000x1000 letterbox (amendment 1); review / annotation page; evaluator |
+| Result (report) | original smoke failed, amendment-1 smoke passed (median IoU 0.9486); pilot 60/60 inferred; 21 four-null boxes and 3 labelled-box lists count as failures under the frozen parser (35% per image), so entry-gate item 4 cannot pass under frozen rules |
+| Main-method records (registry) | – |
+| Decision | PENDING: localization accuracy awaits human annotation; step 2 blocked under the frozen parser |
+| Kept | grounding adapter, 1000x1000 normalisation, enforced smoke gate, review / annotation page |
+| Dropped | original-resolution Qwen grounding (coordinate conventions inconsistent) |
+| Records in registry | 9 (9 completed) |
+| Protocol / report | SurgIR_Bench/docs/phase10b4_protocol.md / reports/phase10b4_grounding_pilot.md |

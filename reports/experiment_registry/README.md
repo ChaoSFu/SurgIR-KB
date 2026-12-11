@@ -30,15 +30,15 @@ Every experimental result of SurgIR-KB — searchable, comparable under explicit
 
 | Item | Value |
 |---|---|
-| evaluation records | 1236 |
-| completed | 1217 |
-| unique evaluations after dedup | 1064 |
-| independent runs | 1032 |
-| method configurations (config hashes) | 637 |
-| canonical methods | 539 |
-| phases | 31 |
-| strict TopCam-only records | 222 |
-| conflicts / definitional notes | 66 |
+| evaluation records | 1315 |
+| completed | 1306 |
+| unique evaluations after dedup | 1153 |
+| independent runs | 1121 |
+| method configurations (config hashes) | 654 |
+| canonical methods | 548 |
+| phases | 33 |
+| strict TopCam-only records | 234 |
+| conflicts / definitional notes | 68 |
 
 ## 更新
 

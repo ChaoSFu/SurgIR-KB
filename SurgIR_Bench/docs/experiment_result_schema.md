@@ -334,7 +334,12 @@ Rules for the file:
 
 1. `python SurgIR_Bench/scripts/build_experiment_registry.py` scans every checkout (`git worktree list`), imports the
    adapters and every file carrying `"schema": "surgir-experiment-result/v1"`, hashes each source, and registers the
-   phase if it is new.
+   phase if it is new. A summary for a phase that is already catalogued replaces that phase's catalogue facts (label,
+   branch, results commit, outcome, decision ...), and an adapter that imported the phase earlier yields to the
+   summary (example: the HOSPI G3 adapter adds nothing once `reports/hospi_g3_registry_summary.json` exists). When
+   several checkouts hold a summary with the same `phase.code` (a branch cut from another phase's branch inherits its
+   file), only the copy on the phase's own branch is imported. Placeholders (not executed, not synced) that no adapter
+   emits any more are treated as resolved and are not carried over from the previous build.
 2. It computes `record_id`, `experiment_id`, `run_id`, `method_config_hash` (sha256 of the component fields),
    `run_identity_key` and `condition_key`; finds duplicates (same evaluation identity and equal metrics → one
    duplicate group, one primary) and conflicts (same identity, different values; same metrics but different

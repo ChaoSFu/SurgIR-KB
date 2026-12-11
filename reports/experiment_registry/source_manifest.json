@@ -9,7 +9,7 @@
   {
    "checkout": "experiment-registry",
    "branch": "research/experiment-registry",
-   "head": "71f80e423d83abdcb4336829227d945c70c00e37",
+   "head": "6429b420e845204af1d1ced6e71e7254c61c327e",
    "location": ".claude/worktrees/experiment-registry"
   },
   {
@@ -49,45 +49,25 @@
    "location": ".claude/worktrees/phase10b2-single-view-fusion"
   },
   {
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "branch": "research/phase10b3-knowledge-guided-evidence",
+   "head": "ea959a30e801d54cf7813d85d5eb921a65398cac",
+   "location": ".claude/worktrees/phase10b3-knowledge-guided-evidence"
+  },
+  {
+   "checkout": "phase10b4-vlm-grounding",
+   "branch": "research/phase10b4-vlm-grounding",
+   "head": "5b1a262397c2dbf24d2aee08e94ba0cc56cc4384",
+   "location": ".claude/worktrees/phase10b4-vlm-grounding"
+  },
+  {
    "checkout": "phase8-knowledge-utilization",
    "branch": "research/hospi-g3-benchmark",
-   "head": "a92ff2cd8b1d0a7ff237be09222757e922b39125",
+   "head": "3201cd750a6e24bf0737d030a01884bc678c4117",
    "location": ".claude/worktrees/phase8-knowledge-utilization"
   }
  ],
  "sources": [
-  {
-   "location": "git:research/hospi-g3-benchmark:reports/hospi_g3_benchmark_results.md",
-   "kind": "md",
-   "checkout": "git:research/hospi-g3-benchmark",
-   "checkout_branch": "research/hospi-g3-benchmark",
-   "tracked": true,
-   "last_commit": "5a745553e050cceb473bef88811082c970086c02",
-   "sha256": "82baf031d9c187030663314d1da8a1197fe2ea96fb46bf1f57e526797ef9fe21",
-   "size_bytes": 9612,
-   "status": "REPORT_ONLY",
-   "used_by": [
-    "G3"
-   ],
-   "notes": [],
-   "change_status": null
-  },
-  {
-   "location": "git:research/hospi-g3-benchmark:reports/hospi_g3_results.csv",
-   "kind": "csv",
-   "checkout": "git:research/hospi-g3-benchmark",
-   "checkout_branch": "research/hospi-g3-benchmark",
-   "tracked": true,
-   "last_commit": "5a745553e050cceb473bef88811082c970086c02",
-   "sha256": "873b536b4a00a4d0f4dc1f3520fb7d9ff3d21cc0f67362b1268ced08e336d38a",
-   "size_bytes": 6005,
-   "status": "REPORT_ONLY",
-   "used_by": [
-    "G3"
-   ],
-   "notes": [],
-   "change_status": null
-  },
   {
    "location": "git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md",
    "kind": "md",
@@ -7293,6 +7273,440 @@
    "change_status": null
   },
   {
+   "location": "wt:phase10b3-knowledge-guided-evidence:SurgIR_Bench/reports/benchmark_verification_failed.json",
+   "kind": "json",
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "checkout_branch": "research/phase10b3-knowledge-guided-evidence",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "3905202b8b3c4086f8f374c8109651e1ae45bf61539992d28a3fa14f4c424641",
+   "size_bytes": 367,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "audit / plan / manifest (no recognition result)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:SurgIR_Bench/reports/phase10b3_eval.json",
+   "kind": "json",
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "checkout_branch": "research/phase10b3-knowledge-guided-evidence",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "19522c7f08bdb71a8afa39e3143c6594da6aaf0f5d4de9dc3277e7b25e72c8b3",
+   "size_bytes": 844939,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "not imported by any adapter"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:SurgIR_Bench/retrieval/phase10b3_dev_v2/evidence/pairs.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "checkout_branch": "research/phase10b3-knowledge-guided-evidence",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "200bbcdebc8fab8a8b207a282c6e9ab97d582c4d289f8368117390737e81bd7a",
+   "size_bytes": 3141669,
+   "status": "REFERENCED",
+   "used_by": [
+    "P10B3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10a_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "checkout_branch": "research/phase10b3-knowledge-guided-evidence",
+   "tracked": true,
+   "last_commit": "f7b69576bea95f869de07791bdf0dc13105cd5d4",
+   "sha256": "7456b450af9de32db2f8ba1758500a461227ac1ef8e7acdeeb069c64d5529163",
+   "size_bytes": 17635,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10aplus_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "checkout_branch": "research/phase10b3-knowledge-guided-evidence",
+   "tracked": true,
+   "last_commit": "d9c3f61564284d5e3bde7a3f133b2ac56dc00ba8",
+   "sha256": "29c9ef13c1ecb852a712e03c5ef6fc27629a7db89b4e84efccdb98db1abfb67a",
+   "size_bytes": 16653,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10b0_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "checkout_branch": "research/phase10b3-knowledge-guided-evidence",
+   "tracked": true,
+   "last_commit": "b94a4f4432f080e2a2f0a5925ad94472e4e8e710",
+   "sha256": "c9f5c40ba1bf775bb6924a24636f7727358792ee87990aef795437f099bfa806",
+   "size_bytes": 12595,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10b1_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "checkout_branch": "research/phase10b3-knowledge-guided-evidence",
+   "tracked": true,
+   "last_commit": "71f80e423d83abdcb4336829227d945c70c00e37",
+   "sha256": "95935b1754f030c0d575ca7504b2065a73ae57997068d987a4fb7466dab7c580",
+   "size_bytes": 12859,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10b2_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "checkout_branch": "research/phase10b3-knowledge-guided-evidence",
+   "tracked": true,
+   "last_commit": "4bb6db776ef7af955871f80df33712a593fa76ff",
+   "sha256": "feb0f9151e0a841a2db3b444fb1593a53055d02bd3aafeddf6e05bbfac023a90",
+   "size_bytes": 11065,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10b3_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "checkout_branch": "research/phase10b3-knowledge-guided-evidence",
+   "tracked": true,
+   "last_commit": "4e177cd78426cb09f3883e877005a1fca4c8da7c",
+   "sha256": "113e5b50d11aca3433f169add2e4c61699f413571c62ccd0f196404704475ba4",
+   "size_bytes": 8505,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10b3_registry_summary.json",
+   "kind": "json",
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "checkout_branch": "research/phase10b3-knowledge-guided-evidence",
+   "tracked": true,
+   "last_commit": "ea959a30e801d54cf7813d85d5eb921a65398cac",
+   "sha256": "464b24a5988a3d2f64600bae4ee7432e201735da5d6b7b61eaecfc3d61952ea6",
+   "size_bytes": 36100,
+   "status": "PARSED",
+   "used_by": [
+    "P10B3",
+    "standard-import"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase8_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b3-knowledge-guided-evidence",
+   "checkout_branch": "research/phase10b3-knowledge-guided-evidence",
+   "tracked": true,
+   "last_commit": "744a61268ffe45023490b408753976def9aedee2",
+   "sha256": "fac942129142de358b148e870af4b02319451346ef599dfb57b03673a6ab98a4",
+   "size_bytes": 11889,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:SurgIR_Bench/reports/benchmark_verification_failed.json",
+   "kind": "json",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "cba85d8d667dd0d261acbb65c88e86e589f4a5d7e75948cf0ed6feeffcfc2e38",
+   "size_bytes": 367,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "audit / plan / manifest (no recognition result)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:SurgIR_Bench/reports/phase10b3_eval.json",
+   "kind": "json",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "19522c7f08bdb71a8afa39e3143c6594da6aaf0f5d4de9dc3277e7b25e72c8b3",
+   "size_bytes": 844939,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "not imported by any adapter"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:SurgIR_Bench/reports/phase10b4_pilot_stats.json",
+   "kind": "json",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "6ad8bccbb31b20d4f6e00258a0e823c0ad4c59dfceb82cfe0774b4c9de1fc6a2",
+   "size_bytes": 15812,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "not imported by any adapter"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:SurgIR_Bench/retrieval/phase10b4_dev_v2/grounding/pilot.json",
+   "kind": "json",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "c17d130c9bed9040c4cf91883843b0911424865642dcce3de6e5892fdd64b5d9",
+   "size_bytes": 217250,
+   "status": "REFERENCED",
+   "used_by": [
+    "P10B4"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:SurgIR_Bench/retrieval/phase10b4_dev_v2/grounding/smoke.json",
+   "kind": "json",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "cd970868fd55353ecf46d7c9e3cb75186a66fe5529d052f306d8caf98e89a394",
+   "size_bytes": 9521,
+   "status": "REFERENCED",
+   "used_by": [
+    "P10B4"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:SurgIR_Bench/retrieval/phase10b4_dev_v2/grounding_a1/pilot.json",
+   "kind": "json",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "f4ad376429268b6290b130e2ddbcdcd5e98a4f4107d7685d47b98c3a7f7ebfd6",
+   "size_bytes": 234316,
+   "status": "REFERENCED",
+   "used_by": [
+    "P10B4"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:SurgIR_Bench/retrieval/phase10b4_dev_v2/grounding_a1/smoke.json",
+   "kind": "json",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "b7e31bb1daa8196b81d6e916541c8d2cc30f259a6542ebeb56fb39ab4604a52e",
+   "size_bytes": 12207,
+   "status": "REFERENCED",
+   "used_by": [
+    "P10B4"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:SurgIR_Bench/retrieval/phase10b4_dev_v2/pilot/historical.json",
+   "kind": "json",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "8e435c0803a1dc4cc5c6f285f82af912ded64e8d36a5b1efab52e19e14844d2a",
+   "size_bytes": 220704,
+   "status": "REFERENCED",
+   "used_by": [
+    "P10B4"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10a_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": true,
+   "last_commit": "f7b69576bea95f869de07791bdf0dc13105cd5d4",
+   "sha256": "7456b450af9de32db2f8ba1758500a461227ac1ef8e7acdeeb069c64d5529163",
+   "size_bytes": 17635,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10aplus_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": true,
+   "last_commit": "d9c3f61564284d5e3bde7a3f133b2ac56dc00ba8",
+   "sha256": "29c9ef13c1ecb852a712e03c5ef6fc27629a7db89b4e84efccdb98db1abfb67a",
+   "size_bytes": 16653,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10b0_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": true,
+   "last_commit": "b94a4f4432f080e2a2f0a5925ad94472e4e8e710",
+   "sha256": "c9f5c40ba1bf775bb6924a24636f7727358792ee87990aef795437f099bfa806",
+   "size_bytes": 12595,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10b1_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": true,
+   "last_commit": "71f80e423d83abdcb4336829227d945c70c00e37",
+   "sha256": "95935b1754f030c0d575ca7504b2065a73ae57997068d987a4fb7466dab7c580",
+   "size_bytes": 12859,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10b2_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": true,
+   "last_commit": "4bb6db776ef7af955871f80df33712a593fa76ff",
+   "sha256": "feb0f9151e0a841a2db3b444fb1593a53055d02bd3aafeddf6e05bbfac023a90",
+   "size_bytes": 11065,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10b3_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": true,
+   "last_commit": "4e177cd78426cb09f3883e877005a1fca4c8da7c",
+   "sha256": "113e5b50d11aca3433f169add2e4c61699f413571c62ccd0f196404704475ba4",
+   "size_bytes": 8505,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10b4_registry_summary.json",
+   "kind": "json",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": true,
+   "last_commit": "5b1a262397c2dbf24d2aee08e94ba0cc56cc4384",
+   "sha256": "b59f471003dcdcc29f73fbedd971d4717de1bd0788e99d8cf36a4a9debae707b",
+   "size_bytes": 28319,
+   "status": "PARSED",
+   "used_by": [
+    "P10B4",
+    "standard-import"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase8_final_summary.md",
+   "kind": "md",
+   "checkout": "phase10b4-vlm-grounding",
+   "checkout_branch": "research/phase10b4-vlm-grounding",
+   "tracked": true,
+   "last_commit": "744a61268ffe45023490b408753976def9aedee2",
+   "sha256": "fac942129142de358b148e870af4b02319451346ef599dfb57b03673a6ab98a4",
+   "size_bytes": 11889,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "phase summary report (values imported from the phase's evaluation JSON)"
+   ],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
    "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/reports/benchmark_verification_failed.json",
    "kind": "json",
    "checkout": "phase8-knowledge-utilization",
@@ -7315,14 +7729,14 @@
    "checkout_branch": "research/hospi-g3-benchmark",
    "tracked": false,
    "last_commit": null,
-   "sha256": "337fc501612e35691340b1ce12dad78175a053406ec8d50bf02b75b2b972a386",
-   "size_bytes": 130754,
-   "status": "PARSED",
-   "used_by": [
-    "G3"
+   "sha256": "6394d7ee952b6b11ff4f1c0afcab0425006eb359cff4fdc242777a84f129f4e3",
+   "size_bytes": 417589,
+   "status": "DISCOVERED_UNPARSED",
+   "used_by": [],
+   "notes": [
+    "not imported by any adapter"
    ],
-   "notes": [],
-   "change_status": null
+   "change_status": "CHANGED_SINCE_PREVIOUS_BUILD"
   },
   {
    "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/reports/phase8_eval.json",
@@ -7357,148 +7771,373 @@
    "change_status": null
   },
   {
-   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B12",
-   "kind": "dir",
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_B05/hospi_g3/20261210-154208_clip/predictions.jsonl",
+   "kind": "jsonl",
    "checkout": "phase8-knowledge-utilization",
    "checkout_branch": "research/hospi-g3-benchmark",
-   "tracked": null,
+   "tracked": false,
    "last_commit": null,
-   "sha256": null,
-   "size_bytes": null,
+   "sha256": "aa6b3a7cfdc086e1fd8d7bef09ef2a6589584c822678738d5ed5f87ec44494f6",
+   "size_bytes": 26163563,
    "status": "REFERENCED",
    "used_by": [
     "G3"
    ],
    "notes": [],
-   "change_status": null
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
   },
   {
-   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B13",
-   "kind": "dir",
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_B06/hospi_g3/20261210-154309_siglip2/predictions.jsonl",
+   "kind": "jsonl",
    "checkout": "phase8-knowledge-utilization",
    "checkout_branch": "research/hospi-g3-benchmark",
-   "tracked": null,
+   "tracked": false,
    "last_commit": null,
-   "sha256": null,
-   "size_bytes": null,
+   "sha256": "c99a49ce7fb1127f7cd5a7afea9a71f9701929ee63ce1ab2240daa2aac1d7cc6",
+   "size_bytes": 26082838,
    "status": "REFERENCED",
    "used_by": [
     "G3"
    ],
    "notes": [],
-   "change_status": null
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
   },
   {
-   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B14",
-   "kind": "dir",
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_B07/local/Qwen3.5-9B/20261210-074433_4b29ae66/predictions.jsonl",
+   "kind": "jsonl",
    "checkout": "phase8-knowledge-utilization",
    "checkout_branch": "research/hospi-g3-benchmark",
-   "tracked": null,
+   "tracked": false,
    "last_commit": null,
-   "sha256": null,
-   "size_bytes": null,
+   "sha256": "a8602af17e8a56c032ac44b44fce3458edd6f89773556f1d4b2a4ca1c4a207eb",
+   "size_bytes": 6040231,
    "status": "REFERENCED",
    "used_by": [
     "G3"
    ],
    "notes": [],
-   "change_status": null
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
   },
   {
-   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B15",
-   "kind": "dir",
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_B08/api/qwen4-max/20261210-122141_2b957e8d/predictions.jsonl",
+   "kind": "jsonl",
    "checkout": "phase8-knowledge-utilization",
    "checkout_branch": "research/hospi-g3-benchmark",
-   "tracked": null,
+   "tracked": false,
    "last_commit": null,
-   "sha256": null,
-   "size_bytes": null,
+   "sha256": "929555267f046eb1b20fed3b33fecc34a2e837ace8a5503e49f6164612833a4c",
+   "size_bytes": 7897282,
    "status": "REFERENCED",
    "used_by": [
     "G3"
    ],
    "notes": [],
-   "change_status": null
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
   },
   {
-   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B18",
-   "kind": "dir",
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_B09/local/Qwen3.5-9B/20261210-102412_ce37a8a8/predictions.jsonl",
+   "kind": "jsonl",
    "checkout": "phase8-knowledge-utilization",
    "checkout_branch": "research/hospi-g3-benchmark",
-   "tracked": null,
+   "tracked": false,
    "last_commit": null,
-   "sha256": null,
-   "size_bytes": null,
+   "sha256": "18a48a932fd277f1274781b738decb3ef27266af8e2fde0041dc57d327835feb",
+   "size_bytes": 27904059,
    "status": "REFERENCED",
    "used_by": [
     "G3"
    ],
    "notes": [],
-   "change_status": null
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
   },
   {
-   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B19",
-   "kind": "dir",
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_B10/local/Qwen3.5-9B/20261210-234033_2ac0b2ea/predictions.jsonl",
+   "kind": "jsonl",
    "checkout": "phase8-knowledge-utilization",
    "checkout_branch": "research/hospi-g3-benchmark",
-   "tracked": null,
+   "tracked": false,
    "last_commit": null,
-   "sha256": null,
-   "size_bytes": null,
+   "sha256": "7d5dfeca81d6e60cbaefc4f31bd2250d1d1e22aa7b69a87029a584f96a66b353",
+   "size_bytes": 13066400,
    "status": "REFERENCED",
    "used_by": [
     "G3"
    ],
    "notes": [],
-   "change_status": null
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
   },
   {
-   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B20",
-   "kind": "dir",
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_B11/local/Qwen3.5-9B/20261211-024252_dab04490/predictions.jsonl",
+   "kind": "jsonl",
    "checkout": "phase8-knowledge-utilization",
    "checkout_branch": "research/hospi-g3-benchmark",
-   "tracked": null,
+   "tracked": false,
    "last_commit": null,
-   "sha256": null,
-   "size_bytes": null,
+   "sha256": "ebb0377919cc1fe8a6b5375861041ab4fc3ddd9811a8465e92488880d49cecb2",
+   "size_bytes": 12179346,
    "status": "REFERENCED",
    "used_by": [
     "G3"
    ],
    "notes": [],
-   "change_status": null
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
   },
   {
-   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B21",
-   "kind": "dir",
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_B16/hospi_g3/20261211-140459_b16/predictions.jsonl",
+   "kind": "jsonl",
    "checkout": "phase8-knowledge-utilization",
    "checkout_branch": "research/hospi-g3-benchmark",
-   "tracked": null,
+   "tracked": false,
    "last_commit": null,
-   "sha256": null,
-   "size_bytes": null,
+   "sha256": "5cf404bf538ed6080e31ab9ad005250056a13b6d7a4a4d61e5515225f2d9a76e",
+   "size_bytes": 31129538,
    "status": "REFERENCED",
    "used_by": [
     "G3"
    ],
    "notes": [],
-   "change_status": null
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
   },
   {
-   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B22",
-   "kind": "dir",
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_B17/hospi_g3/20261211-165244_b17/predictions.jsonl",
+   "kind": "jsonl",
    "checkout": "phase8-knowledge-utilization",
    "checkout_branch": "research/hospi-g3-benchmark",
-   "tracked": null,
+   "tracked": false,
    "last_commit": null,
-   "sha256": null,
-   "size_bytes": null,
+   "sha256": "47742b03e499786d6a33e3373e3be8b3c1c6ce6dea9cbb8b1027d24165e719fd",
+   "size_bytes": 29410580,
    "status": "REFERENCED",
    "used_by": [
     "G3"
    ],
    "notes": [],
-   "change_status": null
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_supervised/HOSPI_G3_B01/hospi_g3/20261210-151455_seed42/predictions.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "c81b6e5cfc9354a7d25e3bfaeec3fba452fa6dfb694294d46f61265bd46ed253",
+   "size_bytes": 1763608,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_supervised/HOSPI_G3_B02/hospi_g3/20261210-152413_seed42/predictions.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "b854fae669bae79faa8f39b157c1210ff58c8fef76bd82ab6d88c3745208e423",
+   "size_bytes": 1761150,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_supervised/HOSPI_G3_B03/hospi_g3/20261210-153349_seed42/predictions.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "baa344b38cfe41226a3da26f44d7728a1ae992e3601acd5dc5aae7cd1590c2dd",
+   "size_bytes": 1847598,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/results/HOSPI_G3_supervised/HOSPI_G3_B04/hospi_g3/20261210-153800_seed42/predictions.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "6c45e64dd0ac8770b6923a08b92c677227d86ea79e4ddec609d8d019c833eb7e",
+   "size_bytes": 1811034,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B12/rankings.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "3c1b0f3b99f158f897407518634dbe0c253db63c8645ab61728d60266812c83a",
+   "size_bytes": 21999966,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B13/rankings.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "22071c5cb18f133ff49a6a59005972175c879c4f3fdb5dd91e471a0ce3b17469",
+   "size_bytes": 21999834,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B14/rankings.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "c46db13ecb5720022127cb157dd42bc7ab0fc4adfbb5e5db8a5a3ca47126015c",
+   "size_bytes": 22000126,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B15/rankings.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "9b901c9d4493ada735778e74ab4b9c3574253decb6094aaa5b4c87b54459b86a",
+   "size_bytes": 22000575,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B18/rankings.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "1ce4b83b92f29d5f64ec8eef8a2e5d66206b3e8c7b9b663cedf6d3469e02506a",
+   "size_bytes": 22000352,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B19/rankings.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "bac3749e2a845500b71e1d361819230c92fc83cd86751a9e154cfa29f3484ab6",
+   "size_bytes": 22000273,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B20/rankings.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "2bdbcabbef8e8cd5c06e60ca82a4cf68e2ab7b40082dcda0b4207fddfcdd8baf",
+   "size_bytes": 21999884,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B21/rankings.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "208221bc23c2ba7f360272cc6a7e8aeb12d1c9627055a73a8697bde874b57467",
+   "size_bytes": 22000274,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/retrieval/hospi_g3/B22/rankings.jsonl",
+   "kind": "jsonl",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": false,
+   "last_commit": null,
+   "sha256": "3f8f9a88342984d30e21f23e02626f40a98a08a9f8bdd58cec1c5744a24d5a8f",
+   "size_bytes": 22000159,
+   "status": "REFERENCED",
+   "used_by": [
+    "G3"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:reports/hospi_g3_registry_summary.json",
+   "kind": "json",
+   "checkout": "phase8-knowledge-utilization",
+   "checkout_branch": "research/hospi-g3-benchmark",
+   "tracked": true,
+   "last_commit": "3201cd750a6e24bf0737d030a01884bc678c4117",
+   "sha256": "8635c4962770787fde132ac7b0ceefadb729e549b8f2b13e912691be54040e88",
+   "size_bytes": 432118,
+   "status": "PARSED",
+   "used_by": [
+    "G3",
+    "standard-import"
+   ],
+   "notes": [],
+   "change_status": "NEW_SINCE_PREVIOUS_BUILD"
   },
   {
    "location": "wt:phase8-knowledge-utilization:reports/phase8_final_summary.md",
@@ -8272,9 +8911,109 @@
    "sha256": "fac942129142de358b148e870af4b02319451346ef599dfb57b03673a6ab98a4"
   },
   {
+   "location": "wt:phase10b3-knowledge-guided-evidence:SurgIR_Bench/reports/benchmark_verification_failed.json",
+   "reason": "audit / plan / manifest (no recognition result)",
+   "sha256": "3905202b8b3c4086f8f374c8109651e1ae45bf61539992d28a3fa14f4c424641"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:SurgIR_Bench/reports/phase10b3_eval.json",
+   "reason": "not imported by any adapter",
+   "sha256": "19522c7f08bdb71a8afa39e3143c6594da6aaf0f5d4de9dc3277e7b25e72c8b3"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10a_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "7456b450af9de32db2f8ba1758500a461227ac1ef8e7acdeeb069c64d5529163"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10aplus_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "29c9ef13c1ecb852a712e03c5ef6fc27629a7db89b4e84efccdb98db1abfb67a"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10b0_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "c9f5c40ba1bf775bb6924a24636f7727358792ee87990aef795437f099bfa806"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10b1_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "95935b1754f030c0d575ca7504b2065a73ae57997068d987a4fb7466dab7c580"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10b2_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "feb0f9151e0a841a2db3b444fb1593a53055d02bd3aafeddf6e05bbfac023a90"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase10b3_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "113e5b50d11aca3433f169add2e4c61699f413571c62ccd0f196404704475ba4"
+  },
+  {
+   "location": "wt:phase10b3-knowledge-guided-evidence:reports/phase8_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "fac942129142de358b148e870af4b02319451346ef599dfb57b03673a6ab98a4"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:SurgIR_Bench/reports/benchmark_verification_failed.json",
+   "reason": "audit / plan / manifest (no recognition result)",
+   "sha256": "cba85d8d667dd0d261acbb65c88e86e589f4a5d7e75948cf0ed6feeffcfc2e38"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:SurgIR_Bench/reports/phase10b3_eval.json",
+   "reason": "not imported by any adapter",
+   "sha256": "19522c7f08bdb71a8afa39e3143c6594da6aaf0f5d4de9dc3277e7b25e72c8b3"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:SurgIR_Bench/reports/phase10b4_pilot_stats.json",
+   "reason": "not imported by any adapter",
+   "sha256": "6ad8bccbb31b20d4f6e00258a0e823c0ad4c59dfceb82cfe0774b4c9de1fc6a2"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10a_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "7456b450af9de32db2f8ba1758500a461227ac1ef8e7acdeeb069c64d5529163"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10aplus_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "29c9ef13c1ecb852a712e03c5ef6fc27629a7db89b4e84efccdb98db1abfb67a"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10b0_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "c9f5c40ba1bf775bb6924a24636f7727358792ee87990aef795437f099bfa806"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10b1_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "95935b1754f030c0d575ca7504b2065a73ae57997068d987a4fb7466dab7c580"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10b2_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "feb0f9151e0a841a2db3b444fb1593a53055d02bd3aafeddf6e05bbfac023a90"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase10b3_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "113e5b50d11aca3433f169add2e4c61699f413571c62ccd0f196404704475ba4"
+  },
+  {
+   "location": "wt:phase10b4-vlm-grounding:reports/phase8_final_summary.md",
+   "reason": "phase summary report (values imported from the phase's evaluation JSON)",
+   "sha256": "fac942129142de358b148e870af4b02319451346ef599dfb57b03673a6ab98a4"
+  },
+  {
    "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/reports/benchmark_verification_failed.json",
    "reason": "audit / plan / manifest (no recognition result)",
    "sha256": "ddffdd83efd1cb11d6b08e57ff4caf0326e1ffec5d856335592bd24129b299b5"
+  },
+  {
+   "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/reports/hospi_g3_eval.json",
+   "reason": "not imported by any adapter",
+   "sha256": "6394d7ee952b6b11ff4f1c0afcab0425006eb359cff4fdc242777a84f129f4e3"
   },
   {
    "location": "wt:phase8-knowledge-utilization:SurgIR_Bench/reports/phase8_net_vs_r14.json",
@@ -8282,6 +9021,25 @@
    "sha256": "e136853ac630c5a1008d655f07cda94a0fe2e7f2c7df37174619d0f009d6f6b8"
   }
  ],
- "standard_imports": [],
+ "standard_imports": [
+  "wt:phase8-knowledge-utilization:reports/hospi_g3_registry_summary.json",
+  "wt:phase10b3-knowledge-guided-evidence:reports/phase10b3_registry_summary.json",
+  "wt:phase10b4-vlm-grounding:reports/phase10b4_registry_summary.json"
+ ],
+ "resolved_placeholders": [
+  "G3:B01|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:SUP24",
+  "G3:B02|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:SUP24",
+  "G3:B03|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:SUP24",
+  "G3:B04|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:SUP24",
+  "G3:B05|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:G3_125",
+  "G3:B06|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:G3_125",
+  "G3:B07|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:OPEN_GENERATIVE",
+  "G3:B08|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:OPEN_GENERATIVE",
+  "G3:B09|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:OPEN_GENERATIVE",
+  "G3:B10|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:OPEN_GENERATIVE",
+  "G3:B11|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:G3_112",
+  "G3:B16|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:G3_112",
+  "G3:B17|HOSPI-Tools:G3:G3-All|SINGLE_IMAGE|?:?:G3_125"
+ ],
  "rehash_mismatches": []
 }

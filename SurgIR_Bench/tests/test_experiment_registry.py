@@ -108,6 +108,31 @@ def test_standardized_summary_import(tmp_path):
     assert r["l2_accuracy"] is None
 
 
+def test_summary_copies_and_catalogued_phase(tmp_path, monkeypatch):
+    """One summary per phase code (the copy on the phase's own branch wins); a catalogued phase takes the summary's facts."""
+    from surgir_bench.experiment_registry.phases import PHASES
+    monkeypatch.setitem(PHASES, "P10B1", dict(PHASES["P10B1"]))   # restored after the test
+    label = PHASES["P10B1"]["label"]
+    doc = {"schema": "surgir-experiment-result/v1",
+           "phase": {"code": "P10B1", "branch": "research/own", "results_commit": "abc1234", "outcome": "final outcome", "label": ""},
+           "records": [{"original_method_id": "Z9@top", "canonical_method_name": "zz9", "status": "COMPLETED",
+                        "dataset": "UFG-SIC", "dataset_group": "dev_v2", "input_view": "TOPCAM_ONLY", "is_strict_single_view": True,
+                        "experiment_role": "MAIN_METHOD", "l2_accuracy": 0.5}]}
+    for name in ("copy", "own"):
+        d = tmp_path / name / "reports"
+        d.mkdir(parents=True)
+        (d / "p_registry_summary.json").write_text(json.dumps(doc))
+    L = Locator(REPO)
+    L.worktrees = {"copy": tmp_path / "copy", "own": tmp_path / "own"}
+    L.worktree_branch = {"copy": "research/other", "own": "research/own"}
+    ctx = Ctx(L)
+    assert B.import_standard_summaries(ctx) == ["wt:own:reports/p_registry_summary.json"]
+    (r,) = ctx.records
+    assert r["git_commit"] == "abc1234" and r["git_branch"] == "research/own"
+    assert PHASES["P10B1"]["outcome"] == "final outcome" and PHASES["P10B1"]["label"] == label   # empty fields keep the catalogue
+    assert any("identical copy" in n["note"] for n in ctx.notes)
+
+
 def _real_sources_available() -> bool:
     L = Locator(REPO)
     return L.exists("main:SurgIR_Bench/reports/benchmark_phase1_results.json")
@@ -128,9 +153,16 @@ def test_full_build_is_deterministic_and_valid(tmp_path):
     for f in ("experiment_registry.json", "experiment_registry.csv", "method_registry.yaml", "source_manifest.json",
               "registry_summary.json", "topcam_only_results.md", "comparable_leaderboards.md", "index.html"):
         assert (outs[0] / f).read_bytes() == (outs[1] / f).read_bytes(), f
-    # rebuilding over an existing registry with unchanged sources is a fixed point (no duplicates, nothing carried over)
+    # rebuilding over an existing registry with unchanged sources is a fixed point (no duplicates, nothing carried over);
+    # a placeholder of the previous build that no adapter emits any more is resolved, not carried over
+    prev = json.loads((outs[0] / "experiment_registry.json").read_text())
+    ph = dict(next(r for r in prev["records"] if r["status"] != "COMPLETED" and not r["source_file"]))
+    ph["record_id"] = "G3:B99|resolved-placeholder-test"
+    prev["records"].append(ph)
+    (outs[0] / "experiment_registry.json").write_text(json.dumps(prev))
     res = B.build(outs[0], REPO)
     assert not res["carried_over"] and not res["changed"]
+    assert res["resolved_placeholders"] == ["G3:B99|resolved-placeholder-test"]
     ids = [r["record_id"] for r in res["records"]]
     assert len(ids) == len(set(ids))
     checks = run_checks(outs[1], REPO)

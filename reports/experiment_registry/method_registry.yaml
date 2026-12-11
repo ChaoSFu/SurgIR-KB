@@ -471,23 +471,29 @@ methods:
     cross_phase_canonical: true
     aliases:
       - "BP1:B05"
+      - "G3:B05"
       - "HOSPI3:B05"
     method_config_hash:
+      - 27dcc6398b22c068
+      - 4270480be0016b26
       - 6d67b26cba2cff0f
       - b0059b2afe5147cb
     phases:
       - BP1
       - HOSPI3
+      - G3
     kb_versions:
       - none (type names only)
     candidate_spaces:
+      - G3_112
+      - G3_125
       - KB94
       - KB94_DEV_SEEN24
     views:
       - DUAL_VIEW
       - SINGLE_IMAGE
       - TOPCAM_ONLY
-    n_records: 8
+    n_records: 16
     components:
       image_encoder: openai/clip-vit-base-patch16
       text_encoder: openai/clip-vit-base-patch16 (text tower)
@@ -541,7 +547,7 @@ methods:
     aliases:
       - "G3:B12"
     method_config_hash:
-      - 062a4dcb33b244d2
+      - d2d0f30e70793a45
     phases:
       - G3
     kb_versions:
@@ -552,6 +558,7 @@ methods:
       - SINGLE_IMAGE
     n_records: 5
     components:
+      image_encoder: facebook/dinov2-base
       training_regime: TRAINING_FREE
   - canonical_method_name: Discriminative-attribute Global RRF (F-A07)
     method_family: global retrieval
@@ -593,7 +600,7 @@ methods:
     aliases:
       - "G3:B20"
     method_config_hash:
-      - 467c774b533052ab
+      - 1c2b3b047c57df00
     phases:
       - G3
     kb_versions:
@@ -605,6 +612,8 @@ methods:
     n_records: 5
     components:
       image_encoder: google/siglip2-base-patch16-384
+      fusion_method: RRF
+      rrf_k: 60
       training_regime: TRAINING_FREE
   - canonical_method_name: EfficientNet-B7 Fine-tuning
     method_family: supervised
@@ -631,11 +640,13 @@ methods:
     description: "EfficientNet-B7 Fine-tuning trained on the 94 dev_v2 TopCam images (3 seeds), single-image inference"
     cross_phase_canonical: false
     aliases:
+      - "G3:B02"
       - "HOSPI3:B02"
     method_config_hash:
       - c82a79a786611898
     phases:
       - HOSPI3
+      - G3
     kb_versions:
       - none
     candidate_spaces:
@@ -643,7 +654,7 @@ methods:
     views:
       - SINGLE_IMAGE
       - TOPCAM_ONLY
-    n_records: 5
+    n_records: 10
     components:
       image_encoder: torchvision efficientnet_b7 (lukemelas)
       training_regime: FULL_FINE_TUNING
@@ -693,11 +704,13 @@ methods:
     description: "EfficientNet-B7 Linear Probe trained on the 94 dev_v2 TopCam images (3 seeds), single-image inference"
     cross_phase_canonical: false
     aliases:
+      - "G3:B01"
       - "HOSPI3:B01"
     method_config_hash:
       - c69bbf155186dd3b
     phases:
       - HOSPI3
+      - G3
     kb_versions:
       - none
     candidate_spaces:
@@ -705,7 +718,7 @@ methods:
     views:
       - SINGLE_IMAGE
       - TOPCAM_ONLY
-    n_records: 5
+    n_records: 10
     components:
       image_encoder: torchvision efficientnet_b7 (lukemelas)
       training_regime: LINEAR_PROBE
@@ -869,28 +882,55 @@ methods:
       vlm_model: "Qwen3.5-9B (local, bf16)"
       global_i2i: DINOv2 FineG KB mean vectors
       training_regime: TRAINING_FREE
+  - canonical_method_name: "FineG-RAG (adapted, E3 01500004) + G3 extension [57 G3 references]"
+    method_family: RAG VLM
+    description: "DINOv2 FineG KB (373 + 57 G3 references, 112 types) top-1 group + Qwen3.5-9B"
+    cross_phase_canonical: false
+    aliases:
+      - "G3:B10"
+    method_config_hash:
+      - eb5d4ab618228b18
+    phases:
+      - G3
+    kb_versions:
+      - FineG KB v1 + G3 references
+    candidate_spaces:
+      - OPEN_GENERATIVE
+    views:
+      - SINGLE_IMAGE
+    n_records: 5
+    components:
+      image_encoder: facebook/dinov2-base
+      vlm_model: "Qwen3.5-9B (local, bf16)"
+      global_i2i: DINOv2 FineG KB mean vectors
+      training_regime: TRAINING_FREE
   - canonical_method_name: G2D (CLIP)
     method_family: RAG VLM
     description: G2D re-implementation with CLIP
     cross_phase_canonical: true
     aliases:
       - "BP1:B17"
+      - "G3:B17"
       - "HOSPI3:B17"
     method_config_hash:
       - 5d7eda691b78927b
+      - 630e5c6590b57418
       - 84e5991b1dee7583
     phases:
       - BP1
       - HOSPI3
+      - G3
     kb_versions:
       - KB v1
+      - none (type names only)
     candidate_spaces:
+      - G3_125
       - KB94
     views:
       - DUAL_VIEW
       - SINGLE_IMAGE
       - TOPCAM_ONLY
-    n_records: 5
+    n_records: 10
     components:
       image_encoder: openai/clip-vit-base-patch16
       text_encoder: openai/clip-vit-base-patch16 (text tower)
@@ -921,240 +961,6 @@ methods:
       candidate_generator: SigLIP2 kNN
       candidate_top_k: 5
       training_regime: TRAINING_FREE
-  - canonical_method_name: "G3 B01: EfficientNet-B7 LP (TopCam models; L1 only, L2 structurally 0)"
-    method_family: G3 server baseline
-    description: "EfficientNet-B7 LP (TopCam models; L1 only, L2 structurally 0)"
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B01"
-    method_config_hash:
-      - 8ea0f0b75c1d7cae
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - SUP24
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B02: EfficientNet-B7 FT (L1 only)"
-    method_family: G3 server baseline
-    description: EfficientNet-B7 FT (L1 only)
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B02"
-    method_config_hash:
-      - b19c1528304ad6f7
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - SUP24
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B03: ViT-B/16 LP (L1 only)"
-    method_family: G3 server baseline
-    description: ViT-B/16 LP (L1 only)
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B03"
-    method_config_hash:
-      - 5c1037c9b29cba52
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - SUP24
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B04: ViT-B/16 FT (L1 only)"
-    method_family: G3 server baseline
-    description: ViT-B/16 FT (L1 only)
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B04"
-    method_config_hash:
-      - 20b01a2fc5ae6584
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - SUP24
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B05: CLIP zero-shot, 125 names"
-    method_family: G3 server baseline
-    description: "CLIP zero-shot, 125 names"
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B05"
-    method_config_hash:
-      - a081a413c559ccfc
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - G3_125
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B06: SigLIP2 zero-shot, 125 names"
-    method_family: G3 server baseline
-    description: "SigLIP2 zero-shot, 125 names"
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B06"
-    method_config_hash:
-      - a8a47e72fb95f2d6
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - G3_125
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B07: Qwen3.5-9B zero-shot"
-    method_family: G3 server baseline
-    description: Qwen3.5-9B zero-shot
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B07"
-    method_config_hash:
-      - e96c4cb8fa428376
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - OPEN_GENERATIVE
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B08: qwen4-max zero-shot (API, being piloted by the owner)"
-    method_family: G3 server baseline
-    description: "qwen4-max zero-shot (API, being piloted by the owner)"
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B08"
-    method_config_hash:
-      - 8cf94b08467ee37f
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - OPEN_GENERATIVE
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B09: Text RAG + G3 documents"
-    method_family: G3 server baseline
-    description: Text RAG + G3 documents
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B09"
-    method_config_hash:
-      - 206040995b2fc2ea
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - OPEN_GENERATIVE
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B10: FineG-RAG + G3 references"
-    method_family: G3 server baseline
-    description: FineG-RAG + G3 references
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B10"
-    method_config_hash:
-      - ef0516c2d2b00b79
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - OPEN_GENERATIVE
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B11: SurgIR-V on the extended R14 (LLM Clean) top 5"
-    method_family: G3 server baseline
-    description: SurgIR-V on the extended R14 (LLM Clean) top 5
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B11"
-    method_config_hash:
-      - de5d1a7dbb0851e6
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - G3_112
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B16: RAR with 57 G3 reference images"
-    method_family: G3 server baseline
-    description: RAR with 57 G3 reference images
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B16"
-    method_config_hash:
-      - ed3383ac4d9bf4e6
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - G3_112
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
-  - canonical_method_name: "G3 B17: G2D with 125 names"
-    method_family: G3 server baseline
-    description: G2D with 125 names
-    cross_phase_canonical: false
-    aliases:
-      - "G3:B17"
-    method_config_hash:
-      - 8daf762d4e2c695b
-    phases:
-      - G3
-    kb_versions:
-      - "?"
-    candidate_spaces:
-      - G3_125
-    views:
-      - SINGLE_IMAGE
-    n_records: 1
-    components: {}
   - canonical_method_name: "G3 oracle: best of SigLIP2 I2I / I2T"
     method_family: oracle
     description: null
@@ -1162,17 +968,368 @@ methods:
     aliases:
       - "G3:ORACLE-B13+B14"
     method_config_hash:
-      - 645223161f6d92d7
+      - e02a5e5517f7fd20
     phases:
       - G3
     kb_versions:
-      - KB v1 + HOSPI G3 extension
+      - KB v1 + G3 extension
     candidate_spaces:
       - G3_112
     views:
       - SINGLE_IMAGE
     n_records: 5
     components:
+      training_regime: TRAINING_FREE
+  - canonical_method_name: Historical part localization G00
+    method_family: mask + PCA part localization
+    description: R03 gfg_v2 mask + PCA axial parts; working end / handle by two SigLIP2 templates (10B.3)
+    cross_phase_canonical: false
+    aliases:
+      - "P10B4:G00@pilot-query"
+      - "P10B4:G00@pilot-reference"
+    method_config_hash:
+      - a41dc64c4ed48283
+      - e98018f0813e4551
+    phases:
+      - P10B4
+    kb_versions:
+      - none
+    candidate_spaces:
+      - "?"
+    views:
+      - SINGLE_IMAGE
+      - TOPCAM_ONLY
+    n_records: 2
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 mask + PCA axial parts
+      training_regime: TRAINING_FREE
+  - canonical_method_name: Historical part localization G01
+    method_family: mask + PCA part localization
+    description: fgp_v2 mask + PCA axial parts; working end / handle by two SigLIP2 templates (10B.3)
+    cross_phase_canonical: false
+    aliases:
+      - "P10B4:G01@pilot-query"
+      - "P10B4:G01@pilot-reference"
+    method_config_hash:
+      - 40998450f29290a5
+      - 75c7781f2153bfd6
+    phases:
+      - P10B4
+    kb_versions:
+      - none
+    candidate_spaces:
+      - "?"
+    views:
+      - SINGLE_IMAGE
+      - TOPCAM_ONLY
+    n_records: 2
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: fgp_v2 mask + PCA axial parts
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER FT02+KnowledgeParts
+    method_family: global-local fusion
+    description: "F-T02 + knowledge-guided part ranking, RRF k=60"
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:FT02+KnowledgeParts@top"
+    method_config_hash:
+      - 1ee551bec5fac38f
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      fusion_method: top-10 RRF
+      rrf_k: 60
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER FT02+UniformParts
+    method_family: global-local fusion
+    description: "F-T02 + uniform semantic part ranking, RRF k=60"
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:FT02+UniformParts@top"
+    method_config_hash:
+      - f0f9e7316e8b8900
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      fusion_method: top-10 RRF
+      rrf_k: 60
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER FT02+WorkingEnd
+    method_family: global-local fusion
+    description: "F-T02 + working-end part ranking, RRF k=60"
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:FT02+WorkingEnd@top"
+    method_config_hash:
+      - 3ce31881af84dd77
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      fusion_method: top-10 RRF
+      rrf_k: 60
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER pairwise M00
+    method_family: local part matching (pairwise mechanism)
+    description: whole R03 ROI pooled vs P00 references (= R03 ROI Global)
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:M00@top"
+    method_config_hash:
+      - 843f90ae1d169d3c
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      local_patch_matching: "pooled cosine, max over references"
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER pairwise M01
+    method_family: local part matching (pairwise mechanism)
+    description: "fixed grid regions (mask bbox, 3 intervals), mean delta"
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:M01@top"
+    method_config_hash:
+      - c7db695461252cf2
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      local_patch_matching: "pooled cosine, max over references"
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER pairwise M02
+    method_family: local part matching (pairwise mechanism)
+    description: "PCA axial regions END_A / CENTER / END_B, mean delta"
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:M02@top"
+    method_config_hash:
+      - 3c521ca9ec94dc10
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      local_patch_matching: "pooled cosine, max over references"
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER pairwise M03
+    method_family: local part matching (pairwise mechanism)
+    description: "uniform semantic parts (working end / central / handle), mean delta"
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:M03@top"
+    method_config_hash:
+      - 20f6603baa89ab89
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      local_patch_matching: "pooled cosine, max over references"
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER pairwise M03-S00
+    method_family: local part matching (pairwise mechanism)
+    description: M03 with frozen S00 token matching (pre-registered control)
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:M03-S00@top"
+    method_config_hash:
+      - 00ac139401433280
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      local_patch_matching: S00
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER pairwise M04
+    method_family: local part matching (pairwise mechanism)
+    description: fixed working end
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:M04@top"
+    method_config_hash:
+      - 2715719bfca7d7ec
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      local_patch_matching: "pooled cosine, max over references"
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER pairwise M04-S00
+    method_family: local part matching (pairwise mechanism)
+    description: M04 with frozen S00 token matching (pre-registered control)
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:M04-S00@top"
+    method_config_hash:
+      - 8b3be5e1bb361627
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      local_patch_matching: S00
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER pairwise M05
+    method_family: local part matching (pairwise mechanism)
+    description: random available semantic part (exact expectation)
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:M05@top"
+    method_config_hash:
+      - dac8cd5241981a61
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      local_patch_matching: "pooled cosine, max over references"
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
+      training_regime: TRAINING_FREE
+  - canonical_method_name: KDVER pairwise M06
+    method_family: local part matching (pairwise mechanism)
+    description: knowledge-guided semantic part (KB v1)
+    cross_phase_canonical: false
+    aliases:
+      - "P10B3:M06@top"
+    method_config_hash:
+      - bff9d1f16ebe4485
+    phases:
+      - P10B3
+    kb_versions:
+      - KB v1 + FineG KB v1
+    candidate_spaces:
+      - KB94
+    views:
+      - TOPCAM_ONLY
+    n_records: 1
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      query_roi_method: R03 gfg_v2 + PCA axial parts
+      reference_roi_method: fgp_v2 + PCA axial parts
+      local_patch_matching: "pooled cosine, max over references"
+      candidate_generator: F-T02 (TopCam)
+      candidate_top_k: 10
       training_regime: TRAINING_FREE
   - canonical_method_name: "MG1 F-R13-top_text: R12b + R13 top-view text only (RRF)"
     method_family: global retrieval (I2I + I2T RRF)
@@ -2683,7 +2840,7 @@ methods:
     aliases:
       - "G3:B18"
     method_config_hash:
-      - 9e65e6f2f0b7909b
+      - 94f4f6d39f67fe54
     phases:
       - G3
     kb_versions:
@@ -2695,6 +2852,8 @@ methods:
     n_records: 5
     components:
       image_encoder: google/siglip2-base-patch16-384
+      fusion_method: RRF
+      rrf_k: 60
       training_regime: TRAINING_FREE
   - canonical_method_name: Name + Alias I2T (T02)
     method_family: global retrieval
@@ -10857,6 +11016,7 @@ methods:
       - "BP1:B07"
       - "E1:E1"
       - "E1:E1-small30"
+      - "G3:B07"
       - "HOSPI3:B07"
       - "MG2:E1"
       - "MG3:E1"
@@ -10874,6 +11034,7 @@ methods:
       - NG5
       - BP1
       - HOSPI3
+      - G3
     kb_versions:
       - none
     candidate_spaces:
@@ -10882,9 +11043,91 @@ methods:
       - DUAL_VIEW
       - SINGLE_IMAGE
       - TOPCAM_ONLY
-    n_records: 13
+    n_records: 18
     components:
       vlm_model: "Qwen3.5-9B (local, bf16)"
+      training_regime: ZERO_SHOT
+  - canonical_method_name: Qwen3.5-9B generic grounding (amendment 1)
+    method_family: zero-shot VLM grounding
+    description: "one class-free grounding call per image: instrument (G02) and working end / handle / joint / fixture (G03)"
+    cross_phase_canonical: false
+    aliases:
+      - "P10B4:G02G03-A1@pilot-query"
+      - "P10B4:G02G03-A1@pilot-reference"
+    method_config_hash:
+      - 404700ee650b85ea
+    phases:
+      - P10B4
+    kb_versions:
+      - none
+    candidate_spaces:
+      - "?"
+    views:
+      - SINGLE_IMAGE
+      - TOPCAM_ONLY
+    n_records: 2
+    components:
+      vlm_model: Qwen3.5-9B (local snapshot)
+      training_regime: ZERO_SHOT
+  - canonical_method_name: Qwen3.5-9B generic grounding (original resolution)
+    method_family: zero-shot VLM grounding
+    description: one generic grounding call per image at original resolution
+    cross_phase_canonical: false
+    aliases:
+      - "P10B4:G02G03-ORIG@pilot60"
+    method_config_hash:
+      - 5d8dfa48b5fb8fd8
+    phases:
+      - P10B4
+    kb_versions:
+      - none
+    candidate_spaces:
+      - "?"
+    views:
+      - MIXED_VIEW
+    n_records: 1
+    components:
+      vlm_model: Qwen3.5-9B (local snapshot)
+      training_regime: ZERO_SHOT
+  - canonical_method_name: Qwen3.5-9B grounding SMOKE-A1
+    method_family: zero-shot VLM grounding
+    description: coordinate smoke test after amendment 1 (letterbox to 1000x1000)
+    cross_phase_canonical: false
+    aliases:
+      - "P10B4:SMOKE-A1"
+    method_config_hash:
+      - 9c937de6835c8d54
+    phases:
+      - P10B4
+    kb_versions:
+      - none
+    candidate_spaces:
+      - "?"
+    views:
+      - NOT_APPLICABLE
+    n_records: 1
+    components:
+      vlm_model: Qwen3.5-9B (local snapshot)
+      training_regime: ZERO_SHOT
+  - canonical_method_name: Qwen3.5-9B grounding SMOKE-ORIG
+    method_family: zero-shot VLM grounding
+    description: "coordinate smoke test, original resolution, relative 0-1000 vs absolute resized pixels"
+    cross_phase_canonical: false
+    aliases:
+      - "P10B4:SMOKE-ORIG"
+    method_config_hash:
+      - d5b405ed0dbba26b
+    phases:
+      - P10B4
+    kb_versions:
+      - none
+    candidate_spaces:
+      - "?"
+    views:
+      - NOT_APPLICABLE
+    n_records: 1
+    components:
+      vlm_model: Qwen3.5-9B (local snapshot)
       training_regime: ZERO_SHOT
   - canonical_method_name: "R-series R0: E3 / E4 ranking: per reference the mean of the two views' cosines, max per type (DINOv2)"
     method_family: global retrieval
@@ -11409,6 +11652,30 @@ methods:
       candidate_generator: CLIP kNN
       candidate_top_k: 5
       training_regime: TRAINING_FREE
+  - canonical_method_name: "RAR (CLIP) + G3 extension [57 G3 references]"
+    method_family: RAG VLM
+    description: "RAR re-implementation: CLIP kNN over 430 references (112 types), Qwen3.5-9B ranks the top 5"
+    cross_phase_canonical: false
+    aliases:
+      - "G3:B16"
+    method_config_hash:
+      - c3c7d69c628db5e6
+    phases:
+      - G3
+    kb_versions:
+      - FineG KB v1 + G3 references (CLIP memory)
+    candidate_spaces:
+      - G3_112
+    views:
+      - SINGLE_IMAGE
+    n_records: 5
+    components:
+      image_encoder: openai/clip-vit-base-patch16
+      text_encoder: openai/clip-vit-base-patch16 (text tower)
+      vlm_model: "Qwen3.5-9B (local, bf16)"
+      candidate_generator: CLIP kNN
+      candidate_top_k: 5
+      training_regime: TRAINING_FREE
   - canonical_method_name: RAR-SigLIP2
     method_family: RAG VLM
     description: "RAR with SigLIP2 instead of CLIP (amendment 3, exploratory)"
@@ -11510,7 +11777,7 @@ methods:
     aliases:
       - "G3:B13"
     method_config_hash:
-      - 793d264230eb43fe
+      - b377dbe85641234c
     phases:
       - G3
     kb_versions:
@@ -11685,7 +11952,7 @@ methods:
     aliases:
       - "G3:B14"
     method_config_hash:
-      - 266508500349eafe
+      - 9614463d9e43a0a2
     phases:
       - G3
     kb_versions:
@@ -11705,7 +11972,7 @@ methods:
     aliases:
       - "G3:B22"
     method_config_hash:
-      - 6d899b6fd7c3ed31
+      - 47aea8c90cba7092
     phases:
       - G3
     kb_versions:
@@ -11725,7 +11992,7 @@ methods:
     aliases:
       - "G3:B19"
     method_config_hash:
-      - 8f2c36b172aeb1bd
+      - 7098c3446b82be56
     phases:
       - G3
     kb_versions:
@@ -11744,6 +12011,7 @@ methods:
     cross_phase_canonical: true
     aliases:
       - "BP1:B06"
+      - "G3:B06"
       - "HOSPI3:B06"
       - "P10A:K00"
       - "P10AP:K00"
@@ -11753,11 +12021,14 @@ methods:
       - "P8:K00[24]"
     method_config_hash:
       - 18d984977f2643e2
+      - 19a8599e5af30483
       - 287468f0017ebdb7
+      - 5192ae25f9287f8d
     phases:
       - BP1
       - HOSPI3
       - P8
+      - G3
       - P10A
       - P10AP
       - P10B0
@@ -11765,13 +12036,15 @@ methods:
     kb_versions:
       - none (type names only)
     candidate_spaces:
+      - G3_112
+      - G3_125
       - KB94
       - KB94_DEV_SEEN24
     views:
       - DUAL_VIEW
       - SINGLE_IMAGE
       - TOPCAM_ONLY
-    n_records: 14
+    n_records: 22
     components:
       image_encoder: google/siglip2-base-patch16-384
       text_encoder: google/siglip2-base-patch16-384 (text tower)
@@ -11911,7 +12184,7 @@ methods:
     aliases:
       - "G3:B15"
     method_config_hash:
-      - 566e9d0894a7870d
+      - 8d85d8f36151eb97
     phases:
       - G3
     kb_versions:
@@ -11923,6 +12196,8 @@ methods:
     n_records: 5
     components:
       image_encoder: google/siglip2-base-patch16-384
+      fusion_method: RRF
+      rrf_k: 60
       training_regime: TRAINING_FREE
   - canonical_method_name: "SurgIR-R (R14) + G3 extension [g3_rules_clean_v1 texts]"
     method_family: global retrieval
@@ -11931,7 +12206,7 @@ methods:
     aliases:
       - "G3:B21"
     method_config_hash:
-      - e60919a6af8ae123
+      - 426db32f1330ca23
     phases:
       - G3
     kb_versions:
@@ -11943,6 +12218,8 @@ methods:
     n_records: 5
     components:
       image_encoder: google/siglip2-base-patch16-384
+      fusion_method: RRF
+      rrf_k: 60
       training_regime: TRAINING_FREE
   - canonical_method_name: SurgIR-V
     method_family: candidate-assisted VLM
@@ -11994,6 +12271,32 @@ methods:
       fusion_method: "RRF(R12b, R13)"
       rrf_k: 60
       candidate_generator: R14 (SurgIR-R)
+      candidate_top_k: 5
+      training_regime: TRAINING_FREE
+  - canonical_method_name: "SurgIR-V + G3 extension [g3_llm_clean_v1]"
+    method_family: candidate-assisted VLM
+    description: "B15 (R14, LLM Clean) top-5 candidate names + verified aliases + Qwen3.5-9B, single image"
+    cross_phase_canonical: false
+    aliases:
+      - "G3:B11"
+    method_config_hash:
+      - 611185757caa5137
+    phases:
+      - G3
+    kb_versions:
+      - KB v1 + G3 extension (g3_llm_clean_v1)
+    candidate_spaces:
+      - TOPK_CANDIDATES
+    views:
+      - SINGLE_IMAGE
+    n_records: 5
+    components:
+      image_encoder: google/siglip2-base-patch16-384
+      text_encoder: google/siglip2-base-patch16-384 (text tower)
+      vlm_model: "Qwen3.5-9B (local, bf16)"
+      fusion_method: "RRF(R12b, R13)"
+      rrf_k: 60
+      candidate_generator: "B15 SurgIR-R (R14, LLM Clean)"
       candidate_top_k: 5
       training_regime: TRAINING_FREE
   - canonical_method_name: SurgIR-V + KB v1 text (B)
@@ -12637,6 +12940,27 @@ methods:
       vlm_model: "Qwen3.5-9B (local, bf16)"
       global_i2t: "VLM description -> text KB retrieval"
       training_regime: TRAINING_FREE
+  - canonical_method_name: "Text RAG (E2) + G3 extension [Text KB 1.0 + G3 documents]"
+    method_family: RAG VLM
+    description: "Qwen3.5-9B describe call -> BM25 top 5 over Text KB 1.0 + G3 documents -> answer call"
+    cross_phase_canonical: false
+    aliases:
+      - "G3:B09"
+    method_config_hash:
+      - f30223b7acfce96d
+    phases:
+      - G3
+    kb_versions:
+      - Text KB 1.0 + G3 documents
+    candidate_spaces:
+      - OPEN_GENERATIVE
+    views:
+      - SINGLE_IMAGE
+    n_records: 5
+    components:
+      vlm_model: "Qwen3.5-9B (local, bf16)"
+      global_i2t: "VLM description -> BM25 text KB retrieval"
+      training_regime: TRAINING_FREE
   - canonical_method_name: ViT-B/16 Fine-tuning
     method_family: supervised
     description: ViT-B/16 fine-tuned on dev_v2 pairs; 24 classes
@@ -12662,11 +12986,13 @@ methods:
     description: "ViT-B/16 Fine-tuning trained on the 94 dev_v2 TopCam images (3 seeds), single-image inference"
     cross_phase_canonical: false
     aliases:
+      - "G3:B04"
       - "HOSPI3:B04"
     method_config_hash:
       - 5f2c58e814898f5b
     phases:
       - HOSPI3
+      - G3
     kb_versions:
       - none
     candidate_spaces:
@@ -12674,7 +13000,7 @@ methods:
     views:
       - SINGLE_IMAGE
       - TOPCAM_ONLY
-    n_records: 5
+    n_records: 10
     components:
       image_encoder: torchvision vit_b_16
       training_regime: FULL_FINE_TUNING
@@ -12724,11 +13050,13 @@ methods:
     description: "ViT-B/16 Linear Probe trained on the 94 dev_v2 TopCam images (3 seeds), single-image inference"
     cross_phase_canonical: false
     aliases:
+      - "G3:B03"
       - "HOSPI3:B03"
     method_config_hash:
       - 255d54cfde4b6bc8
     phases:
       - HOSPI3
+      - G3
     kb_versions:
       - none
     candidate_spaces:
@@ -12736,7 +13064,7 @@ methods:
     views:
       - SINGLE_IMAGE
       - TOPCAM_ONLY
-    n_records: 5
+    n_records: 10
     components:
       image_encoder: torchvision vit_b_16
       training_regime: LINEAR_PROBE
@@ -12767,15 +13095,18 @@ methods:
     cross_phase_canonical: true
     aliases:
       - "BP1:B08-controlled"
+      - "G3:B08"
       - "HOSPI3:B08"
       - "NG5:B:M0"
     method_config_hash:
       - 3cdf19a6c7aa5d5c
+      - 65365a6d0208a96e
       - cd942b618539d866
     phases:
       - NG5
       - BP1
       - HOSPI3
+      - G3
     kb_versions:
       - none
     candidate_spaces:
@@ -12784,7 +13115,7 @@ methods:
       - DUAL_VIEW
       - SINGLE_IMAGE
       - TOPCAM_ONLY
-    n_records: 6
+    n_records: 11
     components:
       vlm_model: qwen4-max (API)
       training_regime: ZERO_SHOT

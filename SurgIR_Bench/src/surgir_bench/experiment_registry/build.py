@@ -40,9 +40,17 @@ def _round(v: Any) -> Any:
 
 
 # ------------------------------------------------------------------------------------------- standardized import
+PHASE_SUMMARY_FIELDS = ("label", "branch", "results_commit", "date", "protocol", "report", "config", "hypothesis", "modules",
+                        "outcome", "decision", "kept", "dropped")
+
+
 def import_standard_summaries(ctx: Ctx) -> list[str]:
-    """Auto-import phase summaries written in the documented format (schema = surgir-experiment-result/v1)."""
-    found = []
+    """Auto-import phase summaries written in the documented format (schema = surgir-experiment-result/v1).
+
+    One summary per phase code: when several checkouts hold a summary for the same code (a branch cut from another
+    phase's branch inherits its summary), the copy in the checkout on the phase's own branch is used and the others
+    are skipped with a note. A summary for a phase already in the catalogue updates that phase's catalogue facts."""
+    cands: dict[str, list[tuple[str, str, str, dict]]] = {}
     for name, root in sorted(ctx.L.worktrees.items()):
         for sub in ("SurgIR_Bench/reports", "reports"):
             d = root / sub
@@ -52,36 +60,60 @@ def import_standard_summaries(ctx: Ctx) -> list[str]:
                 if p.stat().st_size > 20_000_000:
                     continue
                 try:
-                    head = p.read_bytes()[:4096].decode("utf-8", "replace")
+                    raw = p.read_bytes()
                 except OSError:
                     continue
-                if RESULT_SCHEMA_VERSION not in head:
+                if RESULT_SCHEMA_VERSION not in raw[:4096].decode("utf-8", "replace"):
                     continue
                 loc = (f"main:{sub}/{p.name}" if name == "main" else f"wt:{name}:{sub}/{p.name}")
                 if name == "experiment-registry" and sub == "reports":
                     continue
-                o = ctx.L.json(loc, used_by="standard-import")
+                try:
+                    o = json.loads(raw)
+                except ValueError:
+                    ctx.note("standard-import", f"{loc}: not valid JSON, skipped")
+                    continue
                 if not isinstance(o, dict) or o.get("schema") != RESULT_SCHEMA_VERSION:
                     continue
-                ph = o.get("phase") or {}
-                code = ph.get("code")
+                code = (o.get("phase") or {}).get("code")
                 if not code:
                     ctx.note("standard-import", f"{loc}: no phase.code, skipped")
                     continue
-                if code not in PHASES:
-                    PHASES[code] = dict(code=code, order=ph.get("order", 100), label=ph.get("label", code), branch=ph.get("branch"),
-                                        results_commit=ph.get("results_commit"), date=ph.get("date"), protocol=ph.get("protocol"),
-                                        report=ph.get("report"), config=ph.get("config"), hypothesis=ph.get("hypothesis", ""),
-                                        modules=ph.get("modules", ""), outcome=ph.get("outcome", ""), decision=ph.get("decision", ""),
-                                        kept=ph.get("kept", ""), dropped=ph.get("dropped", ""))
-                for i, r in enumerate(o.get("records") or []):
-                    fields = {k: v for k, v in r.items() if k in FIELD_TYPES and k not in ("phase", "original_method_id")}
-                    arm = r.get("original_method_id") or f"record{i}"
-                    try:
-                        ctx.add(code, arm, src=loc, key=f"records/{i}", **fields)
-                    except Exception as exc:  # noqa: BLE001
-                        ctx.note("standard-import", f"{loc} record {i}: {exc}")
-                found.append(loc)
+                cands.setdefault(code, []).append((loc, name, hashlib.sha256(raw).hexdigest(), o))
+    found = []
+    for code in sorted(cands):
+        group = cands[code]
+        branch = (group[0][3].get("phase") or {}).get("branch")
+        own = [g for g in group if ctx.L.worktree_branch.get(g[1]) == branch]
+        loc, _, sha, _ = (own or group)[0]
+        for other_loc, _, other_sha, _ in group:
+            if other_loc != loc:
+                why = "identical copy" if other_sha == sha else "DIFFERENT content"
+                ctx.note("standard-import", f"{other_loc}: second summary for phase {code} ({why}), skipped; {loc} is used")
+        o = ctx.L.json(loc, used_by="standard-import")
+        if not isinstance(o, dict):
+            continue
+        ph = o.get("phase") or {}
+        if code not in PHASES:
+            PHASES[code] = dict(code=code, order=ph.get("order", 100), label=ph.get("label", code), branch=ph.get("branch"),
+                                results_commit=ph.get("results_commit"), date=ph.get("date"), protocol=ph.get("protocol"),
+                                report=ph.get("report"), config=ph.get("config"), hypothesis=ph.get("hypothesis", ""),
+                                modules=ph.get("modules", ""), outcome=ph.get("outcome", ""), decision=ph.get("decision", ""),
+                                kept=ph.get("kept", ""), dropped=ph.get("dropped", ""))
+        else:
+            upd = {k: ph[k] for k in PHASE_SUMMARY_FIELDS if ph.get(k) not in (None, "")}
+            changed = sorted(k for k, v in upd.items() if PHASES[code].get(k) != v)
+            PHASES[code].update(upd)
+            if changed:
+                ctx.note(code, f"catalogue facts updated from the standardized summary {loc}: {', '.join(changed)}")
+        for i, r in enumerate(o.get("records") or []):
+            fields = {k: v for k, v in r.items() if k in FIELD_TYPES and k not in ("phase", "original_method_id")}
+            arm = r.get("original_method_id") or f"record{i}"
+            try:
+                ctx.add(code, arm, src=loc, key=f"records/{i}", **fields)
+            except Exception as exc:  # noqa: BLE001
+                ctx.note("standard-import", f"{loc} record {i}: {exc}")
+        found.append(loc)
     return found
 
 
@@ -394,7 +426,7 @@ def build(out_dir: Path, repo_root: Path | None = None) -> dict[str, Any]:
         finalize_ids(r)
     # previous build (incremental): carry over records whose sources disappeared, flag changed values
     prev_path = out_dir / "experiment_registry.json"
-    carried, changed, dropped = [], [], []
+    carried, changed, dropped, resolved = [], [], [], []
     if prev_path.exists():
         try:
             prev = json.loads(prev_path.read_text())
@@ -407,6 +439,9 @@ def build(out_dir: Path, repo_root: Path | None = None) -> dict[str, Any]:
                 srcf = pr.get("source_file")
                 if srcf and L.exists(srcf):
                     dropped.append(rid)   # the source is still there: the adapter now names this result differently
+                    continue
+                if not srcf and pr.get("status") != "COMPLETED":
+                    resolved.append(rid)  # a placeholder no adapter emits any more (the result arrived): nothing to carry
                     continue
                 rec = empty_record()
                 rec.update({k: v for k, v in pr.items() if k in rec})
@@ -450,6 +485,7 @@ def build(out_dir: Path, repo_root: Path | None = None) -> dict[str, Any]:
     rehash = rehash_sources(L)
     result = dict(records=records, conflicts=conflicts, missing=ctx.missing, notes=ctx.notes, discovered=discovered,
                   standard_imports=standard, carried_over=[r["record_id"] for r in carried], changed=changed, dropped_ids=dropped,
+                  resolved_placeholders=resolved,
                   validation_errors=errors, cross_checks=checks, rehash_mismatches=rehash, locator=L,
                   prediction_check=pred_check)
     return result
@@ -598,7 +634,7 @@ def write_outputs(res: dict, out_dir: Path) -> dict[str, Any]:
         + to_yaml({"methods": method_registry(recs)}) + "\n")
     manifest = dict(checkouts=checkouts, sources=L.manifest(), missing_assets=res["missing"],
                     discovered_unparsed=res["discovered"], standard_imports=res["standard_imports"],
-                    rehash_mismatches=res["rehash_mismatches"])
+                    resolved_placeholders=res.get("resolved_placeholders") or [], rehash_mismatches=res["rehash_mismatches"])
     (out_dir / "source_manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n")
     full = dict(summ, conflicts=res["conflicts"], cross_checks=res["cross_checks"])
     (out_dir / "registry_summary.json").write_text(json.dumps(full, indent=1, ensure_ascii=False, sort_keys=True) + "\n")

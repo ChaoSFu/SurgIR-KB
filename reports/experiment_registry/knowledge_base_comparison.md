@@ -8,22 +8,27 @@
 | KB version | Records | Fingerprint (as recorded) |
 |---|---|---|
 | KB v1 | 856 | 7ffc2306… (133 files; SurgIR-KB v1 content hash) |
+| none | 96 | – |
 | FineG KB v1 | 85 | 51316b15… (FineG KB v1) |
 | KB v1 names + KB v3 qwen4max claims | 58 | 7ffc2306… (133 files; SurgIR-KB v1 content hash) |
-| none | 57 | – |
-| none (type names only) | 22 | – |
+| none (type names only) | 43 | – |
 | KB v1 (count-matched repetition) | 20 | 7ffc2306… (133 files; SurgIR-KB v1 content hash) |
-| KB v1 + G3 extension (references) | 10 | kb_v1_extended_g3 (append-only overlay on KB v1, ab091b0) |
-| KB v1 + G3 extension (g3_llm_clean_v1 texts) | 10 | kb_v1_extended_g3 (append-only overlay on KB v1, ab091b0) |
-| KB v1 + G3 extension (g3_llm_clean_v1 attributes) | 10 | kb_v1_extended_g3 (append-only overlay on KB v1, ab091b0) |
-| KB v1 + G3 extension (g3_rules_clean_v1 texts) | 10 | kb_v1_extended_g3 (append-only overlay on KB v1, ab091b0) |
+| KB v1 + G3 extension (references) | 10 | e0fb066e… (57 references shared by all G3 versions) |
+| KB v1 + G3 extension (g3_llm_clean_v1 texts) | 10 | e0fb066e… (g3_llm_clean_v1; KB v1 7ffc2306… unchanged) |
+| KB v1 + G3 extension (g3_llm_clean_v1 attributes) | 10 | e0fb066e… (g3_llm_clean_v1; KB v1 7ffc2306… unchanged) |
+| KB v1 + G3 extension (g3_rules_clean_v1 texts) | 10 | 4ef103e2… (g3_rules_clean_v1; KB v1 7ffc2306… unchanged) |
 | Text KB 1.0 | 9 | text_kb-1.0+17ac6e2f6202 |
+| KB v1 + FineG KB v1 | 9 | 7ffc2306… |
 | KB v1 + KB v3 rules_baseline | 8 | 7ffc2306… (133 files; SurgIR-KB v1 content hash) |
 | KB v1 + KB v3 qwen4max | 8 | 7ffc2306… (133 files; SurgIR-KB v1 content hash) |
 | KB v1 (reference set restricted to line drawings) | 7 | 7ffc2306… (133 files; SurgIR-KB v1 content hash) |
 | KB v1 (reference set restricted to photographs) | 7 | 7ffc2306… (133 files; SurgIR-KB v1 content hash) |
-| KB v1 + G3 extension (names / aliases) | 5 | kb_v1_extended_g3 (append-only overlay on KB v1, ab091b0) |
-| KB v1 + HOSPI G3 extension | 5 | kb_v1_extended_g3 (append-only overlay on KB v1, ab091b0) |
+| Text KB 1.0 + G3 documents | 5 | text_kb-1.0+17ac6e2f6202 rows unchanged + G3 rows |
+| FineG KB v1 + G3 references | 5 | a78dea87… (fineg_kb_v1_g3; FineG KB v1 51316b15… unchanged) |
+| KB v1 + G3 extension (g3_llm_clean_v1) | 5 | e0fb066e… (g3_llm_clean_v1; KB v1 7ffc2306… unchanged) |
+| FineG KB v1 + G3 references (CLIP memory) | 5 | a78dea87… (fineg_kb_v1_g3) |
+| KB v1 + G3 extension (names / aliases) | 5 | e0fb066e… (g3_llm_clean_v1; KB v1 7ffc2306… unchanged) |
+| KB v1 + G3 extension | 5 | – |
 | KB v1 + KB v3 (quality-checked additions) | 4 | 7ffc2306… (133 files; SurgIR-KB v1 content hash) |
 | KB v1 + KB v2 | 4 | 7ffc2306… (133 files; SurgIR-KB v1 content hash) |
 | KB v1 + KB v3 pre_llm | 4 | 7ffc2306… (133 files; SurgIR-KB v1 content hash) |
@@ -153,6 +158,8 @@ B14 / B15 用 g3_llm_clean_v1，B22 / B21 用 g3_rules_clean_v1，其他条件�
 
 | Arm | KB version | Text knowledge | L2 | Macro-F1 | MRR | R@5 | Role |
 |---|---|---|---|---|---|---|---|
+| SigLIP2 Zero-shot [B06] | none (type names only) | canonical names (94 + 31 G3) | 43.2 | 15.6 | 0.530 | 65.5 | SENSITIVITY |
+| SigLIP2 Zero-shot [B06] | none (type names only) | canonical names (94 + 31 G3) | 41.5 | 22.8 | 0.543 | 67.7 | BASELINE |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_llm_clean_v1 texts] [B14] | KB v1 + G3 extension (g3_llm_clean_v1 texts) | – | 39.7 | 15.1 | 0.506 | 65.7 | BASELINE |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_rules_clean_v1 texts] [B22] | KB v1 + G3 extension (g3_rules_clean_v1 texts) | – | 39.6 | 15.0 | 0.505 | 65.5 | ABLATION |
 | SigLIP2 I2T discriminative attributes (A07) + G3 extension [g3_llm_clean_v1 attributes] [B19] | KB v1 + G3 extension (g3_llm_clean_v1 attributes) | – | 39.5 | 14.1 | 0.499 | 64.1 | ABLATION |
@@ -160,8 +167,21 @@ B14 / B15 用 g3_llm_clean_v1，B22 / B21 用 g3_rules_clean_v1，其他条件�
 | Name + Alias Global RRF (F-T02) + G3 extension [names / aliases] [B18] | KB v1 + G3 extension (names / aliases) | – | 36.9 | 15.2 | 0.489 | 64.8 | MAIN_METHOD |
 | SurgIR-R (R14) + G3 extension [g3_rules_clean_v1 texts] [B21] | KB v1 + G3 extension (g3_rules_clean_v1 texts) | – | 35.3 | 14.5 | 0.478 | 63.7 | ABLATION |
 | SurgIR-R (R14) + G3 extension [g3_llm_clean_v1 texts] [B15] | KB v1 + G3 extension (g3_llm_clean_v1 texts) | – | 35.3 | 14.4 | 0.478 | 63.7 | MAIN_METHOD |
+| SurgIR-V + G3 extension [g3_llm_clean_v1] [B11] | KB v1 + G3 extension (g3_llm_clean_v1) | – | 32.2 | 16.6 | – | – | MAIN_METHOD |
 | SigLIP2 I2I + rotation (R12b) + G3 extension [references] [B13] | KB v1 + G3 extension (references) | – | 25.0 | 15.3 | 0.344 | 43.6 | BASELINE |
+| FineG-RAG (adapted, E3 01500004) + G3 extension [57 G3 references] [B10] | FineG KB v1 + G3 references | – | 22.1 | 13.0 | – | – | BASELINE |
 | DINOv2 direct retrieval (R2) + G3 extension [references] [B12] | KB v1 + G3 extension (references) | – | 20.2 | 12.4 | 0.276 | 33.6 | BASELINE |
+| Qwen3.5-9B Zero-shot [B07] | none | – | 16.6 | 4.1 | – | – | BASELINE |
+| RAR (CLIP) + G3 extension [57 G3 references] [B16] | FineG KB v1 + G3 references (CLIP memory) | – | 16.3 | 8.1 | – | – | BASELINE |
+| qwen4-max Zero-shot (controlled) [B08] | none | – | 14.3 | 6.7 | – | – | BASELINE |
+| Text RAG (E2) + G3 extension [Text KB 1.0 + G3 documents] [B09] | Text KB 1.0 + G3 documents | – | 14.0 | 5.6 | – | – | BASELINE |
+| G2D (CLIP) [B17] | none (type names only) | canonical names (94 + 31 G3) | 2.9 | 4.5 | – | – | BASELINE |
+| CLIP Zero-shot [B05] | none (type names only) | canonical names (94 + 31 G3) | 2.7 | 3.5 | 0.078 | 8.8 | BASELINE |
+| CLIP Zero-shot [B05] | none (type names only) | canonical names (94 + 31 G3) | 2.6 | 1.7 | 0.068 | 7.1 | SENSITIVITY |
+| EfficientNet-B7 Linear Probe (TopCam-trained) [B01] | none | – | 0.0 | 0.0 | – | – | BASELINE |
+| EfficientNet-B7 Fine-tuning (TopCam-trained) [B02] | none | – | 0.0 | 0.0 | – | – | BASELINE |
+| ViT-B/16 Linear Probe (TopCam-trained) [B03] | none | – | 0.0 | 0.0 | – | – | BASELINE |
+| ViT-B/16 Fine-tuning (TopCam-trained) [B04] | none | – | 0.0 | 0.0 | – | – | BASELINE |
 
 ## HOSPI G3：规则知识 vs LLM 知识（G3-Covered）
 
@@ -169,15 +189,30 @@ B14 / B15 用 g3_llm_clean_v1，B22 / B21 用 g3_rules_clean_v1，其他条件�
 
 | Arm | KB version | Text knowledge | L2 | Macro-F1 | MRR | R@5 | Role |
 |---|---|---|---|---|---|---|---|
+| SigLIP2 Zero-shot [B06] | none (type names only) | canonical names (94 + 31 G3) | 52.2 | 28.6 | 0.642 | 79.3 | SENSITIVITY |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_llm_clean_v1 texts] [B14] | KB v1 + G3 extension (g3_llm_clean_v1 texts) | – | 48.0 | 27.5 | 0.612 | 79.6 | BASELINE |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_rules_clean_v1 texts] [B22] | KB v1 + G3 extension (g3_rules_clean_v1 texts) | – | 47.9 | 27.4 | 0.611 | 79.3 | ABLATION |
 | SigLIP2 I2T discriminative attributes (A07) + G3 extension [g3_llm_clean_v1 attributes] [B19] | KB v1 + G3 extension (g3_llm_clean_v1 attributes) | – | 47.9 | 25.6 | 0.604 | 77.5 | ABLATION |
+| SigLIP2 Zero-shot [B06] | none (type names only) | canonical names (94 + 31 G3) | 46.7 | 27.4 | 0.581 | 69.6 | BASELINE |
 | Discriminative-attribute Global RRF (F-A07) + G3 extension [g3_llm_clean_v1 attributes] [B20] | KB v1 + G3 extension (g3_llm_clean_v1 attributes) | – | 44.7 | 24.7 | 0.588 | 76.5 | ABLATION |
 | Name + Alias Global RRF (F-T02) + G3 extension [names / aliases] [B18] | KB v1 + G3 extension (names / aliases) | – | 44.7 | 27.7 | 0.592 | 78.5 | MAIN_METHOD |
 | SurgIR-R (R14) + G3 extension [g3_rules_clean_v1 texts] [B21] | KB v1 + G3 extension (g3_rules_clean_v1 texts) | – | 42.8 | 27.1 | 0.578 | 77.1 | ABLATION |
 | SurgIR-R (R14) + G3 extension [g3_llm_clean_v1 texts] [B15] | KB v1 + G3 extension (g3_llm_clean_v1 texts) | – | 42.7 | 26.7 | 0.579 | 77.1 | MAIN_METHOD |
+| SurgIR-V + G3 extension [g3_llm_clean_v1] [B11] | KB v1 + G3 extension (g3_llm_clean_v1) | – | 38.9 | 30.3 | – | – | MAIN_METHOD |
 | SigLIP2 I2I + rotation (R12b) + G3 extension [references] [B13] | KB v1 + G3 extension (references) | – | 30.3 | 28.7 | 0.416 | 52.8 | BASELINE |
+| FineG-RAG (adapted, E3 01500004) + G3 extension [57 G3 references] [B10] | FineG KB v1 + G3 references | – | 26.7 | 23.0 | – | – | BASELINE |
 | DINOv2 direct retrieval (R2) + G3 extension [references] [B12] | KB v1 + G3 extension (references) | – | 24.4 | 22.1 | 0.334 | 40.7 | BASELINE |
+| Qwen3.5-9B Zero-shot [B07] | none | – | 20.1 | 7.2 | – | – | BASELINE |
+| RAR (CLIP) + G3 extension [57 G3 references] [B16] | FineG KB v1 + G3 references (CLIP memory) | – | 19.7 | 14.8 | – | – | BASELINE |
+| qwen4-max Zero-shot (controlled) [B08] | none | – | 17.1 | 10.9 | – | – | BASELINE |
+| Text RAG (E2) + G3 extension [Text KB 1.0 + G3 documents] [B09] | Text KB 1.0 + G3 documents | – | 16.9 | 9.9 | – | – | BASELINE |
+| CLIP Zero-shot [B05] | none (type names only) | canonical names (94 + 31 G3) | 3.1 | 3.1 | 0.082 | 8.6 | SENSITIVITY |
+| CLIP Zero-shot [B05] | none (type names only) | canonical names (94 + 31 G3) | 2.0 | 1.8 | 0.066 | 6.8 | BASELINE |
+| G2D (CLIP) [B17] | none (type names only) | canonical names (94 + 31 G3) | 1.2 | 1.6 | – | – | BASELINE |
+| EfficientNet-B7 Linear Probe (TopCam-trained) [B01] | none | – | 0.0 | 0.0 | – | – | BASELINE |
+| EfficientNet-B7 Fine-tuning (TopCam-trained) [B02] | none | – | 0.0 | 0.0 | – | – | BASELINE |
+| ViT-B/16 Linear Probe (TopCam-trained) [B03] | none | – | 0.0 | 0.0 | – | – | BASELINE |
+| ViT-B/16 Fine-tuning (TopCam-trained) [B04] | none | – | 0.0 | 0.0 | – | – | BASELINE |
 
 ## 跨阶段（描述性，变量 = 阶段 / 方法，不是 KB）：KB v1 冻结检索在 HOSPI G1
 

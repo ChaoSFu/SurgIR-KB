@@ -268,18 +268,11 @@ G1 = 1,010 张单器械图像（phase 3）；G1+G2 = phase 2 的 2,185 张单器
 | DINOv2 direct retrieval (R2) [H01] | HOSPI2 | BASELINE | TRAINING_FREE | FineG KB v1 | KB94 | 537 | 33.1 | 4.7 | 11.6 | 0.219 | 37.6 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2I + rotation (R12b) [H02] | HOSPI2 | BASELINE | TRAINING_FREE | KB v1 | KB94 | 537 | 21.4 | 1.5 | 4.5 | 0.153 | 28.5 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 
-## G3 / G3-All · G3 · G3_112 · None / None（2）
+## G3 / G3-All · G3 · G3_112 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（11）
 
 | Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| G3 B11: SurgIR-V on the extended R14 (LLM Clean) top 5 [B11] | G3 | BASELINE | – | – | G3_112 | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
-| G3 B16: RAR with 57 G3 reference images [B16] | G3 | BASELINE | – | – | G3_112 | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
-
-## G3 / G3-All · G3 · G3_112 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（10）
-
-| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| G3 oracle: best of SigLIP2 I2I / I2T [ORACLE-B13+B14] | G3 | ORACLE | TRAINING_FREE | KB v1 + HOSPI G3 extension | G3_112 | 5531 | – | 43.6 | – | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| G3 oracle: best of SigLIP2 I2I / I2T [ORACLE-B13+B14] | G3 | ORACLE | TRAINING_FREE | KB v1 + G3 extension | G3_112 | 5531 | – | 43.6 | – | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_llm_clean_v1 texts] [B14] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 texts) | G3_112 | 5531 | 53.4 | 39.7 | 15.1 | 0.506 | 65.7 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_rules_clean_v1 texts] [B22] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_rules_clean_v1 texts) | G3_112 | 5531 | 53.4 | 39.6 | 15.0 | 0.505 | 65.5 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T discriminative attributes (A07) + G3 extension [g3_llm_clean_v1 attributes] [B19] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 attributes) | G3_112 | 5531 | 53.7 | 39.5 | 14.1 | 0.499 | 64.1 | – | COMPLETED | VERIFIED_ARTIFACT | – |
@@ -289,38 +282,52 @@ G1 = 1,010 张单器械图像（phase 3）；G1+G2 = phase 2 的 2,185 张单器
 | SurgIR-R (R14) + G3 extension [g3_llm_clean_v1 texts] [B15] | G3 | MAIN_METHOD | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 texts) | G3_112 | 5531 | 49.2 | 35.3 | 14.4 | 0.478 | 63.7 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2I + rotation (R12b) + G3 extension [references] [B13] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (references) | G3_112 | 5531 | 37.2 | 25.0 | 15.3 | 0.344 | 43.6 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | DINOv2 direct retrieval (R2) + G3 extension [references] [B12] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (references) | G3_112 | 5531 | 31.6 | 20.2 | 12.4 | 0.276 | 33.6 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| RAR (CLIP) + G3 extension [57 G3 references] [B16] | G3 | BASELINE | TRAINING_FREE | FineG KB v1 + G3 references (CLIP memory) | G3_112 | 5531 | 28.1 | 16.3 | 8.1 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
 
-## G3 / G3-All · G3 · G3_125 · None / None（3）
-
-| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| G3 B05: CLIP zero-shot, 125 names [B05] | G3 | BASELINE | – | – | G3_125 | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
-| G3 B06: SigLIP2 zero-shot, 125 names [B06] | G3 | BASELINE | – | – | G3_125 | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
-| G3 B17: G2D with 125 names [B17] | G3 | BASELINE | – | – | G3_125 | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
-
-## G3 / G3-All · G3 · OPEN_GENERATIVE · None / None（4）
+## G3 / G3-All · G3 · G3_112 · hospi_g3 evaluator (G3 eval types), protocol B (112 indexed types) / G3_TYPE（2）
 
 | Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| G3 B07: Qwen3.5-9B zero-shot [B07] | G3 | BASELINE | – | – | OPEN_GENERATIVE | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
-| G3 B08: qwen4-max zero-shot (API, being piloted by the owner) [B08] | G3 | BASELINE | – | – | OPEN_GENERATIVE | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
-| G3 B09: Text RAG + G3 documents [B09] | G3 | BASELINE | – | – | OPEN_GENERATIVE | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
-| G3 B10: FineG-RAG + G3 references [B10] | G3 | BASELINE | – | – | OPEN_GENERATIVE | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
+| SigLIP2 Zero-shot [B06] | G3 | SENSITIVITY | ZERO_SHOT | none (type names only) | G3_112 | 5531 | 55.8 | 43.2 | 15.6 | 0.530 | 65.5 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| CLIP Zero-shot [B05] | G3 | SENSITIVITY | ZERO_SHOT | none (type names only) | G3_112 | 5531 | 4.8 | 2.6 | 1.7 | 0.068 | 7.1 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 
-## G3 / G3-All · G3 · SUP24 · None / None（4）
+## G3 / G3-All · G3 · G3_125 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（3）
 
 | Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| G3 B01: EfficientNet-B7 LP (TopCam models; L1 only, L2 structurally 0) [B01] | G3 | BASELINE | – | – | SUP24 | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
-| G3 B02: EfficientNet-B7 FT (L1 only) [B02] | G3 | BASELINE | – | – | SUP24 | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
-| G3 B03: ViT-B/16 LP (L1 only) [B03] | G3 | BASELINE | – | – | SUP24 | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
-| G3 B04: ViT-B/16 FT (L1 only) [B04] | G3 | BASELINE | – | – | SUP24 | 5531 | – | – | – | – | – | – | SERVER_RESULT_NOT_SYNCED | NOT_AVAILABLE | – |
+| SigLIP2 Zero-shot [B06] | G3 | BASELINE | ZERO_SHOT | none (type names only) | G3_125 | 5531 | 57.7 | 41.5 | 22.8 | 0.543 | 67.7 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| G2D (CLIP) [B17] | G3 | BASELINE | TRAINING_FREE | none (type names only) | G3_125 | 5531 | 7.8 | 2.9 | 4.5 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| CLIP Zero-shot [B05] | G3 | BASELINE | ZERO_SHOT | none (type names only) | G3_125 | 5531 | 7.5 | 2.7 | 3.5 | 0.078 | 8.8 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 
-## G3 / G3-Covered · G3 · G3_112 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（10）
+## G3 / G3-All · G3 · OPEN_GENERATIVE · hospi_g3 evaluator (G3 eval types) / G3_TYPE（4）
 
 | Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| G3 oracle: best of SigLIP2 I2I / I2T [ORACLE-B13+B14] | G3 | ORACLE | TRAINING_FREE | KB v1 + HOSPI G3 extension | G3_112 | 4570 | – | 52.8 | – | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| FineG-RAG (adapted, E3 01500004) + G3 extension [57 G3 references] [B10] | G3 | BASELINE | TRAINING_FREE | FineG KB v1 + G3 references | OPEN_GENERATIVE | 5531 | 33.8 | 22.1 | 13.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| Qwen3.5-9B Zero-shot [B07] | G3 | BASELINE | ZERO_SHOT | none | OPEN_GENERATIVE | 5531 | 18.9 | 16.6 | 4.1 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| qwen4-max Zero-shot (controlled) [B08] | G3 | BASELINE | ZERO_SHOT | none | OPEN_GENERATIVE | 5531 | 20.6 | 14.3 | 6.7 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| Text RAG (E2) + G3 extension [Text KB 1.0 + G3 documents] [B09] | G3 | BASELINE | TRAINING_FREE | Text KB 1.0 + G3 documents | OPEN_GENERATIVE | 5531 | 22.4 | 14.0 | 5.6 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / G3-All · G3 · SUP24 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（4）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| EfficientNet-B7 Linear Probe (TopCam-trained) [B01] | G3 | BASELINE | LINEAR_PROBE (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 5531 | 8.9 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| EfficientNet-B7 Fine-tuning (TopCam-trained) [B02] | G3 | BASELINE | FULL_FINE_TUNING (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 5531 | 4.2 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| ViT-B/16 Linear Probe (TopCam-trained) [B03] | G3 | BASELINE | LINEAR_PROBE (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 5531 | 4.7 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| ViT-B/16 Fine-tuning (TopCam-trained) [B04] | G3 | BASELINE | FULL_FINE_TUNING (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 5531 | 5.1 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / G3-All · G3 · TOPK_CANDIDATES · hospi_g3 evaluator (G3 eval types) / G3_TYPE（1）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SurgIR-V + G3 extension [g3_llm_clean_v1] [B11] | G3 | MAIN_METHOD | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1) | TOPK_CANDIDATES | 5531 | 45.9 | 32.2 | 16.6 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / G3-Covered · G3 · G3_112 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（11）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| G3 oracle: best of SigLIP2 I2I / I2T [ORACLE-B13+B14] | G3 | ORACLE | TRAINING_FREE | KB v1 + G3 extension | G3_112 | 4570 | – | 52.8 | – | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_llm_clean_v1 texts] [B14] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 texts) | G3_112 | 4570 | 57.7 | 48.0 | 27.5 | 0.612 | 79.6 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_rules_clean_v1 texts] [B22] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_rules_clean_v1 texts) | G3_112 | 4570 | 57.7 | 47.9 | 27.4 | 0.611 | 79.3 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T discriminative attributes (A07) + G3 extension [g3_llm_clean_v1 attributes] [B19] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 attributes) | G3_112 | 4570 | 58.2 | 47.9 | 25.6 | 0.604 | 77.5 | – | COMPLETED | VERIFIED_ARTIFACT | – |
@@ -330,12 +337,52 @@ G1 = 1,010 张单器械图像（phase 3）；G1+G2 = phase 2 的 2,185 张单器
 | SurgIR-R (R14) + G3 extension [g3_llm_clean_v1 texts] [B15] | G3 | MAIN_METHOD | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 texts) | G3_112 | 4570 | 53.8 | 42.7 | 26.7 | 0.579 | 77.1 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2I + rotation (R12b) + G3 extension [references] [B13] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (references) | G3_112 | 4570 | 40.7 | 30.3 | 28.7 | 0.416 | 52.8 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | DINOv2 direct retrieval (R2) + G3 extension [references] [B12] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (references) | G3_112 | 4570 | 34.9 | 24.4 | 22.1 | 0.334 | 40.7 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| RAR (CLIP) + G3 extension [57 G3 references] [B16] | G3 | BASELINE | TRAINING_FREE | FineG KB v1 + G3 references (CLIP memory) | G3_112 | 4570 | 29.1 | 19.7 | 14.8 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
 
-## G3 / General Surgery · G3 · G3_112 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（10）
+## G3 / G3-Covered · G3 · G3_112 · hospi_g3 evaluator (G3 eval types), protocol B (112 indexed types) / G3_TYPE（2）
 
 | Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| G3 oracle: best of SigLIP2 I2I / I2T [ORACLE-B13+B14] | G3 | ORACLE | TRAINING_FREE | KB v1 + HOSPI G3 extension | G3_112 | 532 | – | 22.9 | – | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| SigLIP2 Zero-shot [B06] | G3 | SENSITIVITY | ZERO_SHOT | none (type names only) | G3_112 | 4570 | 61.1 | 52.2 | 28.6 | 0.642 | 79.3 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| CLIP Zero-shot [B05] | G3 | SENSITIVITY | ZERO_SHOT | none (type names only) | G3_112 | 4570 | 5.8 | 3.1 | 3.1 | 0.082 | 8.6 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / G3-Covered · G3 · G3_125 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（3）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SigLIP2 Zero-shot [B06] | G3 | BASELINE | ZERO_SHOT | none (type names only) | G3_125 | 4570 | 60.5 | 46.7 | 27.4 | 0.581 | 69.6 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| CLIP Zero-shot [B05] | G3 | BASELINE | ZERO_SHOT | none (type names only) | G3_125 | 4570 | 6.8 | 2.0 | 1.8 | 0.066 | 6.8 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| G2D (CLIP) [B17] | G3 | BASELINE | TRAINING_FREE | none (type names only) | G3_125 | 4570 | 6.0 | 1.2 | 1.6 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / G3-Covered · G3 · OPEN_GENERATIVE · hospi_g3 evaluator (G3 eval types) / G3_TYPE（4）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FineG-RAG (adapted, E3 01500004) + G3 extension [57 G3 references] [B10] | G3 | BASELINE | TRAINING_FREE | FineG KB v1 + G3 references | OPEN_GENERATIVE | 4570 | 37.2 | 26.7 | 23.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| Qwen3.5-9B Zero-shot [B07] | G3 | BASELINE | ZERO_SHOT | none | OPEN_GENERATIVE | 4570 | 22.1 | 20.1 | 7.2 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| qwen4-max Zero-shot (controlled) [B08] | G3 | BASELINE | ZERO_SHOT | none | OPEN_GENERATIVE | 4570 | 23.4 | 17.1 | 10.9 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| Text RAG (E2) + G3 extension [Text KB 1.0 + G3 documents] [B09] | G3 | BASELINE | TRAINING_FREE | Text KB 1.0 + G3 documents | OPEN_GENERATIVE | 4570 | 23.6 | 16.9 | 9.9 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / G3-Covered · G3 · SUP24 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（4）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| EfficientNet-B7 Linear Probe (TopCam-trained) [B01] | G3 | BASELINE | LINEAR_PROBE (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 4570 | 9.3 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| EfficientNet-B7 Fine-tuning (TopCam-trained) [B02] | G3 | BASELINE | FULL_FINE_TUNING (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 4570 | 5.1 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| ViT-B/16 Linear Probe (TopCam-trained) [B03] | G3 | BASELINE | LINEAR_PROBE (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 4570 | 5.2 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| ViT-B/16 Fine-tuning (TopCam-trained) [B04] | G3 | BASELINE | FULL_FINE_TUNING (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 4570 | 5.5 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / G3-Covered · G3 · TOPK_CANDIDATES · hospi_g3 evaluator (G3 eval types) / G3_TYPE（1）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SurgIR-V + G3 extension [g3_llm_clean_v1] [B11] | G3 | MAIN_METHOD | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1) | TOPK_CANDIDATES | 4570 | 48.7 | 38.9 | 30.3 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / General Surgery · G3 · G3_112 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（11）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| G3 oracle: best of SigLIP2 I2I / I2T [ORACLE-B13+B14] | G3 | ORACLE | TRAINING_FREE | KB v1 + G3 extension | G3_112 | 532 | – | 22.9 | – | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | DINOv2 direct retrieval (R2) + G3 extension [references] [B12] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (references) | G3_112 | 532 | 82.5 | 20.3 | 35.7 | 0.265 | 29.9 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2I + rotation (R12b) + G3 extension [references] [B13] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (references) | G3_112 | 532 | 94.9 | 20.1 | 36.5 | 0.256 | 24.1 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | Name + Alias Global RRF (F-T02) + G3 extension [names / aliases] [B18] | G3 | MAIN_METHOD | TRAINING_FREE | KB v1 + G3 extension (names / aliases) | G3_112 | 532 | 80.8 | 14.5 | 27.6 | 0.265 | 36.7 | – | COMPLETED | VERIFIED_ARTIFACT | – |
@@ -344,13 +391,46 @@ G1 = 1,010 张单器械图像（phase 3）；G1+G2 = phase 2 的 2,185 张单器
 | Discriminative-attribute Global RRF (F-A07) + G3 extension [g3_llm_clean_v1 attributes] [B20] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 attributes) | G3_112 | 532 | 83.3 | 9.2 | 21.3 | 0.233 | 34.4 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_rules_clean_v1 texts] [B22] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_rules_clean_v1 texts) | G3_112 | 532 | 76.3 | 6.6 | 15.0 | 0.215 | 39.1 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_llm_clean_v1 texts] [B14] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 texts) | G3_112 | 532 | 76.1 | 6.4 | 14.5 | 0.210 | 38.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| RAR (CLIP) + G3 extension [57 G3 references] [B16] | G3 | BASELINE | TRAINING_FREE | FineG KB v1 + G3 references (CLIP memory) | G3_112 | 532 | 72.4 | 6.4 | 17.1 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T discriminative attributes (A07) + G3 extension [g3_llm_clean_v1 attributes] [B19] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 attributes) | G3_112 | 532 | 79.1 | 4.3 | 11.7 | 0.191 | 39.7 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 
-## G3 / Orthopaedics · G3 · G3_112 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（10）
+## G3 / General Surgery · G3 · G3_125 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（3）
 
 | Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| G3 oracle: best of SigLIP2 I2I / I2T [ORACLE-B13+B14] | G3 | ORACLE | TRAINING_FREE | KB v1 + HOSPI G3 extension | G3_112 | 4999 | – | 45.8 | – | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| SigLIP2 Zero-shot [B06] | G3 | BASELINE | ZERO_SHOT | none (type names only) | G3_125 | 532 | 69.7 | 9.2 | 16.9 | 0.198 | 22.7 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| G2D (CLIP) [B17] | G3 | BASELINE | TRAINING_FREE | none (type names only) | G3_125 | 532 | 12.4 | 0.6 | 2.2 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| CLIP Zero-shot [B05] | G3 | BASELINE | ZERO_SHOT | none (type names only) | G3_125 | 532 | 13.0 | 0.2 | 1.0 | 0.032 | 0.9 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / General Surgery · G3 · OPEN_GENERATIVE · hospi_g3 evaluator (G3 eval types) / G3_TYPE（4）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FineG-RAG (adapted, E3 01500004) + G3 extension [57 G3 references] [B10] | G3 | BASELINE | TRAINING_FREE | FineG KB v1 + G3 references | OPEN_GENERATIVE | 532 | 82.5 | 20.3 | 35.7 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| qwen4-max Zero-shot (controlled) [B08] | G3 | BASELINE | ZERO_SHOT | none | OPEN_GENERATIVE | 532 | 30.5 | 1.1 | 2.7 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| Text RAG (E2) + G3 extension [Text KB 1.0 + G3 documents] [B09] | G3 | BASELINE | TRAINING_FREE | Text KB 1.0 + G3 documents | OPEN_GENERATIVE | 532 | 41.0 | 0.6 | 2.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| Qwen3.5-9B Zero-shot [B07] | G3 | BASELINE | ZERO_SHOT | none | OPEN_GENERATIVE | 532 | 3.9 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / General Surgery · G3 · SUP24 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（4）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| EfficientNet-B7 Linear Probe (TopCam-trained) [B01] | G3 | BASELINE | LINEAR_PROBE (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 532 | 62.4 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| EfficientNet-B7 Fine-tuning (TopCam-trained) [B02] | G3 | BASELINE | FULL_FINE_TUNING (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 532 | 19.9 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| ViT-B/16 Linear Probe (TopCam-trained) [B03] | G3 | BASELINE | LINEAR_PROBE (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 532 | 23.9 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| ViT-B/16 Fine-tuning (TopCam-trained) [B04] | G3 | BASELINE | FULL_FINE_TUNING (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 532 | 30.5 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / General Surgery · G3 · TOPK_CANDIDATES · hospi_g3 evaluator (G3 eval types) / G3_TYPE（1）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SurgIR-V + G3 extension [g3_llm_clean_v1] [B11] | G3 | MAIN_METHOD | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1) | TOPK_CANDIDATES | 532 | 84.0 | 12.0 | 24.5 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / Orthopaedics · G3 · G3_112 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（11）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| G3 oracle: best of SigLIP2 I2I / I2T [ORACLE-B13+B14] | G3 | ORACLE | TRAINING_FREE | KB v1 + G3 extension | G3_112 | 4999 | – | 45.8 | – | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T discriminative attributes (A07) + G3 extension [g3_llm_clean_v1 attributes] [B19] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 attributes) | G3_112 | 4999 | 51.0 | 43.3 | 15.2 | 0.532 | 66.7 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_llm_clean_v1 texts] [B14] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 texts) | G3_112 | 4999 | 51.0 | 43.2 | 15.5 | 0.537 | 68.7 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_rules_clean_v1 texts] [B22] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_rules_clean_v1 texts) | G3_112 | 4999 | 51.0 | 43.1 | 15.4 | 0.536 | 68.3 | – | COMPLETED | VERIFIED_ARTIFACT | – |
@@ -360,8 +440,41 @@ G1 = 1,010 张单器械图像（phase 3）；G1+G2 = phase 2 的 2,185 张单器
 | SurgIR-R (R14) + G3 extension [g3_rules_clean_v1 texts] [B21] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_rules_clean_v1 texts) | G3_112 | 4999 | 45.9 | 37.9 | 11.6 | 0.503 | 66.9 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2I + rotation (R12b) + G3 extension [references] [B13] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (references) | G3_112 | 4999 | 31.0 | 25.5 | 8.2 | 0.353 | 45.7 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | DINOv2 direct retrieval (R2) + G3 extension [references] [B12] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (references) | G3_112 | 4999 | 26.2 | 20.1 | 7.5 | 0.277 | 34.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| RAR (CLIP) + G3 extension [57 G3 references] [B16] | G3 | BASELINE | TRAINING_FREE | FineG KB v1 + G3 references (CLIP memory) | G3_112 | 4999 | 23.4 | 17.4 | 5.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
 
-## G3 / Uncovered · G3 · G3_112 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（10）
+## G3 / Orthopaedics · G3 · G3_125 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（3）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SigLIP2 Zero-shot [B06] | G3 | BASELINE | ZERO_SHOT | none (type names only) | G3_125 | 4999 | 56.4 | 44.9 | 25.7 | 0.579 | 72.5 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| G2D (CLIP) [B17] | G3 | BASELINE | TRAINING_FREE | none (type names only) | G3_125 | 4999 | 7.3 | 3.1 | 6.3 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| CLIP Zero-shot [B05] | G3 | BASELINE | ZERO_SHOT | none (type names only) | G3_125 | 4999 | 6.9 | 3.0 | 4.9 | 0.083 | 9.7 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / Orthopaedics · G3 · OPEN_GENERATIVE · hospi_g3 evaluator (G3 eval types) / G3_TYPE（4）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FineG-RAG (adapted, E3 01500004) + G3 extension [57 G3 references] [B10] | G3 | BASELINE | TRAINING_FREE | FineG KB v1 + G3 references | OPEN_GENERATIVE | 4999 | 28.6 | 22.2 | 8.1 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| Qwen3.5-9B Zero-shot [B07] | G3 | BASELINE | ZERO_SHOT | none | OPEN_GENERATIVE | 4999 | 20.5 | 18.4 | 5.8 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| qwen4-max Zero-shot (controlled) [B08] | G3 | BASELINE | ZERO_SHOT | none | OPEN_GENERATIVE | 4999 | 19.6 | 15.7 | 8.5 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| Text RAG (E2) + G3 extension [Text KB 1.0 + G3 documents] [B09] | G3 | BASELINE | TRAINING_FREE | Text KB 1.0 + G3 documents | OPEN_GENERATIVE | 4999 | 20.4 | 15.4 | 7.2 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / Orthopaedics · G3 · SUP24 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（4）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| EfficientNet-B7 Linear Probe (TopCam-trained) [B01] | G3 | BASELINE | LINEAR_PROBE (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 4999 | 3.2 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| EfficientNet-B7 Fine-tuning (TopCam-trained) [B02] | G3 | BASELINE | FULL_FINE_TUNING (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 4999 | 2.5 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| ViT-B/16 Linear Probe (TopCam-trained) [B03] | G3 | BASELINE | LINEAR_PROBE (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 4999 | 2.6 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| ViT-B/16 Fine-tuning (TopCam-trained) [B04] | G3 | BASELINE | FULL_FINE_TUNING (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 4999 | 2.3 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / Orthopaedics · G3 · TOPK_CANDIDATES · hospi_g3 evaluator (G3 eval types) / G3_TYPE（1）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SurgIR-V + G3 extension [g3_llm_clean_v1] [B11] | G3 | MAIN_METHOD | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1) | TOPK_CANDIDATES | 4999 | 41.8 | 34.3 | 14.4 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / Uncovered · G3 · G3_112 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（11）
 
 | Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -369,9 +482,49 @@ G1 = 1,010 张单器械图像（phase 3）；G1+G2 = phase 2 的 2,185 张单器
 | SigLIP2 I2I + rotation (R12b) + G3 extension [references] [B13] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (references) | G3_112 | 961 | 20.4 | 0.0 | 0.0 | 0.000 | 0.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_llm_clean_v1 texts] [B14] | G3 | BASELINE | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 texts) | G3_112 | 961 | 33.2 | 0.0 | 0.0 | 0.000 | 0.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SurgIR-R (R14) + G3 extension [g3_llm_clean_v1 texts] [B15] | G3 | MAIN_METHOD | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 texts) | G3_112 | 961 | 27.6 | 0.0 | 0.0 | 0.000 | 0.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| RAR (CLIP) + G3 extension [57 G3 references] [B16] | G3 | BASELINE | TRAINING_FREE | FineG KB v1 + G3 references (CLIP memory) | G3_112 | 961 | 23.3 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | Name + Alias Global RRF (F-T02) + G3 extension [names / aliases] [B18] | G3 | MAIN_METHOD | TRAINING_FREE | KB v1 + G3 extension (names / aliases) | G3_112 | 961 | 28.3 | 0.0 | 0.0 | 0.000 | 0.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T discriminative attributes (A07) + G3 extension [g3_llm_clean_v1 attributes] [B19] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 attributes) | G3_112 | 961 | 32.0 | 0.0 | 0.0 | 0.000 | 0.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | Discriminative-attribute Global RRF (F-A07) + G3 extension [g3_llm_clean_v1 attributes] [B20] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1 attributes) | G3_112 | 961 | 28.2 | 0.0 | 0.0 | 0.000 | 0.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SurgIR-R (R14) + G3 extension [g3_rules_clean_v1 texts] [B21] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_rules_clean_v1 texts) | G3_112 | 961 | 27.6 | 0.0 | 0.0 | 0.000 | 0.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
 | SigLIP2 I2T KB v1 texts (R13) + G3 extension [g3_rules_clean_v1 texts] [B22] | G3 | ABLATION | TRAINING_FREE | KB v1 + G3 extension (g3_rules_clean_v1 texts) | G3_112 | 961 | 33.2 | 0.0 | 0.0 | 0.000 | 0.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
-| G3 oracle: best of SigLIP2 I2I / I2T [ORACLE-B13+B14] | G3 | ORACLE | TRAINING_FREE | KB v1 + HOSPI G3 extension | G3_112 | 961 | – | 0.0 | – | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| G3 oracle: best of SigLIP2 I2I / I2T [ORACLE-B13+B14] | G3 | ORACLE | TRAINING_FREE | KB v1 + G3 extension | G3_112 | 961 | – | 0.0 | – | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / Uncovered · G3 · G3_112 · hospi_g3 evaluator (G3 eval types), protocol B (112 indexed types) / G3_TYPE（2）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| CLIP Zero-shot [B05] | G3 | SENSITIVITY | ZERO_SHOT | none (type names only) | G3_112 | 961 | 0.1 | 0.0 | 0.0 | 0.000 | 0.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| SigLIP2 Zero-shot [B06] | G3 | SENSITIVITY | ZERO_SHOT | none (type names only) | G3_112 | 961 | 30.9 | 0.0 | 0.0 | 0.000 | 0.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / Uncovered · G3 · G3_125 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（3）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SigLIP2 Zero-shot [B06] | G3 | BASELINE | ZERO_SHOT | none (type names only) | G3_125 | 961 | 44.4 | 16.6 | 25.3 | 0.360 | 59.0 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| G2D (CLIP) [B17] | G3 | BASELINE | TRAINING_FREE | none (type names only) | G3_125 | 961 | 16.0 | 10.8 | 12.9 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| CLIP Zero-shot [B05] | G3 | BASELINE | ZERO_SHOT | none (type names only) | G3_125 | 961 | 10.9 | 5.9 | 9.2 | 0.134 | 18.4 | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / Uncovered · G3 · OPEN_GENERATIVE · hospi_g3 evaluator (G3 eval types) / G3_TYPE（4）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| qwen4-max Zero-shot (controlled) [B08] | G3 | BASELINE | ZERO_SHOT | none | OPEN_GENERATIVE | 961 | 7.5 | 0.9 | 1.5 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| Qwen3.5-9B Zero-shot [B07] | G3 | BASELINE | ZERO_SHOT | none | OPEN_GENERATIVE | 961 | 3.5 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| Text RAG (E2) + G3 extension [Text KB 1.0 + G3 documents] [B09] | G3 | BASELINE | TRAINING_FREE | Text KB 1.0 + G3 documents | OPEN_GENERATIVE | 961 | 16.6 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| FineG-RAG (adapted, E3 01500004) + G3 extension [57 G3 references] [B10] | G3 | BASELINE | TRAINING_FREE | FineG KB v1 + G3 references | OPEN_GENERATIVE | 961 | 17.6 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / Uncovered · G3 · SUP24 · hospi_g3 evaluator (G3 eval types) / G3_TYPE（4）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| EfficientNet-B7 Linear Probe (TopCam-trained) [B01] | G3 | BASELINE | LINEAR_PROBE (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 961 | 6.8 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| EfficientNet-B7 Fine-tuning (TopCam-trained) [B02] | G3 | BASELINE | FULL_FINE_TUNING (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 961 | 0.0 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| ViT-B/16 Linear Probe (TopCam-trained) [B03] | G3 | BASELINE | LINEAR_PROBE (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 961 | 2.2 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+| ViT-B/16 Fine-tuning (TopCam-trained) [B04] | G3 | BASELINE | FULL_FINE_TUNING (TOPCAM_TRAIN_TOPCAM_TEST) | none | SUP24 | 961 | 3.1 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |
+
+## G3 / Uncovered · G3 · TOPK_CANDIDATES · hospi_g3 evaluator (G3 eval types) / G3_TYPE（1）
+
+| Method [arm] | Phase | Role | Train | KB | Candidates | N | L1 | L2 | Macro-F1 | MRR | R@5 | uniq-pair L2 | Status | Verif. | Dup |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SurgIR-V + G3 extension [g3_llm_clean_v1] [B11] | G3 | MAIN_METHOD | TRAINING_FREE | KB v1 + G3 extension (g3_llm_clean_v1) | TOPK_CANDIDATES | 961 | 32.2 | 0.0 | 0.0 | – | – | – | COMPLETED | VERIFIED_ARTIFACT | – |

@@ -7,7 +7,7 @@
 | Kind | Count | Meaning |
 |---|---|---|
 | LABEL_MISMATCH_BETWEEN_REPORTS | 3 | 两份报告对同一运行目录使用了不同标签 |
-| SAME_LOCAL_ID_DIFFERENT_METHODS | 38 | 同一局部 ID 在不同阶段指不同方法（信息性） |
+| SAME_LOCAL_ID_DIFFERENT_METHODS | 40 | 同一局部 ID 在不同阶段指不同方法（信息性） |
 | TAXONOMY_DEFINITION_DIFFERENCE | 25 | 同一排名在映射评价类型与原始 KB 类型下的指标不同（预期内） |
 
 ## C001 · LABEL_MISMATCH_BETWEEN_REPORTS
@@ -90,8 +90,8 @@
 | Dataset | – |
 | View | – |
 | Protocol | – |
-| Differences | local id B01 names 5 different configurations across 4 phases |
-| Members | {'phase': 'BP1', 'canonical': 'EfficientNet-B7 Linear Probe'}; {'phase': 'G3', 'canonical': 'G3 B01: EfficientNet-B7 LP (TopCam models; L1 only, L2 structurally 0)'}; {'phase': 'HOSPI3', 'canonical': 'EfficientNet-B7 Linear Probe (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'EfficientNet-B7 Linear Probe (dual-view-trained, single image)'}; {'phase': 'P10B2', 'canonical': 'SigLIP2 I2I + rotation (R12b)'} |
+| Differences | local id B01 names 4 different configurations across 4 phases |
+| Members | {'phase': 'BP1', 'canonical': 'EfficientNet-B7 Linear Probe'}; {'phase': 'G3', 'canonical': 'EfficientNet-B7 Linear Probe (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'EfficientNet-B7 Linear Probe (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'EfficientNet-B7 Linear Probe (dual-view-trained, single image)'}; {'phase': 'P10B2', 'canonical': 'SigLIP2 I2I + rotation (R12b)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C008 · SAME_LOCAL_ID_DIFFERENT_METHODS
@@ -102,8 +102,8 @@
 | Dataset | – |
 | View | – |
 | Protocol | – |
-| Differences | local id B02 names 5 different configurations across 4 phases |
-| Members | {'phase': 'BP1', 'canonical': 'EfficientNet-B7 Fine-tuning'}; {'phase': 'G3', 'canonical': 'G3 B02: EfficientNet-B7 FT (L1 only)'}; {'phase': 'HOSPI3', 'canonical': 'EfficientNet-B7 Fine-tuning (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'EfficientNet-B7 Fine-tuning (dual-view-trained, single image)'}; {'phase': 'P10B2', 'canonical': 'SigLIP2 I2T KB v1 texts (R13)'} |
+| Differences | local id B02 names 4 different configurations across 4 phases |
+| Members | {'phase': 'BP1', 'canonical': 'EfficientNet-B7 Fine-tuning'}; {'phase': 'G3', 'canonical': 'EfficientNet-B7 Fine-tuning (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'EfficientNet-B7 Fine-tuning (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'EfficientNet-B7 Fine-tuning (dual-view-trained, single image)'}; {'phase': 'P10B2', 'canonical': 'SigLIP2 I2T KB v1 texts (R13)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C009 · SAME_LOCAL_ID_DIFFERENT_METHODS
@@ -114,8 +114,8 @@
 | Dataset | – |
 | View | – |
 | Protocol | – |
-| Differences | local id B03 names 5 different configurations across 4 phases |
-| Members | {'phase': 'BP1', 'canonical': 'ViT-B/16 Linear Probe'}; {'phase': 'G3', 'canonical': 'G3 B03: ViT-B/16 LP (L1 only)'}; {'phase': 'HOSPI3', 'canonical': 'ViT-B/16 Linear Probe (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'ViT-B/16 Linear Probe (dual-view-trained, single image)'}; {'phase': 'P10B2', 'canonical': 'SurgIR-R (R14)'} |
+| Differences | local id B03 names 4 different configurations across 4 phases |
+| Members | {'phase': 'BP1', 'canonical': 'ViT-B/16 Linear Probe'}; {'phase': 'G3', 'canonical': 'ViT-B/16 Linear Probe (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'ViT-B/16 Linear Probe (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'ViT-B/16 Linear Probe (dual-view-trained, single image)'}; {'phase': 'P10B2', 'canonical': 'SurgIR-R (R14)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C010 · SAME_LOCAL_ID_DIFFERENT_METHODS
@@ -126,8 +126,8 @@
 | Dataset | – |
 | View | – |
 | Protocol | – |
-| Differences | local id B04 names 5 different configurations across 4 phases |
-| Members | {'phase': 'BP1', 'canonical': 'ViT-B/16 Fine-tuning'}; {'phase': 'G3', 'canonical': 'G3 B04: ViT-B/16 FT (L1 only)'}; {'phase': 'HOSPI3', 'canonical': 'ViT-B/16 Fine-tuning (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'ViT-B/16 Fine-tuning (dual-view-trained, single image)'}; {'phase': 'P10B2', 'canonical': 'Name + Alias Global RRF (F-T02)'} |
+| Differences | local id B04 names 4 different configurations across 4 phases |
+| Members | {'phase': 'BP1', 'canonical': 'ViT-B/16 Fine-tuning'}; {'phase': 'G3', 'canonical': 'ViT-B/16 Fine-tuning (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'ViT-B/16 Fine-tuning (TopCam-trained)'}; {'phase': 'HOSPI3', 'canonical': 'ViT-B/16 Fine-tuning (dual-view-trained, single image)'}; {'phase': 'P10B2', 'canonical': 'Name + Alias Global RRF (F-T02)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C011 · SAME_LOCAL_ID_DIFFERENT_METHODS
@@ -138,8 +138,8 @@
 | Dataset | – |
 | View | – |
 | Protocol | – |
-| Differences | local id B05 names 3 different configurations across 4 phases |
-| Members | {'phase': 'BP1', 'canonical': 'CLIP Zero-shot'}; {'phase': 'G3', 'canonical': 'G3 B05: CLIP zero-shot, 125 names'}; {'phase': 'HOSPI3', 'canonical': 'CLIP Zero-shot'}; {'phase': 'P10B2', 'canonical': 'SurgIR-MG-v1'} |
+| Differences | local id B05 names 2 different configurations across 4 phases |
+| Members | {'phase': 'BP1', 'canonical': 'CLIP Zero-shot'}; {'phase': 'G3', 'canonical': 'CLIP Zero-shot'}; {'phase': 'HOSPI3', 'canonical': 'CLIP Zero-shot'}; {'phase': 'P10B2', 'canonical': 'SurgIR-MG-v1'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C012 · SAME_LOCAL_ID_DIFFERENT_METHODS
@@ -150,8 +150,8 @@
 | Dataset | – |
 | View | – |
 | Protocol | – |
-| Differences | local id B06 names 3 different configurations across 4 phases |
-| Members | {'phase': 'BP1', 'canonical': 'SigLIP2 Zero-shot'}; {'phase': 'G3', 'canonical': 'G3 B06: SigLIP2 zero-shot, 125 names'}; {'phase': 'HOSPI3', 'canonical': 'SigLIP2 Zero-shot'}; {'phase': 'P10B2', 'canonical': 'P10B2 B06: R03 ROI global direct (= 10B.1 Q-R03-G)'} |
+| Differences | local id B06 names 2 different configurations across 4 phases |
+| Members | {'phase': 'BP1', 'canonical': 'SigLIP2 Zero-shot'}; {'phase': 'G3', 'canonical': 'SigLIP2 Zero-shot'}; {'phase': 'HOSPI3', 'canonical': 'SigLIP2 Zero-shot'}; {'phase': 'P10B2', 'canonical': 'P10B2 B06: R03 ROI global direct (= 10B.1 Q-R03-G)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C013 · SAME_LOCAL_ID_DIFFERENT_METHODS
@@ -162,8 +162,8 @@
 | Dataset | – |
 | View | – |
 | Protocol | – |
-| Differences | local id B07 names 3 different configurations across 4 phases |
-| Members | {'phase': 'BP1', 'canonical': 'Qwen3.5-9B Zero-shot'}; {'phase': 'G3', 'canonical': 'G3 B07: Qwen3.5-9B zero-shot'}; {'phase': 'HOSPI3', 'canonical': 'Qwen3.5-9B Zero-shot'}; {'phase': 'P10B2', 'canonical': 'P10B2 B07: R03 ROI local (S00) direct (= 10B.1 Q-R03-L)'} |
+| Differences | local id B07 names 2 different configurations across 4 phases |
+| Members | {'phase': 'BP1', 'canonical': 'Qwen3.5-9B Zero-shot'}; {'phase': 'G3', 'canonical': 'Qwen3.5-9B Zero-shot'}; {'phase': 'HOSPI3', 'canonical': 'Qwen3.5-9B Zero-shot'}; {'phase': 'P10B2', 'canonical': 'P10B2 B07: R03 ROI local (S00) direct (= 10B.1 Q-R03-L)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C014 · SAME_LOCAL_ID_DIFFERENT_METHODS
@@ -174,8 +174,8 @@
 | Dataset | – |
 | View | – |
 | Protocol | – |
-| Differences | local id B08 names 3 different configurations across 3 phases |
-| Members | {'phase': 'G3', 'canonical': 'G3 B08: qwen4-max zero-shot (API, being piloted by the owner)'}; {'phase': 'HOSPI3', 'canonical': 'qwen4-max Zero-shot (controlled)'}; {'phase': 'P10B2', 'canonical': 'P10B2 B08: F-T02 + R03 ROI global RRF (= 10B.1 G1-R03)'} |
+| Differences | local id B08 names 2 different configurations across 3 phases |
+| Members | {'phase': 'G3', 'canonical': 'qwen4-max Zero-shot (controlled)'}; {'phase': 'HOSPI3', 'canonical': 'qwen4-max Zero-shot (controlled)'}; {'phase': 'P10B2', 'canonical': 'P10B2 B08: F-T02 + R03 ROI global RRF (= 10B.1 G1-R03)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C015 · SAME_LOCAL_ID_DIFFERENT_METHODS
@@ -187,7 +187,7 @@
 | View | – |
 | Protocol | – |
 | Differences | local id B09 names 3 different configurations across 4 phases |
-| Members | {'phase': 'BP1', 'canonical': 'Text RAG (E2)'}; {'phase': 'G3', 'canonical': 'G3 B09: Text RAG + G3 documents'}; {'phase': 'HOSPI3', 'canonical': 'Text RAG (E2)'}; {'phase': 'P10B2', 'canonical': 'P10B2 B09: F-T02 + R03 ROI local RRF (= 10B.1 G2-R03)'} |
+| Members | {'phase': 'BP1', 'canonical': 'Text RAG (E2)'}; {'phase': 'G3', 'canonical': 'Text RAG (E2) + G3 extension [Text KB 1.0 + G3 documents]'}; {'phase': 'HOSPI3', 'canonical': 'Text RAG (E2)'}; {'phase': 'P10B2', 'canonical': 'P10B2 B09: F-T02 + R03 ROI local RRF (= 10B.1 G2-R03)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C016 · SAME_LOCAL_ID_DIFFERENT_METHODS
@@ -199,7 +199,7 @@
 | View | – |
 | Protocol | – |
 | Differences | local id B10 names 2 different configurations across 3 phases |
-| Members | {'phase': 'BP1', 'canonical': 'FineG-RAG (adapted, E3 01500004)'}; {'phase': 'G3', 'canonical': 'G3 B10: FineG-RAG + G3 references'}; {'phase': 'HOSPI3', 'canonical': 'FineG-RAG (adapted, E3 01500004)'} |
+| Members | {'phase': 'BP1', 'canonical': 'FineG-RAG (adapted, E3 01500004)'}; {'phase': 'G3', 'canonical': 'FineG-RAG (adapted, E3 01500004) + G3 extension [57 G3 references]'}; {'phase': 'HOSPI3', 'canonical': 'FineG-RAG (adapted, E3 01500004)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C017 · SAME_LOCAL_ID_DIFFERENT_METHODS
@@ -211,7 +211,7 @@
 | View | – |
 | Protocol | – |
 | Differences | local id B11 names 2 different configurations across 3 phases |
-| Members | {'phase': 'BP1', 'canonical': 'SurgIR-V'}; {'phase': 'G3', 'canonical': 'G3 B11: SurgIR-V on the extended R14 (LLM Clean) top 5'}; {'phase': 'HOSPI3', 'canonical': 'SurgIR-V'} |
+| Members | {'phase': 'BP1', 'canonical': 'SurgIR-V'}; {'phase': 'G3', 'canonical': 'SurgIR-V + G3 extension [g3_llm_clean_v1]'}; {'phase': 'HOSPI3', 'canonical': 'SurgIR-V'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C018 · SAME_LOCAL_ID_DIFFERENT_METHODS
@@ -271,22 +271,10 @@
 | View | – |
 | Protocol | – |
 | Differences | local id B16 names 2 different configurations across 3 phases |
-| Members | {'phase': 'BP1', 'canonical': 'RAR (CLIP)'}; {'phase': 'G3', 'canonical': 'G3 B16: RAR with 57 G3 reference images'}; {'phase': 'HOSPI3', 'canonical': 'RAR (CLIP)'} |
+| Members | {'phase': 'BP1', 'canonical': 'RAR (CLIP)'}; {'phase': 'G3', 'canonical': 'RAR (CLIP) + G3 extension [57 G3 references]'}; {'phase': 'HOSPI3', 'canonical': 'RAR (CLIP)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
 ## C023 · SAME_LOCAL_ID_DIFFERENT_METHODS
-
-| Field | Value |
-|---|---|
-| Subject | B17 |
-| Dataset | – |
-| View | – |
-| Protocol | – |
-| Differences | local id B17 names 2 different configurations across 3 phases |
-| Members | {'phase': 'BP1', 'canonical': 'G2D (CLIP)'}; {'phase': 'G3', 'canonical': 'G3 B17: G2D with 125 names'}; {'phase': 'HOSPI3', 'canonical': 'G2D (CLIP)'} |
-| Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
-
-## C024 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -298,7 +286,7 @@
 | Members | {'phase': 'E3', 'canonical': 'FineG-RAG (E3 47f53c7e)'}; {'phase': 'E3', 'canonical': 'FineG-RAG (adapted, E3 01500004)'}; {'phase': 'TV2', 'canonical': 'FineG-RAG (adapted, E3 01500004)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C025 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C024 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -310,7 +298,7 @@
 | Members | {'phase': 'NG3', 'canonical': 'NG3 H1: R14 + family prior from R14'}; {'phase': 'NG4', 'canonical': 'NG4 H1: R14 + family prior from R14'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C026 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C025 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -322,7 +310,7 @@
 | Members | {'phase': 'NG3', 'canonical': 'NG3 H2: R14 + SigLIP2 image-to-family-text prior (RRF)'}; {'phase': 'NG4', 'canonical': 'NG4 H2: R14 + family-text prior'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C027 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C026 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -334,7 +322,7 @@
 | Members | {'phase': 'P10A', 'canonical': 'P10A L04: Uniform Patch Matching (P00, S00), direct'}; {'phase': 'P10AP', 'canonical': 'P10AP L04: Uniform Patch Matching (P00, S00), direct'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C028 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C027 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -346,7 +334,7 @@
 | Members | {'phase': 'P10A', 'canonical': 'P10A L04: Uniform Patch Matching (P00, S00), direct [reference set restricted to line drawings]'}; {'phase': 'P10AP', 'canonical': 'P10AP L04: Uniform Patch Matching (P00, S00), direct [reference set restricted to line drawings]'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C029 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C028 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -358,7 +346,7 @@
 | Members | {'phase': 'P10A', 'canonical': 'P10A L04: Uniform Patch Matching (P00, S00), direct [reference set restricted to photographs]'}; {'phase': 'P10AP', 'canonical': 'P10AP L04: Uniform Patch Matching (P00, S00), direct [reference set restricted to photographs]'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C030 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C029 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -370,7 +358,7 @@
 | Members | {'phase': 'P10A', 'canonical': 'P10A L05: Foreground Patch Matching (fgp_v2), direct'}; {'phase': 'P10AP', 'canonical': 'P10AP L05: Foreground Patch Matching (fgp_v2), direct'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C031 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C030 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -382,7 +370,7 @@
 | Members | {'phase': 'P10A', 'canonical': 'P10A L05: Foreground Patch Matching (fgp_v2), direct [reference set restricted to line drawings]'}; {'phase': 'P10AP', 'canonical': 'P10AP L05: Foreground Patch Matching (fgp_v2), direct [reference set restricted to line drawings]'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C032 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C031 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -394,7 +382,43 @@
 | Members | {'phase': 'P10A', 'canonical': 'P10A L05: Foreground Patch Matching (fgp_v2), direct [reference set restricted to photographs]'}; {'phase': 'P10AP', 'canonical': 'P10AP L05: Foreground Patch Matching (fgp_v2), direct [reference set restricted to photographs]'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
+## C032 · SAME_LOCAL_ID_DIFFERENT_METHODS
+
+| Field | Value |
+|---|---|
+| Subject | M02 |
+| Dataset | – |
+| View | – |
+| Protocol | – |
+| Differences | local id M02 names 2 different configurations across 2 phases |
+| Members | {'phase': 'P10AP', 'canonical': 'P10AP M02: M02 dilated foreground mask, direct local'}; {'phase': 'P10B3', 'canonical': 'KDVER pairwise M02'} |
+| Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
+
 ## C033 · SAME_LOCAL_ID_DIFFERENT_METHODS
+
+| Field | Value |
+|---|---|
+| Subject | M03 |
+| Dataset | – |
+| View | – |
+| Protocol | – |
+| Differences | local id M03 names 2 different configurations across 2 phases |
+| Members | {'phase': 'P10AP', 'canonical': 'P10AP M03: M03 soft foreground weighting, direct local'}; {'phase': 'P10B3', 'canonical': 'KDVER pairwise M03'} |
+| Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
+
+## C034 · SAME_LOCAL_ID_DIFFERENT_METHODS
+
+| Field | Value |
+|---|---|
+| Subject | M04 |
+| Dataset | – |
+| View | – |
+| Protocol | – |
+| Differences | local id M04 names 2 different configurations across 2 phases |
+| Members | {'phase': 'P10AP', 'canonical': 'P10AP M04: M04 soft weighting + background suppression, direct local'}; {'phase': 'P10B3', 'canonical': 'KDVER pairwise M04'} |
+| Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
+
+## C035 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -406,7 +430,7 @@
 | Members | {'phase': 'P10A', 'canonical': 'P10A RR-R14-L04: local-only re-ranking (L04) inside the R14 top 10'}; {'phase': 'P10AP', 'canonical': 'P10AP RR-R14-L04: local-only re-ranking (L04) inside the R14 top 10'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C034 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C036 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -418,7 +442,7 @@
 | Members | {'phase': 'P10A', 'canonical': 'P10A RR-R14-L05: local-only re-ranking (L05) inside the R14 top 10'}; {'phase': 'P10AP', 'canonical': 'P10AP RR-R14-L05: local-only re-ranking (L05) inside the R14 top 10'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C035 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C037 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -430,7 +454,7 @@
 | Members | {'phase': 'P10B0', 'canonical': 'SigLIP2 I2I + rotation (R12b)'}; {'phase': 'P8', 'canonical': 'P8 T01: names only'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C036 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C038 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -442,7 +466,7 @@
 | Members | {'phase': 'P10B0', 'canonical': 'SigLIP2 I2T KB v1 texts (R13)'}; {'phase': 'P10B2', 'canonical': 'Name + Alias I2T (T02)'}; {'phase': 'P8', 'canonical': 'Name + Alias I2T (T02)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C037 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C039 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -454,7 +478,7 @@
 | Members | {'phase': 'P10B0', 'canonical': 'SurgIR-R (R14)'}; {'phase': 'P8', 'canonical': 'P8 T03: names + aliases + global + local morphology'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C038 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C040 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -466,7 +490,7 @@
 | Members | {'phase': 'P10B0', 'canonical': 'Name + Alias I2T (T02)'}; {'phase': 'P8', 'canonical': 'P8 T04: names + aliases + function'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C039 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C041 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -478,7 +502,7 @@
 | Members | {'phase': 'P10B0', 'canonical': 'Name + Alias Global RRF (F-T02)'}; {'phase': 'P8', 'canonical': 'P8 T05: names + aliases + morphology + function'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C040 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C042 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -490,7 +514,7 @@
 | Members | {'phase': 'P10B0', 'canonical': 'P02 Uniform Local Direct'}; {'phase': 'P8', 'canonical': 'P8 T06: names + aliases + discriminative attributes only'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C041 · SAME_LOCAL_ID_DIFFERENT_METHODS
+## C043 · SAME_LOCAL_ID_DIFFERENT_METHODS
 
 | Field | Value |
 |---|---|
@@ -502,7 +526,7 @@
 | Members | {'phase': 'P10B0', 'canonical': 'SurgIR-MG-v1'}; {'phase': 'P8', 'canonical': 'P8 T07: T03 + contrast texts (one per same-family pair)'} |
 | Resolution | informational: experiment_id carries the phase namespace; never merge by local id |
 
-## C042 · TAXONOMY_DEFINITION_DIFFERENCE
+## C044 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -514,7 +538,7 @@
 | Members | {'EVAL_TYPE R@10': [0.6759, 0.702], 'KB_TYPE R@10': [0.702]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C043 · TAXONOMY_DEFINITION_DIFFERENCE
+## C045 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -526,7 +550,7 @@
 | Members | {'EVAL_TYPE R@10': [0.5325, 0.5826], 'KB_TYPE R@10': [0.5826]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C044 · TAXONOMY_DEFINITION_DIFFERENCE
+## C046 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -538,7 +562,7 @@
 | Members | {'EVAL_TYPE R@10': [0.3904, 0.48], 'KB_TYPE R@10': [0.48]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C045 · TAXONOMY_DEFINITION_DIFFERENCE
+## C047 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -550,7 +574,7 @@
 | Members | {'EVAL_TYPE R@10': [0.6027], 'KB_TYPE R@10': [0.5872]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C046 · TAXONOMY_DEFINITION_DIFFERENCE
+## C048 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -562,7 +586,7 @@
 | Members | {'EVAL_TYPE R@10': [0.3934], 'KB_TYPE R@10': [0.3818]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C047 · TAXONOMY_DEFINITION_DIFFERENCE
+## C049 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -574,7 +598,7 @@
 | Members | {'EVAL_TYPE R@10': [0.5465], 'KB_TYPE R@10': [0.5329]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C048 · TAXONOMY_DEFINITION_DIFFERENCE
+## C050 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -586,7 +610,7 @@
 | Members | {'EVAL_TYPE R@10': [0.7975, 0.8574], 'KB_TYPE R@10': [0.8574]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C049 · TAXONOMY_DEFINITION_DIFFERENCE
+## C051 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -598,7 +622,7 @@
 | Members | {'EVAL_TYPE R@10': [0.5406, 0.5927], 'KB_TYPE R@10': [0.5918]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C050 · TAXONOMY_DEFINITION_DIFFERENCE
+## C052 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -610,7 +634,7 @@
 | Members | {'EVAL_TYPE R@10': [0.2862, 0.3651], 'KB_TYPE R@10': [0.3634]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C051 · TAXONOMY_DEFINITION_DIFFERENCE
+## C053 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -622,7 +646,7 @@
 | Members | {'EVAL_TYPE R@10': [0.7419], 'KB_TYPE R@10': [0.7339]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C052 · TAXONOMY_DEFINITION_DIFFERENCE
+## C054 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -634,7 +658,7 @@
 | Members | {'EVAL_TYPE R@10': [0.6957], 'KB_TYPE R@10': [0.6919]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C053 · TAXONOMY_DEFINITION_DIFFERENCE
+## C055 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -646,7 +670,7 @@
 | Members | {'EVAL_TYPE R@10': [0.7868], 'KB_TYPE R@10': [0.7733]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C054 · TAXONOMY_DEFINITION_DIFFERENCE
+## C056 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -658,7 +682,7 @@
 | Members | {'EVAL_TYPE R@10': [0.9089, 0.9123], 'KB_TYPE R@10': [0.9089]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C055 · TAXONOMY_DEFINITION_DIFFERENCE
+## C057 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -670,7 +694,7 @@
 | Members | {'EVAL_TYPE R@10': [0.8529, 0.8668], 'KB_TYPE R@10': [0.8664]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C056 · TAXONOMY_DEFINITION_DIFFERENCE
+## C058 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -682,7 +706,7 @@
 | Members | {'EVAL_TYPE R@10': [0.794, 0.8306], 'KB_TYPE R@10': [0.8298]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C057 · TAXONOMY_DEFINITION_DIFFERENCE
+## C059 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -694,7 +718,7 @@
 | Members | {'EVAL_TYPE R@10': [0.7016], 'KB_TYPE R@10': [0.6919]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C058 · TAXONOMY_DEFINITION_DIFFERENCE
+## C060 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -706,7 +730,7 @@
 | Members | {'EVAL_TYPE R@10': [0.3934], 'KB_TYPE R@10': [0.3915]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C059 · TAXONOMY_DEFINITION_DIFFERENCE
+## C061 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -718,7 +742,7 @@
 | Members | {'EVAL_TYPE R@10': [0.7713], 'KB_TYPE R@10': [0.7636]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C060 · TAXONOMY_DEFINITION_DIFFERENCE
+## C062 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -730,7 +754,7 @@
 | Members | {'EVAL_TYPE R@10': [0.87, 0.8941], 'KB_TYPE R@10': [0.8941]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C061 · TAXONOMY_DEFINITION_DIFFERENCE
+## C063 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -742,7 +766,7 @@
 | Members | {'EVAL_TYPE R@10': [0.7199, 0.7616], 'KB_TYPE R@10': [0.7593]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C062 · TAXONOMY_DEFINITION_DIFFERENCE
+## C064 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -754,7 +778,7 @@
 | Members | {'EVAL_TYPE R@10': [0.5713, 0.6477], 'KB_TYPE R@10': [0.6434]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C063 · TAXONOMY_DEFINITION_DIFFERENCE
+## C065 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -766,7 +790,7 @@
 | Members | {'EVAL_TYPE R@10': [0.8629], 'KB_TYPE R@10': [0.8306]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C064 · TAXONOMY_DEFINITION_DIFFERENCE
+## C066 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -778,7 +802,7 @@
 | Members | {'EVAL_TYPE R@10': [0.8275], 'KB_TYPE R@10': [0.812]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C065 · TAXONOMY_DEFINITION_DIFFERENCE
+## C067 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|
@@ -790,7 +814,7 @@
 | Members | {'EVAL_TYPE R@10': [0.4729], 'KB_TYPE R@10': [0.4671]} |
 | Resolution | expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records |
 
-## C066 · TAXONOMY_DEFINITION_DIFFERENCE
+## C068 · TAXONOMY_DEFINITION_DIFFERENCE
 
 | Field | Value |
 |---|---|

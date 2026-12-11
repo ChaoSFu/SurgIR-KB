@@ -7,28 +7,29 @@
 | Checkout | Branch | HEAD | Location |
 |---|---|---|---|
 | elated-kepler-fa1246 | – | 160207c04 | .claude/worktrees/elated-kepler-fa1246 |
-| experiment-registry | research/experiment-registry | 71f80e423 | .claude/worktrees/experiment-registry |
+| experiment-registry | research/experiment-registry | 6429b420e | .claude/worktrees/experiment-registry |
 | main | bench/multigranular-retrieval | 4f7feda7d | main |
 | phase10a-siglip2-local | research/phase10a-siglip2-local-feasibility | f7b69576b | .claude/worktrees/phase10a-siglip2-local |
 | phase10aplus-local-refinement | research/phase10aplus-local-matching-refinement | d9c3f6156 | .claude/worktrees/phase10aplus-local-refinement |
 | phase10b0-frozen-test | research/phase10b0-frozen-test-evaluation | b94a4f443 | .claude/worktrees/phase10b0-frozen-test |
 | phase10b1-domain-localization | research/phase10b1-domain-independent-localization | 71f80e423 | .claude/worktrees/phase10b1-domain-localization |
 | phase10b2-single-view-fusion | research/phase10b2-single-view-discriminative-fusion | 4bb6db776 | .claude/worktrees/phase10b2-single-view-fusion |
-| phase8-knowledge-utilization | research/hospi-g3-benchmark | a92ff2cd8 | .claude/worktrees/phase8-knowledge-utilization |
+| phase10b3-knowledge-guided-evidence | research/phase10b3-knowledge-guided-evidence | ea959a30e | .claude/worktrees/phase10b3-knowledge-guided-evidence |
+| phase10b4-vlm-grounding | research/phase10b4-vlm-grounding | 5b1a26239 | .claude/worktrees/phase10b4-vlm-grounding |
+| phase8-knowledge-utilization | research/hospi-g3-benchmark | 3201cd750 | .claude/worktrees/phase8-knowledge-utilization |
 
 此外通过 `git show` 读取了未检出分支的文件（`git:<ref>:<path>`）。所有来源都登记在 `source_manifest.json`（路径、checkout、是否被 Git 跟踪、最后提交、sha256、处理状态）。
 
 | Source status | Count |
 |---|---|
-| DISCOVERED_UNPARSED | 139 |
+| DISCOVERED_UNPARSED | 159 |
 | MISSING | 153 |
-| PARSED | 53 |
-| REFERENCED | 108 |
-| REPORT_ONLY | 11 |
+| PARSED | 55 |
+| REFERENCED | 127 |
+| REPORT_ONLY | 9 |
 
 | Checkout | Sources used |
 |---|---|
-| git:research/hospi-g3-benchmark | 2 |
 | git:research/phase7a-caki | 1 |
 | main | 269 |
 | phase10a-siglip2-local | 16 |
@@ -36,7 +37,9 @@
 | phase10b0-frozen-test | 14 |
 | phase10b1-domain-localization | 69 |
 | phase10b2-single-view-fusion | 57 |
-| phase8-knowledge-utilization | 14 |
+| phase10b3-knowledge-guided-evidence | 11 |
+| phase10b4-vlm-grounding | 16 |
+| phase8-knowledge-utilization | 28 |
 
 ## 2. 完整性
 
@@ -46,37 +49,38 @@
 | Duplicate record ids | 0 |
 | Source hashes changed during the build (re-read after the build) | 0 |
 | L2 recomputed from per-sample predictions | 142 match / 0 mismatch |
-| Random source cross-check (20 records, seed 20261211) | 20/20 required checks pass; 18/20 also mentioned in the narrative report |
+| Random source cross-check (20 records, seed 20261211) | 20/20 required checks pass; 20/20 also mentioned in the narrative report |
 | Missing assets | 11 |
-| Discovered but not imported files | 139 |
-| Standardized summaries imported | 0 |
+| Discovered but not imported files | 159 |
+| Standardized summaries imported | 3 |
 | Records carried over from a previous build (source gone) | 0 |
 | Record ids of the previous build no longer produced (source still present; adapter renamed) | 0 |
+| Placeholders of the previous build now resolved (no adapter emits them any more) | 13 |
 
 ## 3. 随机 20 条来源交叉核验
 
 | Record | L2 | Source / key | Checks |
 |---|---|---|---|
-| P7A:CAKI-routing\|UFG-SIC:dev_v2:routing-eligible records (43)\|DUAL_VIEW\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 41.9 | main:SurgIR_Bench/reports/phase7a_reliability_results.json#routing | OK json value at key; OK value 41.9% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional) |
-| MG1:F-T2\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|retrieval diagnostics (GT KB-type rank, 94 types):RECORD:KB94 | 15.3 | main:SurgIR_Bench/reports/retrieval_mg_dev_v2.json#results/F-T2 | OK json value at key |
-| HOSPI3:B01\|UFG-SIC:test_v2:all\|TOPCAM_ONLY\|hospi_phase3_eval_v1:RECORD:SUP24 | 71.4 | main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json#supervised_source/B01/ufg_test_topcam_full | OK json value at key |
-| P10AP:R13\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 27.4 | wt:phase10aplus-local-refinement:SurgIR_Bench/reports/phase10aplus_eval.json#summaries/R13 | OK json value at key; OK value 27.4% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional); OK value 27.4% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional); OK value 27.4% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional); OK value 27.4% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional); OK value 27.4% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional); OK value 27.4% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional); OK value 27.4% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional); OK value 27.4% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional) |
-| P10AP:RR-R14-V00-U\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 35.5 | wt:phase10aplus-local-refinement:SurgIR_Bench/reports/phase10aplus_eval.json#summaries/RR-R14-V00-U | OK json value at key |
-| P10B1:G2-AMC-R05\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 40.3 | wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json#metrics/G2-AMC-R05 | OK json value at key |
-| P10B1:ORACLE-AMC-R03-GlobalROILocal@top\|UFG-SIC:dev_v2:all\|TOPCAM_ONLY\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 45.2 | wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json#oracle/AMC-R03/F-T02 + ROI Global + ROI Local | OK json value at key |
-| HOSPI3:B09\|UFG-SIC:test_v2_hospi_matched:T_shared (10 shared types, TopCam)\|TOPCAM_ONLY\|hospi_phase3_eval_v1:RECORD:OPEN_GENERATIVE | 8.7 | main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json#cross_domain/B09/A | OK json value at key; OK prediction artifact exists |
-| NG6:6B:T2R1\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|strict_v1 (aliases_v2 answer mapping):RECORD:TOPK_CANDIDATES | 39.5 | main:SurgIR_Bench/reports/ng6_dev_v2.json#per_run/T2R1 | OK json value at key; OK prediction artifact exists |
-| P10B1:Q-AMC-R05-L@side\|UFG-SIC:dev_v2:all\|SIDEVIEW_ONLY\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 3.2 | wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json#metrics/Q-AMC-R05-L@side | OK json value at key |
-| NG6:6A:F1\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|strict_v1 (aliases_v2 answer mapping):RECORD:TOPK_CANDIDATES | 26.6 | main:SurgIR_Bench/reports/ng6a_dev_v2.json#results/F1 | OK json value at key; OK prediction artifact exists |
-| P7A:CAKI-B2\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 34.7 | main:SurgIR_Bench/reports/phase7a_baseline_reproduction.json#metrics/CAKI-B2 | OK json value at key; OK value 34.7% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional); OK value 34.7% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional); OK value 34.7% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional); OK value 34.7% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional) |
-| NG6:6B:T3R3\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|strict_v1 (aliases_v2 answer mapping):RECORD:TOPK_CANDIDATES | 49.2 | main:SurgIR_Bench/reports/ng6_dev_v2.json#per_run/T3R3 | OK json value at key; OK prediction artifact exists |
-| P10B1:A00-FG@side\|UFG-SIC:dev_v2:all\|SIDEVIEW_ONLY\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 6.5 | wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json#metrics/A00-FG@side | OK json value at key |
-| HOSPI3:B16\|HOSPI-Tools:G1:GS\|SINGLE_IMAGE\|hospi_phase3_eval_v1:RECORD:KB94 | 11.2 | main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json#table_d/B16/GS | OK json value at key; OK prediction artifact exists |
-| P8:CA-K04\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 28.2 | wt:phase8-knowledge-utilization:SurgIR_Bench/reports/phase8_eval.json#summaries/94/CA-K04 | OK json value at key; NO value 28.2% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional) |
-| P10B1:A03-FG@top\|UFG-SIC:dev_v2:all\|TOPCAM_ONLY\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 40.3 | wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json#metrics/A03-FG@top | OK json value at key; OK L2 recomputed from 124 per-sample predictions (GT rank == 1): 0.403226 |
-| HOSPI3:B16\|HOSPI-Tools:G1:Ortho\|SINGLE_IMAGE\|hospi_phase3_eval_v1:RECORD:KB94 | 0.0 | main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json#table_d/B16/Ortho | OK json value at key; OK prediction artifact exists |
-| HOSPI2:H01\|HOSPI-Tools:G2:pilot-exposed types\|SINGLE_IMAGE\|hospi_phase2 unified (eval type):RECORD:KB94 | 16.8 | main:SurgIR_Bench/reports/hospi_frozen_kb_retrieval.json#results/G2 pilot-exposed types/all/H01 | OK json value at key; NO value 16.8% mentioned in main:SurgIR_Bench/docs/hospi_external_validation_results.md (optional); OK prediction artifact exists |
+| P10B1:Q-R05-L@side\|UFG-SIC:dev_v2:all\|SIDEVIEW_ONLY\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 10.5 | wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json#metrics/Q-R05-L@side | OK json value at key |
+| HOSPI3:B04\|HOSPI-Tools:G1:GS\|SINGLE_IMAGE\|hospi_phase3_eval_v1:RECORD:SUP24 | 22.4 | main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json#table_d/B04/GS | OK json value at key; OK prediction artifact exists |
+| HOSPI2:H01-folder\|HOSPI-Tools:G2:all\|SINGLE_IMAGE\|hospi_phase2 unified (eval type):RECORD:KB94 | 9.5 | main:SurgIR_Bench/reports/hospi_frozen_kb_retrieval_folder_labels.json#results/G2/all/H01 | OK json value at key; OK value 9.5% mentioned in main:SurgIR_Bench/docs/hospi_external_validation_results.md (optional); OK prediction artifact exists |
+| P10AP:CHAIN#illus\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 21.0 | wt:phase10aplus-local-refinement:SurgIR_Bench/reports/phase10aplus_eval.json#summaries/CHAIN#illus | OK json value at key |
+| P10AP:D00-FT02-F\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 25.8 | wt:phase10aplus-local-refinement:SurgIR_Bench/reports/phase10aplus_eval.json#summaries/D00-FT02-F | OK json value at key |
+| P10B1:B-FT02+P00L@side\|UFG-SIC:dev_v2:all\|SIDEVIEW_ONLY\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 12.1 | wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json#metrics/B-FT02+P00L@side | OK json value at key |
+| TV2:retrieval:K2\|UFG-SIC:test_v2:all\|DUAL_VIEW\|retrieval diagnostics (GT KB-type rank, 94 types):RECORD:KB94 | 17.2 | main:SurgIR_Bench/reports/confirm_test_v2.json#retrieval/K2 | OK json value at key |
+| P10B1:B-P02L\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 37.1 | wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json#metrics/B-P02L | OK json value at key |
+| HOSPI2:H03\|HOSPI-Tools:G2:all\|SINGLE_IMAGE\|hospi_phase2 unified (eval type):RECORD:KB94 | 18.8 | main:SurgIR_Bench/reports/hospi_frozen_kb_retrieval.json#results/G2/all/H03 | OK json value at key; OK value 18.8% mentioned in main:SurgIR_Bench/docs/hospi_external_validation_results.md (optional); OK prediction artifact exists |
+| NG1:P4\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|strict_v1 (aliases_v2 answer mapping):RECORD:TOPK_CANDIDATES | 32.3 | main:SurgIR_Bench/reports/ng1_dev_v2.json#results/P4 | OK json value at key; OK prediction artifact exists |
+| P10B1:G1-R05@top\|UFG-SIC:dev_v2:all\|TOPCAM_ONLY\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 37.9 | wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json#metrics/G1-R05@top | OK json value at key; OK L2 recomputed from 124 per-sample predictions (GT rank == 1): 0.379032 |
+| RS3:R10\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|retrieval diagnostics (GT KB-type rank, 94 types):RECORD:KB94 | 10.5 | main:SurgIR_Bench/reports/retrieval_stage3_dev_v2.json#results/R10 | OK json value at key |
+| MG3:A1\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|strict_v1 (aliases_v2 answer mapping):RECORD:TOPK_CANDIDATES | 40.3 | main:SurgIR_Bench/reports/p3_dev_v2.json#results/A1 | OK json value at key; OK prediction artifact exists |
+| P10B1:Q-R05-G\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 25.8 | wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json#metrics/Q-R05-G | OK json value at key |
+| NG2:L0[pool_H]\|SurgIR-KB v1 (KB-only):kb_query_groups:pool_H\|NOT_APPLICABLE\|NG2 KB-only cross-product matching (R@1 over query groups):QUERY_GROUP:KB_ONLY_POOL | 45.1 | main:SurgIR_Bench/reports/ng2_kb_match.json#settings/main/pool_H/L0 | OK json value at key |
 | P10AP:RRF-R14-V03-G\|UFG-SIC:dev_v2:all\|DUAL_VIEW\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 29.8 | wt:phase10aplus-local-refinement:SurgIR_Bench/reports/phase10aplus_eval.json#summaries/RRF-R14-V03-G | OK json value at key |
+| HOSPI3:B02\|UFG-SIC:test_v2_hospi_matched:T_shared (10 shared types, TopCam)\|TOPCAM_ONLY\|hospi_phase3_eval_v1:RECORD:SUP24 | 86.6 | main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json#cross_domain/B02/A | OK json value at key; OK prediction artifact exists |
+| P10B2:D-L-H02@top\|UFG-SIC:dev_v2:all\|TOPCAM_ONLY\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 29.0 | wt:phase10b2-single-view-fusion:SurgIR_Bench/reports/phase10b2_eval.json#metrics/D-L-H02 | OK json value at key; OK L2 recomputed from 124 per-sample predictions (GT rank == 1): 0.290323 |
+| P10B0:T03@side\|UFG-SIC:dev_v2:all\|SIDEVIEW_ONLY\|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94 | 8.9 | wt:phase10b0-frozen-test:SurgIR_Bench/reports/phase10b0_dev_eval.json#single_view/T03@side | OK json value at key |
+| HOSPI3:B03-legacy\|HOSPI-Tools:G1:all\|SINGLE_IMAGE\|hospi_phase3_eval_v1:RECORD:SUP24 | 27.7 | main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json#supervised_source/B03/legacy_dual_view_control/hospi | OK json value at key |
 
 “mentioned in … (optional)” 为 NO 只表示叙述报告没有写这个数，不是矛盾；必需检查是“JSON 键下的值”与（有逐样本预测时）“由预测重算”。
 
@@ -235,28 +239,58 @@
 | HOSPI3:B16 | G1 / all | SINGLE_IMAGE | hospi_phase3_eval_v1 / EVAL_TYPE | 11.0 | – | – | VERIFIED_ARTIFACT | 2 |
 | HOSPI3:B17 | G1 / all | SINGLE_IMAGE | hospi_phase3_eval_v1 / EVAL_TYPE | 0.1 | – | – | VERIFIED_ARTIFACT | 2 |
 
-### HOSPI G3 extended-KB experiments（20 条记录）
+### HOSPI G3 extended-KB experiments（50 条记录）
 
 | Record | Dataset / subset | View | Protocol / basis | L2 | MRR | Dup group | Verif. | Sources |
 |---|---|---|---|---|---|---|---|---|
-| G3:B12 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 20.2 | 0.276 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B12 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 24.4 | 0.334 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B13 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 25.0 | 0.344 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B13 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 30.3 | 0.416 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B14 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 39.7 | 0.506 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B14 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 48.0 | 0.612 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B15 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 35.3 | 0.478 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B15 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 42.7 | 0.579 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B18 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 36.9 | 0.489 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B18 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 44.7 | 0.592 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B19 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 39.5 | 0.499 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B19 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 47.9 | 0.604 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B20 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 37.0 | 0.486 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B20 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 44.7 | 0.588 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B21 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 35.3 | 0.478 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B21 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 42.8 | 0.578 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B22 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 39.6 | 0.505 | – | VERIFIED_ARTIFACT | 3 |
-| G3:B22 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 47.9 | 0.611 | – | VERIFIED_ARTIFACT | 3 |
+| G3:B01 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 0.0 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B01 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 0.0 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B02 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 0.0 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B02 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 0.0 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B03 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 0.0 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B03 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 0.0 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B04 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 0.0 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B04 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 0.0 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B05 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types), protocol B (112 indexed types) / G3_TYPE | 2.6 | 0.068 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B05 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 2.7 | 0.078 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B05 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types), protocol B (112 indexed types) / G3_TYPE | 3.1 | 0.082 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B05 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 2.0 | 0.066 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B06 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types), protocol B (112 indexed types) / G3_TYPE | 43.2 | 0.530 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B06 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 41.5 | 0.543 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B06 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types), protocol B (112 indexed types) / G3_TYPE | 52.2 | 0.642 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B06 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 46.7 | 0.581 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B07 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 16.6 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B07 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 20.1 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B08 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 14.3 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B08 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 17.1 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B09 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 14.0 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B09 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 16.9 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B10 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 22.1 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B10 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 26.7 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B11 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 32.2 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B11 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 38.9 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B12 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 20.2 | 0.276 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B12 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 24.4 | 0.334 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B13 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 25.0 | 0.344 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B13 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 30.3 | 0.416 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B14 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 39.7 | 0.506 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B14 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 48.0 | 0.612 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B15 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 35.3 | 0.478 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B15 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 42.7 | 0.579 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B16 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 16.3 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B16 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 19.7 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B17 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 2.9 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B17 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 1.2 | – | – | VERIFIED_ARTIFACT | 1 |
+| G3:B18 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 36.9 | 0.489 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B18 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 44.7 | 0.592 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B19 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 39.5 | 0.499 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B19 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 47.9 | 0.604 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B20 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 37.0 | 0.486 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B20 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 44.7 | 0.588 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B21 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 35.3 | 0.478 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B21 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 42.8 | 0.578 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B22 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 39.6 | 0.505 | – | VERIFIED_ARTIFACT | 1 |
+| G3:B22 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 47.9 | 0.611 | – | VERIFIED_ARTIFACT | 1 |
 | G3:ORACLE-B13+B14 | G3 / G3-All | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 43.6 | – | – | VERIFIED_ARTIFACT | 1 |
 | G3:ORACLE-B13+B14 | G3 / G3-Covered | SINGLE_IMAGE | hospi_g3 evaluator (G3 eval types) / G3_TYPE | 52.8 | – | – | VERIFIED_ARTIFACT | 1 |
 
@@ -425,10 +459,33 @@
 | wt:phase10b2-single-view-fusion:reports/phase10b1_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
 | wt:phase10b2-single-view-fusion:reports/phase10b2_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
 | wt:phase10b2-single-view-fusion:reports/phase8_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b3-knowledge-guided-evidence:SurgIR_Bench/reports/benchmark_verification_failed.json | audit / plan / manifest (no recognition result) |
+| wt:phase10b3-knowledge-guided-evidence:SurgIR_Bench/reports/phase10b3_eval.json | not imported by any adapter |
+| wt:phase10b3-knowledge-guided-evidence:reports/phase10a_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b3-knowledge-guided-evidence:reports/phase10aplus_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b3-knowledge-guided-evidence:reports/phase10b0_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b3-knowledge-guided-evidence:reports/phase10b1_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b3-knowledge-guided-evidence:reports/phase10b2_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b3-knowledge-guided-evidence:reports/phase10b3_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b3-knowledge-guided-evidence:reports/phase8_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b4-vlm-grounding:SurgIR_Bench/reports/benchmark_verification_failed.json | audit / plan / manifest (no recognition result) |
+| wt:phase10b4-vlm-grounding:SurgIR_Bench/reports/phase10b3_eval.json | not imported by any adapter |
+| wt:phase10b4-vlm-grounding:SurgIR_Bench/reports/phase10b4_pilot_stats.json | not imported by any adapter |
+| wt:phase10b4-vlm-grounding:reports/phase10a_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b4-vlm-grounding:reports/phase10aplus_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b4-vlm-grounding:reports/phase10b0_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b4-vlm-grounding:reports/phase10b1_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b4-vlm-grounding:reports/phase10b2_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b4-vlm-grounding:reports/phase10b3_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
+| wt:phase10b4-vlm-grounding:reports/phase8_final_summary.md | phase summary report (values imported from the phase's evaluation JSON) |
 | wt:phase8-knowledge-utilization:SurgIR_Bench/reports/benchmark_verification_failed.json | audit / plan / manifest (no recognition result) |
+| wt:phase8-knowledge-utilization:SurgIR_Bench/reports/hospi_g3_eval.json | not imported by any adapter |
 | wt:phase8-knowledge-utilization:SurgIR_Bench/reports/phase8_net_vs_r14.json | not imported by any adapter |
 
 ## 6. 适配器备注
 
 | Phase | Note |
 |---|---|
+| G3 | standardized summary wt:phase8-knowledge-utilization:reports/hospi_g3_registry_summary.json found: it is the only G3 source (all methods scored); the adapter's interim Mac records and SERVER_RESULT_NOT_SYNCED placeholders are not added |
+| G3 | catalogue facts updated from the standardized summary wt:phase8-knowledge-utilization:reports/hospi_g3_registry_summary.json: config, date, decision, dropped, hypothesis, kept, label, modules, outcome, results_commit |
+| standard-import | wt:phase10b4-vlm-grounding:reports/phase10b3_registry_summary.json: second summary for phase P10B3 (identical copy), skipped; wt:phase10b3-knowledge-guided-evidence:reports/phase10b3_registry_summary.json is used |

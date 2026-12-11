@@ -500,7 +500,8 @@ def audit_md(res: dict, summ: dict) -> str:
                ["Missing assets", summ["n_missing_assets"]], ["Discovered but not imported files", summ["n_discovered_unparsed"]],
                ["Standardized summaries imported", len(res["standard_imports"])],
                ["Records carried over from a previous build (source gone)", len(res["carried_over"])],
-               ["Record ids of the previous build no longer produced (source still present; adapter renamed)", len(res.get("dropped_ids") or [])]]), "",
+               ["Record ids of the previous build no longer produced (source still present; adapter renamed)", len(res.get("dropped_ids") or [])],
+               ["Placeholders of the previous build now resolved (no adapter emits them any more)", len(res.get("resolved_placeholders") or [])]]), "",
            "## 3. 随机 20 条来源交叉核验", "",
            table(["Record", "L2", "Source / key", "Checks"], [[c["record_id"], pct(c["l2"]), f"{c['source']}#{c['key']}",
                                                                "; ".join(f"{'OK' if x['ok'] else 'NO'} {x['kind']}" for x in c["checks"])] for c in res["cross_checks"]]), "",
@@ -643,7 +644,10 @@ def final_summary_md(res: dict, summ: dict, out_dir: Path, repo: Path) -> str:
         "完整 test_v2 TopCam-only 方法：" + "；".join(sorted({f"{r['canonical_method_name']} {pct(r['l2_accuracy'])}" for r in sort_l2(test_top) if r['metric_type_basis'] != 'KB_TYPE'})), "",
         "## 4. HOSPI", "",
         f"- HOSPI G1（1,010 张单器械图像）已完成记录 {len(g1)} 条，覆盖 phase 2 的 H01–H04 与 phase 3 的 B01–B17（另有领域子集、24 类敏感性、双视角训练对照）。",
-        f"- HOSPI G3 已完成记录 {len(g3)} 条，方法 {', '.join(g3m)}（Mac 检索方法 + Oracle）；服务器方法 {', '.join(g3_pending)} 标为 SERVER_RESULT_NOT_SYNCED（本机到 GPU 服务器的 SSH 不可用，未猜测任何数值）。", "",
+        (f"- HOSPI G3 已完成记录 {len(g3)} 条，方法 {', '.join(g3m)}（Mac 检索方法 + Oracle）；服务器方法 {', '.join(g3_pending)} 标为 SERVER_RESULT_NOT_SYNCED（本机到 GPU 服务器的 SSH 不可用，未猜测任何数值）。"
+         if g3_pending else
+         f"- HOSPI G3 已完成记录 {len(g3)} 条，{len(g3m)} 个方法（{g3m[0]}–{g3m[-1]}）全部已同步并评分（另有 Oracle 记录），没有 SERVER_RESULT_NOT_SYNCED 占位。"
+         if g3m else "- HOSPI G3：没有已完成记录。"), "",
         "## 5. B01–B17、B16S / B17S 的 TopCam-only 状态（完整 test_v2）", "",
         table(["Method", "Existing TopCam Result (full test_v2)", "Dataset Scope", "Missing Metrics", "Required Action"],
               [[x[0][0], x[0][1], x[0][2], x[0][4], x[0][5]] for x in te]), "",

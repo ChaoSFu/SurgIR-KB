@@ -12,19 +12,9 @@
 | CAKI ablations [CAKI-ablations] | P7A | GATE_NOT_PASSED | not run: the pre-declared Phase 7A gate was NO-GO (protocol stop); the owner may run fusion descriptively with --override-gate. | UFG-SIC dev_v2 | DUAL_VIEW |
 | CAKI fusion of the routed rankings [CAKI-fusion] | P7A | GATE_NOT_PASSED | not run: the pre-declared Phase 7A gate was NO-GO (protocol stop); the owner may run fusion descriptively with --override-gate. | UFG-SIC dev_v2 | DUAL_VIEW |
 | CAKI robustness checks [CAKI-robustness] | P7A | GATE_NOT_PASSED | not run: the pre-declared Phase 7A gate was NO-GO (protocol stop); the owner may run fusion descriptively with --override-gate. | UFG-SIC dev_v2 | DUAL_VIEW |
-| G3 B01: EfficientNet-B7 LP (TopCam models; L1 only, L2 structurally 0) [B01] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B02: EfficientNet-B7 FT (L1 only) [B02] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B03: ViT-B/16 LP (L1 only) [B03] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B04: ViT-B/16 FT (L1 only) [B04] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B05: CLIP zero-shot, 125 names [B05] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B06: SigLIP2 zero-shot, 125 names [B06] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B07: Qwen3.5-9B zero-shot [B07] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B08: qwen4-max zero-shot (API, being piloted by the owner) [B08] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). B08 pilot in progress by the owner | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B09: Text RAG + G3 documents [B09] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B10: FineG-RAG + G3 references [B10] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B11: SurgIR-V on the extended R14 (LLM Clean) top 5 [B11] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B16: RAR with 57 G3 reference images [B16] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
-| G3 B17: G2D with 125 names [B17] | G3 | SERVER_RESULT_NOT_SYNCED | server / API method of the G3 benchmark: not run or not synced to this machine (SSH to the GPU servers fails; nothing was guessed). | HOSPI-Tools G3 | SINGLE_IMAGE |
+| KDVER FT02+KnowledgeParts [FT02+KnowledgeParts@top] | P10B3 | GATE_NOT_PASSED | not executed: the pre-registered evidence gate failed (protocol section 8) | UFG-SIC dev_v2 | TOPCAM_ONLY |
+| KDVER FT02+UniformParts [FT02+UniformParts@top] | P10B3 | GATE_NOT_PASSED | not executed: the pre-registered evidence gate failed (protocol section 8) | UFG-SIC dev_v2 | TOPCAM_ONLY |
+| KDVER FT02+WorkingEnd [FT02+WorkingEnd@top] | P10B3 | GATE_NOT_PASSED | not executed: the pre-registered evidence gate failed (protocol section 8) | UFG-SIC dev_v2 | TOPCAM_ONLY |
 
 ## 2. 缺失的单视角（TopCam-only）基线（= topcam_only_results.md 表 E）
 

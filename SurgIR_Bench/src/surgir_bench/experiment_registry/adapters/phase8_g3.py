@@ -1,8 +1,12 @@
 """Phase 8 knowledge utilization (dev_v2, dual view; candidate spaces 94 and the 24-type sensitivity) and the HOSPI G3
-benchmark (Phase 9B, 5,531 single-instrument frames; Mac retrieval methods B12-B15 / B18-B22 evaluated, server methods
-B01-B11 / B16 / B17 not synced)."""
+benchmark (Phase 9B, 5,531 single-instrument frames).
+
+G3: once the phase writes its standardized summary (G3_SUMMARY, all 22 methods scored), that summary is the only G3
+source and this adapter adds nothing for G3. Without it, the adapter adds the interim Mac retrieval methods
+(B12-B15 / B18-B22) and SERVER_RESULT_NOT_SYNCED placeholders for the server methods."""
 from __future__ import annotations
 
+import json
 import re
 
 from .. import metrics as MX
@@ -15,6 +19,7 @@ P8_MD = "wt:phase8-knowledge-utilization:reports/phase8_final_summary.md"
 G3_SRC = "wt:phase8-knowledge-utilization:SurgIR_Bench/reports/hospi_g3_eval.json"
 G3_MD = "git:research/hospi-g3-benchmark:reports/hospi_g3_benchmark_results.md"
 G3_CSV = "git:research/hospi-g3-benchmark:reports/hospi_g3_results.csv"
+G3_SUMMARY = "reports/hospi_g3_registry_summary.json"   # standardized summary (surgir-experiment-result/v1, phase G3)
 
 KVER = {"K01": ("KB v1", False), "K02": ("KB v1 + KB v2", None), "K03": ("KB v1 + KB v3 pre_llm", False),
         "K04": ("KB v1 + KB v3 rules_baseline", False), "K05": ("KB v1 + KB v3 qwen4max", True),
@@ -157,7 +162,27 @@ G3_SERVER = {"B01": "EfficientNet-B7 LP (TopCam models; L1 only, L2 structurally
              "B16": "RAR with 57 G3 reference images", "B17": "G2D with 125 names"}
 
 
+def _g3_summary(ctx) -> str | None:
+    """Location of a standardized G3 summary in any checkout, if one exists (it then replaces the interim records)."""
+    for name, root in sorted(ctx.L.worktrees.items()):
+        p = root / G3_SUMMARY
+        if not p.is_file():
+            continue
+        try:
+            o = json.loads(p.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(o, dict) and o.get("schema") == "surgir-experiment-result/v1" and (o.get("phase") or {}).get("code") == "G3":
+            return f"main:{G3_SUMMARY}" if name == "main" else f"wt:{name}:{G3_SUMMARY}"
+    return None
+
+
 def _g3(ctx) -> None:
+    loc = _g3_summary(ctx)
+    if loc:
+        ctx.note("G3", f"standardized summary {loc} found: it is the only G3 source (all methods scored); the adapter's "
+                       "interim Mac records and SERVER_RESULT_NOT_SYNCED placeholders are not added")
+        return
     o = ctx.json(G3_SRC, "G3")
     pops = (o or {}).get("populations", {})
     for mid, (canon_parent, desc, comps, kbv, llm) in G3_ARMS.items():

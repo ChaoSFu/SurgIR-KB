@@ -1,33 +1,32 @@
 {
  "by_role": {
   "ABLATION": 307,
-  "BASELINE": 312,
-  "DIAGNOSTIC": 210,
-  "ENGINEERING_TEST": 18,
-  "MAIN_METHOD": 53,
+  "BASELINE": 360,
+  "DIAGNOSTIC": 225,
+  "ENGINEERING_TEST": 20,
+  "MAIN_METHOD": 61,
   "NEGATIVE_RESULT": 179,
   "ORACLE": 44,
-  "SENSITIVITY": 113
+  "SENSITIVITY": 119
  },
  "by_status": {
-  "COMPLETED": 1217,
-  "GATE_NOT_PASSED": 4,
-  "NOT_EXECUTED": 2,
-  "SERVER_RESULT_NOT_SYNCED": 13
+  "COMPLETED": 1306,
+  "GATE_NOT_PASSED": 7,
+  "NOT_EXECUTED": 2
  },
  "by_verification": {
-  "GATE_NOT_PASSED": 4,
-  "NOT_AVAILABLE": 15,
-  "VERIFIED_ARTIFACT": 1202,
+  "GATE_NOT_PASSED": 7,
+  "NOT_AVAILABLE": 2,
+  "VERIFIED_ARTIFACT": 1291,
   "VERIFIED_REPORT": 15
  },
  "by_view": {
   "DUAL_VIEW": 641,
-  "MIXED_VIEW": 8,
-  "NOT_APPLICABLE": 29,
+  "MIXED_VIEW": 9,
+  "NOT_APPLICABLE": 31,
   "SIDEVIEW_ONLY": 117,
-  "SINGLE_IMAGE": 192,
-  "TOPCAM_ONLY": 249
+  "SINGLE_IMAGE": 253,
+  "TOPCAM_ONLY": 264
  },
  "conflicts": [
   {
@@ -158,7 +157,7 @@
      "phase": "BP1"
     },
     {
-     "canonical": "G3 B01: EfficientNet-B7 LP (TopCam models; L1 only, L2 structurally 0)",
+     "canonical": "EfficientNet-B7 Linear Probe (TopCam-trained)",
      "phase": "G3"
     },
     {
@@ -176,7 +175,7 @@
    ],
    "dataset": null,
    "differences": [
-    "local id B01 names 5 different configurations across 4 phases"
+    "local id B01 names 4 different configurations across 4 phases"
    ],
    "id": "C007",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
@@ -192,7 +191,7 @@
      "phase": "BP1"
     },
     {
-     "canonical": "G3 B02: EfficientNet-B7 FT (L1 only)",
+     "canonical": "EfficientNet-B7 Fine-tuning (TopCam-trained)",
      "phase": "G3"
     },
     {
@@ -210,7 +209,7 @@
    ],
    "dataset": null,
    "differences": [
-    "local id B02 names 5 different configurations across 4 phases"
+    "local id B02 names 4 different configurations across 4 phases"
    ],
    "id": "C008",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
@@ -226,7 +225,7 @@
      "phase": "BP1"
     },
     {
-     "canonical": "G3 B03: ViT-B/16 LP (L1 only)",
+     "canonical": "ViT-B/16 Linear Probe (TopCam-trained)",
      "phase": "G3"
     },
     {
@@ -244,7 +243,7 @@
    ],
    "dataset": null,
    "differences": [
-    "local id B03 names 5 different configurations across 4 phases"
+    "local id B03 names 4 different configurations across 4 phases"
    ],
    "id": "C009",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
@@ -260,7 +259,7 @@
      "phase": "BP1"
     },
     {
-     "canonical": "G3 B04: ViT-B/16 FT (L1 only)",
+     "canonical": "ViT-B/16 Fine-tuning (TopCam-trained)",
      "phase": "G3"
     },
     {
@@ -278,7 +277,7 @@
    ],
    "dataset": null,
    "differences": [
-    "local id B04 names 5 different configurations across 4 phases"
+    "local id B04 names 4 different configurations across 4 phases"
    ],
    "id": "C010",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
@@ -294,7 +293,7 @@
      "phase": "BP1"
     },
     {
-     "canonical": "G3 B05: CLIP zero-shot, 125 names",
+     "canonical": "CLIP Zero-shot",
      "phase": "G3"
     },
     {
@@ -308,7 +307,7 @@
    ],
    "dataset": null,
    "differences": [
-    "local id B05 names 3 different configurations across 4 phases"
+    "local id B05 names 2 different configurations across 4 phases"
    ],
    "id": "C011",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
@@ -324,7 +323,7 @@
      "phase": "BP1"
     },
     {
-     "canonical": "G3 B06: SigLIP2 zero-shot, 125 names",
+     "canonical": "SigLIP2 Zero-shot",
      "phase": "G3"
     },
     {
@@ -338,7 +337,7 @@
    ],
    "dataset": null,
    "differences": [
-    "local id B06 names 3 different configurations across 4 phases"
+    "local id B06 names 2 different configurations across 4 phases"
    ],
    "id": "C012",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
@@ -354,7 +353,7 @@
      "phase": "BP1"
     },
     {
-     "canonical": "G3 B07: Qwen3.5-9B zero-shot",
+     "canonical": "Qwen3.5-9B Zero-shot",
      "phase": "G3"
     },
     {
@@ -368,7 +367,7 @@
    ],
    "dataset": null,
    "differences": [
-    "local id B07 names 3 different configurations across 4 phases"
+    "local id B07 names 2 different configurations across 4 phases"
    ],
    "id": "C013",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
@@ -380,7 +379,7 @@
    "canonical": "B08",
    "clusters": [
     {
-     "canonical": "G3 B08: qwen4-max zero-shot (API, being piloted by the owner)",
+     "canonical": "qwen4-max Zero-shot (controlled)",
      "phase": "G3"
     },
     {
@@ -394,7 +393,7 @@
    ],
    "dataset": null,
    "differences": [
-    "local id B08 names 3 different configurations across 3 phases"
+    "local id B08 names 2 different configurations across 3 phases"
    ],
    "id": "C014",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
@@ -410,7 +409,7 @@
      "phase": "BP1"
     },
     {
-     "canonical": "G3 B09: Text RAG + G3 documents",
+     "canonical": "Text RAG (E2) + G3 extension [Text KB 1.0 + G3 documents]",
      "phase": "G3"
     },
     {
@@ -440,7 +439,7 @@
      "phase": "BP1"
     },
     {
-     "canonical": "G3 B10: FineG-RAG + G3 references",
+     "canonical": "FineG-RAG (adapted, E3 01500004) + G3 extension [57 G3 references]",
      "phase": "G3"
     },
     {
@@ -466,7 +465,7 @@
      "phase": "BP1"
     },
     {
-     "canonical": "G3 B11: SurgIR-V on the extended R14 (LLM Clean) top 5",
+     "canonical": "SurgIR-V + G3 extension [g3_llm_clean_v1]",
      "phase": "G3"
     },
     {
@@ -596,7 +595,7 @@
      "phase": "BP1"
     },
     {
-     "canonical": "G3 B16: RAR with 57 G3 reference images",
+     "canonical": "RAR (CLIP) + G3 extension [57 G3 references]",
      "phase": "G3"
     },
     {
@@ -609,32 +608,6 @@
     "local id B16 names 2 different configurations across 3 phases"
    ],
    "id": "C022",
-   "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
-   "protocol": null,
-   "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
-   "view": null
-  },
-  {
-   "canonical": "B17",
-   "clusters": [
-    {
-     "canonical": "G2D (CLIP)",
-     "phase": "BP1"
-    },
-    {
-     "canonical": "G3 B17: G2D with 125 names",
-     "phase": "G3"
-    },
-    {
-     "canonical": "G2D (CLIP)",
-     "phase": "HOSPI3"
-    }
-   ],
-   "dataset": null,
-   "differences": [
-    "local id B17 names 2 different configurations across 3 phases"
-   ],
-   "id": "C023",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -660,7 +633,7 @@
    "differences": [
     "local id E3 names 2 different configurations across 2 phases"
    ],
-   "id": "C024",
+   "id": "C023",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -682,7 +655,7 @@
    "differences": [
     "local id H1 names 2 different configurations across 2 phases"
    ],
-   "id": "C025",
+   "id": "C024",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -704,7 +677,7 @@
    "differences": [
     "local id H2 names 2 different configurations across 2 phases"
    ],
-   "id": "C026",
+   "id": "C025",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -726,7 +699,7 @@
    "differences": [
     "local id L04 names 2 different configurations across 2 phases"
    ],
-   "id": "C027",
+   "id": "C026",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -748,7 +721,7 @@
    "differences": [
     "local id L04#illus names 2 different configurations across 2 phases"
    ],
-   "id": "C028",
+   "id": "C027",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -770,7 +743,7 @@
    "differences": [
     "local id L04#photo names 2 different configurations across 2 phases"
    ],
-   "id": "C029",
+   "id": "C028",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -792,7 +765,7 @@
    "differences": [
     "local id L05 names 2 different configurations across 2 phases"
    ],
-   "id": "C030",
+   "id": "C029",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -814,7 +787,7 @@
    "differences": [
     "local id L05#illus names 2 different configurations across 2 phases"
    ],
-   "id": "C031",
+   "id": "C030",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -836,7 +809,73 @@
    "differences": [
     "local id L05#photo names 2 different configurations across 2 phases"
    ],
+   "id": "C031",
+   "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
+   "protocol": null,
+   "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
+   "view": null
+  },
+  {
+   "canonical": "M02",
+   "clusters": [
+    {
+     "canonical": "P10AP M02: M02 dilated foreground mask, direct local",
+     "phase": "P10AP"
+    },
+    {
+     "canonical": "KDVER pairwise M02",
+     "phase": "P10B3"
+    }
+   ],
+   "dataset": null,
+   "differences": [
+    "local id M02 names 2 different configurations across 2 phases"
+   ],
    "id": "C032",
+   "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
+   "protocol": null,
+   "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
+   "view": null
+  },
+  {
+   "canonical": "M03",
+   "clusters": [
+    {
+     "canonical": "P10AP M03: M03 soft foreground weighting, direct local",
+     "phase": "P10AP"
+    },
+    {
+     "canonical": "KDVER pairwise M03",
+     "phase": "P10B3"
+    }
+   ],
+   "dataset": null,
+   "differences": [
+    "local id M03 names 2 different configurations across 2 phases"
+   ],
+   "id": "C033",
+   "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
+   "protocol": null,
+   "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
+   "view": null
+  },
+  {
+   "canonical": "M04",
+   "clusters": [
+    {
+     "canonical": "P10AP M04: M04 soft weighting + background suppression, direct local",
+     "phase": "P10AP"
+    },
+    {
+     "canonical": "KDVER pairwise M04",
+     "phase": "P10B3"
+    }
+   ],
+   "dataset": null,
+   "differences": [
+    "local id M04 names 2 different configurations across 2 phases"
+   ],
+   "id": "C034",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -858,7 +897,7 @@
    "differences": [
     "local id RR-R14-L04 names 2 different configurations across 2 phases"
    ],
-   "id": "C033",
+   "id": "C035",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -880,7 +919,7 @@
    "differences": [
     "local id RR-R14-L05 names 2 different configurations across 2 phases"
    ],
-   "id": "C034",
+   "id": "C036",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -902,7 +941,7 @@
    "differences": [
     "local id T01 names 2 different configurations across 2 phases"
    ],
-   "id": "C035",
+   "id": "C037",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -928,7 +967,7 @@
    "differences": [
     "local id T02 names 2 different configurations across 3 phases"
    ],
-   "id": "C036",
+   "id": "C038",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -950,7 +989,7 @@
    "differences": [
     "local id T03 names 2 different configurations across 2 phases"
    ],
-   "id": "C037",
+   "id": "C039",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -972,7 +1011,7 @@
    "differences": [
     "local id T04 names 2 different configurations across 2 phases"
    ],
-   "id": "C038",
+   "id": "C040",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -994,7 +1033,7 @@
    "differences": [
     "local id T05 names 2 different configurations across 2 phases"
    ],
-   "id": "C039",
+   "id": "C041",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -1016,7 +1055,7 @@
    "differences": [
     "local id T06 names 2 different configurations across 2 phases"
    ],
-   "id": "C040",
+   "id": "C042",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -1038,7 +1077,7 @@
    "differences": [
     "local id T07 names 2 different configurations across 2 phases"
    ],
-   "id": "C041",
+   "id": "C043",
    "kind": "SAME_LOCAL_ID_DIFFERENT_METHODS",
    "protocol": null,
    "resolution": "informational: experiment_id carries the phase namespace; never merge by local id",
@@ -1061,7 +1100,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C042",
+   "id": "C044",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1084,7 +1123,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C043",
+   "id": "C045",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1107,7 +1146,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C044",
+   "id": "C046",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1129,7 +1168,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C045",
+   "id": "C047",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1151,7 +1190,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C046",
+   "id": "C048",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1173,7 +1212,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C047",
+   "id": "C049",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1196,7 +1235,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C048",
+   "id": "C050",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1219,7 +1258,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C049",
+   "id": "C051",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1242,7 +1281,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C050",
+   "id": "C052",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1264,7 +1303,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C051",
+   "id": "C053",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1286,7 +1325,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C052",
+   "id": "C054",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1308,7 +1347,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C053",
+   "id": "C055",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1331,7 +1370,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C054",
+   "id": "C056",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1354,7 +1393,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C055",
+   "id": "C057",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1377,7 +1416,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C056",
+   "id": "C058",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1399,7 +1438,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C057",
+   "id": "C059",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1421,7 +1460,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C058",
+   "id": "C060",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1443,7 +1482,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C059",
+   "id": "C061",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1466,7 +1505,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C060",
+   "id": "C062",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1489,7 +1528,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C061",
+   "id": "C063",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1512,7 +1551,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C062",
+   "id": "C064",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1534,7 +1573,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C063",
+   "id": "C065",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1556,7 +1595,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C064",
+   "id": "C066",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1578,7 +1617,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C065",
+   "id": "C067",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1600,7 +1639,7 @@
    "differences": [
     "R@10 differs between the mapped evaluation-type and the raw KB-type ranking"
    ],
-   "id": "C066",
+   "id": "C068",
    "kind": "TAXONOMY_DEFINITION_DIFFERENCE",
    "protocol": "EVAL_TYPE vs KB_TYPE",
    "resolution": "expected: bp1_taxonomy_v1 merges two KB types into one evaluation type; both kept as separate evaluation records",
@@ -1609,11 +1648,11 @@
  ],
  "conflicts_by_kind": {
   "LABEL_MISMATCH_BETWEEN_REPORTS": 3,
-  "SAME_LOCAL_ID_DIFFERENT_METHODS": 38,
+  "SAME_LOCAL_ID_DIFFERENT_METHODS": 40,
   "TAXONOMY_DEFINITION_DIFFERENCE": 25
  },
  "cross_check": {
-  "all_checks_ok": 18,
+  "all_checks_ok": 20,
   "n": 20,
   "required_checks_ok": 20
  },
@@ -1624,44 +1663,30 @@
     {
      "kind": "json value at key",
      "ok": true
+    }
+   ],
+   "key": "metrics/Q-R05-L@side",
+   "l2": 0.104839,
+   "ok": true,
+   "record_id": "P10B1:Q-R05-L@side|UFG-SIC:dev_v2:all|SIDEVIEW_ONLY|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
+   "source": "wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
     },
     {
-     "kind": "value 41.9% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional)",
+     "kind": "prediction artifact exists",
      "ok": true
     }
    ],
-   "key": "routing",
-   "l2": 0.418605,
+   "key": "table_d/B04/GS",
+   "l2": 0.223684,
    "ok": true,
-   "record_id": "P7A:CAKI-routing|UFG-SIC:dev_v2:routing-eligible records (43)|DUAL_VIEW|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
-   "source": "main:SurgIR_Bench/reports/phase7a_reliability_results.json"
-  },
-  {
-   "all_ok": true,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    }
-   ],
-   "key": "results/F-T2",
-   "l2": 0.1532,
-   "ok": true,
-   "record_id": "MG1:F-T2|UFG-SIC:dev_v2:all|DUAL_VIEW|retrieval diagnostics (GT KB-type rank, 94 types):RECORD:KB94",
-   "source": "main:SurgIR_Bench/reports/retrieval_mg_dev_v2.json"
-  },
-  {
-   "all_ok": true,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    }
-   ],
-   "key": "supervised_source/B01/ufg_test_topcam_full",
-   "l2": 0.713824,
-   "ok": true,
-   "record_id": "HOSPI3:B01|UFG-SIC:test_v2:all|TOPCAM_ONLY|hospi_phase3_eval_v1:RECORD:SUP24",
+   "record_id": "HOSPI3:B04|HOSPI-Tools:G1:GS|SINGLE_IMAGE|hospi_phase3_eval_v1:RECORD:SUP24",
    "source": "main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json"
   },
   {
@@ -1672,42 +1697,32 @@
      "ok": true
     },
     {
-     "kind": "value 27.4% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional)",
+     "kind": "value 9.5% mentioned in main:SurgIR_Bench/docs/hospi_external_validation_results.md (optional)",
      "ok": true
     },
     {
-     "kind": "value 27.4% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional)",
-     "ok": true
-    },
-    {
-     "kind": "value 27.4% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional)",
-     "ok": true
-    },
-    {
-     "kind": "value 27.4% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional)",
-     "ok": true
-    },
-    {
-     "kind": "value 27.4% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional)",
-     "ok": true
-    },
-    {
-     "kind": "value 27.4% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional)",
-     "ok": true
-    },
-    {
-     "kind": "value 27.4% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional)",
-     "ok": true
-    },
-    {
-     "kind": "value 27.4% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional)",
+     "kind": "prediction artifact exists",
      "ok": true
     }
    ],
-   "key": "summaries/R13",
-   "l2": 0.274194,
+   "key": "results/G2/all/H01",
+   "l2": 0.09521,
    "ok": true,
-   "record_id": "P10AP:R13|UFG-SIC:dev_v2:all|DUAL_VIEW|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
+   "record_id": "HOSPI2:H01-folder|HOSPI-Tools:G2:all|SINGLE_IMAGE|hospi_phase2 unified (eval type):RECORD:KB94",
+   "source": "main:SurgIR_Bench/reports/hospi_frozen_kb_retrieval_folder_labels.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    }
+   ],
+   "key": "summaries/CHAIN#illus",
+   "l2": 0.209677,
+   "ok": true,
+   "record_id": "P10AP:CHAIN#illus|UFG-SIC:dev_v2:all|DUAL_VIEW|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
    "source": "wt:phase10aplus-local-refinement:SurgIR_Bench/reports/phase10aplus_eval.json"
   },
   {
@@ -1718,10 +1733,10 @@
      "ok": true
     }
    ],
-   "key": "summaries/RR-R14-V00-U",
-   "l2": 0.354839,
+   "key": "summaries/D00-FT02-F",
+   "l2": 0.258065,
    "ok": true,
-   "record_id": "P10AP:RR-R14-V00-U|UFG-SIC:dev_v2:all|DUAL_VIEW|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
+   "record_id": "P10AP:D00-FT02-F|UFG-SIC:dev_v2:all|DUAL_VIEW|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
    "source": "wt:phase10aplus-local-refinement:SurgIR_Bench/reports/phase10aplus_eval.json"
   },
   {
@@ -1732,10 +1747,10 @@
      "ok": true
     }
    ],
-   "key": "metrics/G2-AMC-R05",
-   "l2": 0.403226,
+   "key": "metrics/B-FT02+P00L@side",
+   "l2": 0.120968,
    "ok": true,
-   "record_id": "P10B1:G2-AMC-R05|UFG-SIC:dev_v2:all|DUAL_VIEW|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
+   "record_id": "P10B1:B-FT02+P00L@side|UFG-SIC:dev_v2:all|SIDEVIEW_ONLY|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
    "source": "wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json"
   },
   {
@@ -1746,10 +1761,24 @@
      "ok": true
     }
    ],
-   "key": "oracle/AMC-R03/F-T02 + ROI Global + ROI Local",
-   "l2": 0.451613,
+   "key": "retrieval/K2",
+   "l2": 0.1725,
    "ok": true,
-   "record_id": "P10B1:ORACLE-AMC-R03-GlobalROILocal@top|UFG-SIC:dev_v2:all|TOPCAM_ONLY|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
+   "record_id": "TV2:retrieval:K2|UFG-SIC:test_v2:all|DUAL_VIEW|retrieval diagnostics (GT KB-type rank, 94 types):RECORD:KB94",
+   "source": "main:SurgIR_Bench/reports/confirm_test_v2.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    }
+   ],
+   "key": "metrics/B-P02L",
+   "l2": 0.370968,
+   "ok": true,
+   "record_id": "P10B1:B-P02L|UFG-SIC:dev_v2:all|DUAL_VIEW|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
    "source": "wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json"
   },
   {
@@ -1760,21 +1789,7 @@
      "ok": true
     },
     {
-     "kind": "prediction artifact exists",
-     "ok": true
-    }
-   ],
-   "key": "cross_domain/B09/A",
-   "l2": 0.086806,
-   "ok": true,
-   "record_id": "HOSPI3:B09|UFG-SIC:test_v2_hospi_matched:T_shared (10 shared types, TopCam)|TOPCAM_ONLY|hospi_phase3_eval_v1:RECORD:OPEN_GENERATIVE",
-   "source": "main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json"
-  },
-  {
-   "all_ok": true,
-   "checks": [
-    {
-     "kind": "json value at key",
+     "kind": "value 18.8% mentioned in main:SurgIR_Bench/docs/hospi_external_validation_results.md (optional)",
      "ok": true
     },
     {
@@ -1782,199 +1797,107 @@
      "ok": true
     }
    ],
-   "key": "per_run/T2R1",
-   "l2": 0.395161,
+   "key": "results/G2/all/H03",
+   "l2": 0.188085,
    "ok": true,
-   "record_id": "NG6:6B:T2R1|UFG-SIC:dev_v2:all|DUAL_VIEW|strict_v1 (aliases_v2 answer mapping):RECORD:TOPK_CANDIDATES",
-   "source": "main:SurgIR_Bench/reports/ng6_dev_v2.json"
-  },
-  {
-   "all_ok": true,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    }
-   ],
-   "key": "metrics/Q-AMC-R05-L@side",
-   "l2": 0.032258,
-   "ok": true,
-   "record_id": "P10B1:Q-AMC-R05-L@side|UFG-SIC:dev_v2:all|SIDEVIEW_ONLY|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
-   "source": "wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json"
-  },
-  {
-   "all_ok": true,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    },
-    {
-     "kind": "prediction artifact exists",
-     "ok": true
-    }
-   ],
-   "key": "results/F1",
-   "l2": 0.266129,
-   "ok": true,
-   "record_id": "NG6:6A:F1|UFG-SIC:dev_v2:all|DUAL_VIEW|strict_v1 (aliases_v2 answer mapping):RECORD:TOPK_CANDIDATES",
-   "source": "main:SurgIR_Bench/reports/ng6a_dev_v2.json"
-  },
-  {
-   "all_ok": true,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    },
-    {
-     "kind": "value 34.7% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional)",
-     "ok": true
-    },
-    {
-     "kind": "value 34.7% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional)",
-     "ok": true
-    },
-    {
-     "kind": "value 34.7% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional)",
-     "ok": true
-    },
-    {
-     "kind": "value 34.7% mentioned in git:research/phase7a-caki:SurgIR_Bench/docs/phase7a_caki_results.md (optional)",
-     "ok": true
-    }
-   ],
-   "key": "metrics/CAKI-B2",
-   "l2": 0.346774,
-   "ok": true,
-   "record_id": "P7A:CAKI-B2|UFG-SIC:dev_v2:all|DUAL_VIEW|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
-   "source": "main:SurgIR_Bench/reports/phase7a_baseline_reproduction.json"
-  },
-  {
-   "all_ok": true,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    },
-    {
-     "kind": "prediction artifact exists",
-     "ok": true
-    }
-   ],
-   "key": "per_run/T3R3",
-   "l2": 0.491935,
-   "ok": true,
-   "record_id": "NG6:6B:T3R3|UFG-SIC:dev_v2:all|DUAL_VIEW|strict_v1 (aliases_v2 answer mapping):RECORD:TOPK_CANDIDATES",
-   "source": "main:SurgIR_Bench/reports/ng6_dev_v2.json"
-  },
-  {
-   "all_ok": true,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    }
-   ],
-   "key": "metrics/A00-FG@side",
-   "l2": 0.064516,
-   "ok": true,
-   "record_id": "P10B1:A00-FG@side|UFG-SIC:dev_v2:all|SIDEVIEW_ONLY|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
-   "source": "wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json"
-  },
-  {
-   "all_ok": true,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    },
-    {
-     "kind": "prediction artifact exists",
-     "ok": true
-    }
-   ],
-   "key": "table_d/B16/GS",
-   "l2": 0.112348,
-   "ok": true,
-   "record_id": "HOSPI3:B16|HOSPI-Tools:G1:GS|SINGLE_IMAGE|hospi_phase3_eval_v1:RECORD:KB94",
-   "source": "main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json"
-  },
-  {
-   "all_ok": false,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    },
-    {
-     "kind": "value 28.2% mentioned in wt:phase8-knowledge-utilization:reports/phase8_final_summary.md (optional)",
-     "ok": false
-    }
-   ],
-   "key": "summaries/94/CA-K04",
-   "l2": 0.282258,
-   "ok": true,
-   "record_id": "P8:CA-K04|UFG-SIC:dev_v2:all|DUAL_VIEW|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
-   "source": "wt:phase8-knowledge-utilization:SurgIR_Bench/reports/phase8_eval.json"
-  },
-  {
-   "all_ok": true,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    },
-    {
-     "kind": "L2 recomputed from 124 per-sample predictions (GT rank == 1): 0.403226",
-     "ok": true
-    }
-   ],
-   "key": "metrics/A03-FG@top",
-   "l2": 0.403226,
-   "ok": true,
-   "record_id": "P10B1:A03-FG@top|UFG-SIC:dev_v2:all|TOPCAM_ONLY|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
-   "source": "wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json"
-  },
-  {
-   "all_ok": true,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    },
-    {
-     "kind": "prediction artifact exists",
-     "ok": true
-    }
-   ],
-   "key": "table_d/B16/Ortho",
-   "l2": 0.0,
-   "ok": true,
-   "record_id": "HOSPI3:B16|HOSPI-Tools:G1:Ortho|SINGLE_IMAGE|hospi_phase3_eval_v1:RECORD:KB94",
-   "source": "main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json"
-  },
-  {
-   "all_ok": false,
-   "checks": [
-    {
-     "kind": "json value at key",
-     "ok": true
-    },
-    {
-     "kind": "value 16.8% mentioned in main:SurgIR_Bench/docs/hospi_external_validation_results.md (optional)",
-     "ok": false
-    },
-    {
-     "kind": "prediction artifact exists",
-     "ok": true
-    }
-   ],
-   "key": "results/G2 pilot-exposed types/all/H01",
-   "l2": 0.167712,
-   "ok": true,
-   "record_id": "HOSPI2:H01|HOSPI-Tools:G2:pilot-exposed types|SINGLE_IMAGE|hospi_phase2 unified (eval type):RECORD:KB94",
+   "record_id": "HOSPI2:H03|HOSPI-Tools:G2:all|SINGLE_IMAGE|hospi_phase2 unified (eval type):RECORD:KB94",
    "source": "main:SurgIR_Bench/reports/hospi_frozen_kb_retrieval.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    },
+    {
+     "kind": "prediction artifact exists",
+     "ok": true
+    }
+   ],
+   "key": "results/P4",
+   "l2": 0.322581,
+   "ok": true,
+   "record_id": "NG1:P4|UFG-SIC:dev_v2:all|DUAL_VIEW|strict_v1 (aliases_v2 answer mapping):RECORD:TOPK_CANDIDATES",
+   "source": "main:SurgIR_Bench/reports/ng1_dev_v2.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    },
+    {
+     "kind": "L2 recomputed from 124 per-sample predictions (GT rank == 1): 0.379032",
+     "ok": true
+    }
+   ],
+   "key": "metrics/G1-R05@top",
+   "l2": 0.379032,
+   "ok": true,
+   "record_id": "P10B1:G1-R05@top|UFG-SIC:dev_v2:all|TOPCAM_ONLY|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
+   "source": "wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    }
+   ],
+   "key": "results/R10",
+   "l2": 0.1048,
+   "ok": true,
+   "record_id": "RS3:R10|UFG-SIC:dev_v2:all|DUAL_VIEW|retrieval diagnostics (GT KB-type rank, 94 types):RECORD:KB94",
+   "source": "main:SurgIR_Bench/reports/retrieval_stage3_dev_v2.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    },
+    {
+     "kind": "prediction artifact exists",
+     "ok": true
+    }
+   ],
+   "key": "results/A1",
+   "l2": 0.4032,
+   "ok": true,
+   "record_id": "MG3:A1|UFG-SIC:dev_v2:all|DUAL_VIEW|strict_v1 (aliases_v2 answer mapping):RECORD:TOPK_CANDIDATES",
+   "source": "main:SurgIR_Bench/reports/p3_dev_v2.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    }
+   ],
+   "key": "metrics/Q-R05-G",
+   "l2": 0.258065,
+   "ok": true,
+   "record_id": "P10B1:Q-R05-G|UFG-SIC:dev_v2:all|DUAL_VIEW|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
+   "source": "wt:phase10b1-domain-localization:SurgIR_Bench/reports/phase10b1_eval.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    }
+   ],
+   "key": "settings/main/pool_H/L0",
+   "l2": 0.4505,
+   "ok": true,
+   "record_id": "NG2:L0[pool_H]|SurgIR-KB v1 (KB-only):kb_query_groups:pool_H|NOT_APPLICABLE|NG2 KB-only cross-product matching (R@1 over query groups):QUERY_GROUP:KB_ONLY_POOL",
+   "source": "main:SurgIR_Bench/reports/ng2_kb_match.json"
   },
   {
    "all_ok": true,
@@ -1989,38 +1912,105 @@
    "ok": true,
    "record_id": "P10AP:RRF-R14-V03-G|UFG-SIC:dev_v2:all|DUAL_VIEW|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
    "source": "wt:phase10aplus-local-refinement:SurgIR_Bench/reports/phase10aplus_eval.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    },
+    {
+     "kind": "prediction artifact exists",
+     "ok": true
+    }
+   ],
+   "key": "cross_domain/B02/A",
+   "l2": 0.865741,
+   "ok": true,
+   "record_id": "HOSPI3:B02|UFG-SIC:test_v2_hospi_matched:T_shared (10 shared types, TopCam)|TOPCAM_ONLY|hospi_phase3_eval_v1:RECORD:SUP24",
+   "source": "main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    },
+    {
+     "kind": "L2 recomputed from 124 per-sample predictions (GT rank == 1): 0.290323",
+     "ok": true
+    }
+   ],
+   "key": "metrics/D-L-H02",
+   "l2": 0.290323,
+   "ok": true,
+   "record_id": "P10B2:D-L-H02@top|UFG-SIC:dev_v2:all|TOPCAM_ONLY|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
+   "source": "wt:phase10b2-single-view-fusion:SurgIR_Bench/reports/phase10b2_eval.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    }
+   ],
+   "key": "single_view/T03@side",
+   "l2": 0.08871,
+   "ok": true,
+   "record_id": "P10B0:T03@side|UFG-SIC:dev_v2:all|SIDEVIEW_ONLY|unified_type_v1 (eval types, bp1_taxonomy_v1):RECORD:KB94",
+   "source": "wt:phase10b0-frozen-test:SurgIR_Bench/reports/phase10b0_dev_eval.json"
+  },
+  {
+   "all_ok": true,
+   "checks": [
+    {
+     "kind": "json value at key",
+     "ok": true
+    }
+   ],
+   "key": "supervised_source/B03/legacy_dual_view_control/hospi",
+   "l2": 0.276568,
+   "ok": true,
+   "record_id": "HOSPI3:B03-legacy|HOSPI-Tools:G1:all|SINGLE_IMAGE|hospi_phase3_eval_v1:RECORD:SUP24",
+   "source": "main:SurgIR_Bench/reports/hospi_g1_benchmark_results.json"
   }
  ],
  "datasets": {
   "HOSPI-Tools / G1": 81,
   "HOSPI-Tools / G1+G2": 20,
   "HOSPI-Tools / G2": 28,
-  "HOSPI-Tools / G3": 50,
+  "HOSPI-Tools / G3": 121,
+  "SurgIR-KB (FineG KB v1 reference images) / fineg_kb_v1_references": 3,
   "SurgIR-KB v1 (KB-only) / kb_query_groups": 29,
-  "UFG-SIC / dev_v2": 856,
+  "UFG-SIC / dev_v2": 868,
   "UFG-SIC / full_1130": 5,
   "UFG-SIC / small_30": 7,
   "UFG-SIC / test_v2": 114,
-  "UFG-SIC / test_v2_hospi_matched": 27
+  "UFG-SIC / test_v2_hospi_matched": 27,
+  "UFG-SIC dev_v2 TopCam + FineG KB v1 references / phase10b4_pilot60": 1,
+  "synthetic (8 red-rectangle images) / phase10b4_smoke": 2
  },
- "n_canonical_methods": 539,
- "n_completed_records": 1217,
- "n_conflicts": 66,
+ "n_canonical_methods": 548,
+ "n_completed_records": 1306,
+ "n_conflicts": 68,
  "n_cross_phase_canonical_methods": 60,
  "n_dev_v2_topcam_methods": 179,
- "n_discovered_unparsed": 139,
+ "n_discovered_unparsed": 159,
  "n_duplicate_records": 153,
- "n_evaluation_records": 1236,
- "n_independent_runs": 1032,
- "n_leaderboard_eligible": 1009,
- "n_method_configurations": 637,
+ "n_evaluation_records": 1315,
+ "n_independent_runs": 1121,
+ "n_leaderboard_eligible": 1060,
+ "n_method_configurations": 654,
  "n_missing_assets": 11,
- "n_phases": 31,
+ "n_phases": 33,
  "n_source_hash_mismatches": 0,
- "n_sources": 464,
- "n_strict_topcam_records": 222,
+ "n_sources": 503,
+ "n_strict_topcam_records": 234,
  "n_test_v2_topcam_methods": 12,
- "n_unique_evaluations_after_dedup": 1064,
+ "n_unique_evaluations_after_dedup": 1153,
  "n_validation_errors": 0,
  "phases": [
   "E1",
@@ -2053,7 +2043,9 @@
   "P10AP",
   "P10B0",
   "P10B1",
-  "P10B2"
+  "P10B2",
+  "P10B3",
+  "P10B4"
  ],
  "prediction_recompute": {
   "recomputed_match": 142,

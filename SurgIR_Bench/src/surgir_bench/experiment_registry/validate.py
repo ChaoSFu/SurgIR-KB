@@ -77,7 +77,15 @@ def run_checks(out_dir: Path, repo_root: Path | None = None) -> list[dict[str, A
     chk("oracle records never leaderboard-eligible", all(not r["leaderboard_eligible"] for r in orc), f"{len(orc)} oracle records")
     lb = (out_dir / "comparable_leaderboards.md").read_text() if (out_dir / "comparable_leaderboards.md").exists() else ""
     chk("comparable_leaderboards.md lists no oracle arm", not any(f"[{r['original_method_id']}]" in lb and r["is_oracle"] for r in orc))
-    no_commit = [r["record_id"] for r in recs if r["status"] == "COMPLETED" and not PHASES.get(r["phase"], {}).get("results_commit")]
+    # results commits: the static catalogue, overridden by the phase block of each imported standardized summary
+    commits = {k: v.get("results_commit") for k, v in PHASES.items()}
+    man_path = out_dir / "source_manifest.json"
+    for loc in (json.loads(man_path.read_text()).get("standard_imports") or []) if man_path.exists() else []:
+        o = L.json(loc, used_by="validate")
+        ph = (o.get("phase") or {}) if isinstance(o, dict) else {}
+        if ph.get("code") and ph.get("results_commit"):
+            commits[ph["code"]] = ph["results_commit"]
+    no_commit = [r["record_id"] for r in recs if r["status"] == "COMPLETED" and not commits.get(r["phase"])]
     chk("COMPLETED only for phases with a frozen results commit (running phases stay RUNNING)", not no_commit, f"{no_commit[:3]}")
     chk("RUNNING records are not COMPLETED", all(r["verification_status"] != "RUNNING" or r["status"] == "RUNNING" for r in recs))
     # strict TopCam
