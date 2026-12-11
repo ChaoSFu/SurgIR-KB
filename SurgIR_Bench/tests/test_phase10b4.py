@@ -207,3 +207,20 @@ def test_amendment1_pilot_runs_only_after_a_passing_smoke(tmp_path):
     assert b["parsed"]["regions"]["instrument"]["bbox"] == [40.0, 0.0, 360.0, 200.0]   # frame [100, 100, 900, 900] -> 400 x 200 image
     r = run(*pil)
     assert json.loads((out / "pilot.json").read_text())["summary"]["cache_hit_rate"] == 1.0
+
+
+def test_response_shape_and_review_status_hide_model_text():
+    assert GR.response_shape('```json\n[\n {"bbox_2d": [1, 2, 3, 4], "label": "instrument"}\n]\n```') == "labelled_box_list"
+    assert GR.response_shape('```json\n{"instrument": {}}\n```') == "object" and GR.response_shape("") == "none"
+    assert GR.response_shape('```json\n[{"bbox_2d": [1, 2, 3, 4]}]\n`') == "labelled_box_list"          # unterminated fence
+    wrapped = '```json\n[\n {"instrument": {"bbox_2d": [0, 0, 500, 500]}, "fixture": null}\n]\n```'
+    assert GR.response_shape(wrapped) == "list_wrapped_object" and GR.parse_grounding(wrapped, 100, 100)["regions"]["instrument"]["status"] == "OK"
+    assert GR.response_shape("[1, 2]") == "list_other"
+    raw = json.dumps({"instrument": {"bbox_2d": [0, 0, 500, 500], "visibility": "visible", "reason": "looks like tweezers"},
+                      "fixture": {"bbox_2d": [None, None, None, None], "visibility": "not_visible", "reason": "no clip seen"},
+                      "joint": {"visibility": "not_applicable", "reason": "a hinge-free blade"}})
+    st = load("phase10b4_review").qwen_status({"raw": raw, "parsed": GR.parse_grounding(raw, 100, 100)})
+    assert "tweezers" not in st and "clip seen" not in st and "blade" not in st
+    assert "fixture: COORDINATE_FAILURE/not_visible (not_numeric)" in st and "instrument: OK/visible" in st
+    lst = '[{"bbox_2d": [0, 0, 500, 500], "label": "instrument"}]'
+    assert "list of labelled boxes" in load("phase10b4_review").qwen_status({"raw": lst, "parsed": GR.parse_grounding(lst, 100, 100)})

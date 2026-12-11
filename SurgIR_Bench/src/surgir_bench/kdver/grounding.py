@@ -187,6 +187,28 @@ def parse_grounding(text: str | None, W: int, H: int, convention: str = "relativ
     return {"status": "OK", "regions": out, "coordinate_failures": nfail}
 
 
+def response_shape(text: str | None) -> str:
+    """GT-free format diagnostic: "object" (the requested JSON object), "list_wrapped_object" (that object inside a JSON list;
+    the parser reads it), "labelled_box_list" (Qwen's native [{"bbox_2d": ..., "label": ...}] grounding format; the frozen
+    parser reads no region from it), "list_other" or "none"."""
+    if not text:
+        return "none"
+    t = text.strip()
+    m = re.search(r"```(?:json)?\s*(.*?)(?:```|$)", t, re.S)
+    if m:
+        t = m.group(1).strip()
+    if t[:1] == "{":
+        return "object"
+    if t[:1] != "[":
+        return "none"
+    obj = extract_json(t)
+    if isinstance(obj, dict) and any(k in obj for k in REGIONS):
+        return "list_wrapped_object"
+    if isinstance(obj, dict) and ("label" in obj or "bbox_2d" in obj):
+        return "labelled_box_list"
+    return "list_other"
+
+
 def parse_smoke(text: str | None, W: int, H: int, convention: str, resized=None, tf: dict | None = None):
     obj = extract_json(text)
     if not isinstance(obj, dict):

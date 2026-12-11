@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from surgir_bench.common import read_json, resolve_path, sha256_file  # noqa: E402
+from surgir_bench.kdver import grounding as GR  # noqa: E402
 from surgir_bench.kdver import parts as PT  # noqa: E402
 from surgir_bench.local_visual_matching import inputs as IN  # noqa: E402
 
@@ -51,6 +52,18 @@ def crop_we(im, g: dict):
         return None
     r = g["axial_regions"][we]
     return PT.affine_crop(im, r["center"], g["axis"]["u"], r["side"], g["fill"])
+
+
+def qwen_status(q: dict) -> str:
+    """Status line of a Qwen result for the page: parse status, per-region status / visibility and machine failure codes only.
+    The model's free-text reasons are never shown (they may name the instrument)."""
+    reg = q["parsed"].get("regions", {})
+    parts = [f"{k}: {v['status']}" + (f"/{v['visibility']}" if v.get("visibility") else "")
+             + (f" ({v['reason']})" if v["status"] == "COORDINATE_FAILURE" else "") for k, v in reg.items()]
+    head = q["parsed"]["status"]
+    if GR.response_shape(q.get("raw")) == "labelled_box_list":
+        head += "; response is a list of labelled boxes, not the requested object: the frozen parser reads no region"
+    return head + "; " + "; ".join(parts)
 
 
 def main() -> int:
@@ -85,8 +98,7 @@ def main() -> int:
         q = G.get(e["id"])
         if q:
             reg = q["parsed"].get("regions", {})
-            st = q["parsed"]["status"] + "; " + "; ".join(f"{k}: {v['status']}" + (f"/{v['visibility']}" if v.get("visibility") else "")
-                                                          + (f" ({v['reason']})" if v.get("reason") else "") for k, v in reg.items())
+            st = qwen_status(q)
             box = lambda k: (reg.get(k) or {}).get("bbox")  # noqa: E731
             wb = box("working_end")
             meth["G02"] = {"instrument": box("instrument"), "status": st}
