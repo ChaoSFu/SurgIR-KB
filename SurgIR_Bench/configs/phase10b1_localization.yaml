@@ -1,0 +1,99 @@
+# Phase 10B.1 domain-independent instrument localization and single-view retrieval (docs/phase10b1_protocol.md).
+# Fixed before any accuracy of a new method was computed. dev_v2 only (test splits refused); development-set exploratory
+# evidence. SurgIR-MG-v1 (Phase 10B.0) is read, never changed.
+encoder_settings: configs/retrieval_stage3.yaml      # google/siglip2-base-patch16-384 @ f775b65a, native 384, last_hidden_state
+plus_config: configs/phase10aplus.yaml               # frozen P02 (safe_roi_v2, fgp_v2) - R02 / A04 only
+sample_list: benchmark/splits/dev_v2_seed42.json
+query_features: retrieval/diag_dev_v2/_cache/stage3  # frozen pooled features of the original query images (R12b / F-T02)
+phase8: {dir: retrieval/phase8_dev_v2, text_arm: T02, text_cache_key: d853e66a8737d8ff, rrf_k: 60}
+phase10a_dir: retrieval/phase10a_dev_v2              # P00 query / reference tokens (read only)
+phase10aplus_dir: retrieval/phase10aplus_dev_v2      # P02 query / reference tokens and S00 scores (read only)
+phase10b0_dev_dir: retrieval/phase10b0_test_v2/dev   # SurgIR-MG-v1 dev rankings (read only, regression)
+out_dir: retrieval/phase10b1_dev_v2
+expected_assets: {kb_v1_sha256_prefix: 7ffc2306, fineg_content_hash_prefix: 51316b15, references: 373, photos: 127, illustrations: 246,
+                  types: 94, angles: [0, 90, 180, 270], records: 124, unique_pairs: 94, query_images: 188}
+localization:
+  version: loc_v1
+  R01: {frac: 0.8}
+  R03:                                               # generic_foreground.GFG (gfg_v1)
+    work_max_side: 512
+    band_frac: 0.04
+    band_min_px: 2
+    k: 3
+    init_pct: [10, 50, 90]
+    iters: 10
+    min_cluster_share: 0.05
+    color_abs: 12.0
+    color_pct: 90
+    edge_sigma: 1.0
+    edge_abs: 8.0
+    edge_pct: 95
+    edge_mult: 1.5
+    close_frac: 0.01
+    min_comp_abs: 0.0005
+    min_comp_rel: 0.05
+    max_mask_share: 0.60
+    margin: 0.15
+    min_area: 0.02
+    max_area: 0.90
+  R04:                                               # siglip2_saliency.SAL (sal_v1)
+    grid: 24
+    patch: 16
+    model_size: 384
+    ring: 1
+    k: 8
+    ring_pct: 95
+    otsu_bins: 256
+    min_comp_tokens: 2
+    min_comp_rel: 0.10
+    max_salient_share: 0.60
+    margin: 0.15
+    min_area: 0.02
+    max_area: 0.90
+  R05:
+    model:                                           # generic_segmentation.SEG_MODEL
+      model_id: facebook/sam-vit-base
+      revision: 70c1a07f894ebb5b307fd9eaaee97b9dfc16068f
+      license: apache-2.0
+      task: mask-generation
+      points_per_crop: 32
+      points_per_batch: 64
+      pred_iou_thresh: 0.88
+      stability_score_thresh: 0.95
+      crops_nms_thresh: 0.7
+      crops_n_layers: 0
+    select:                                          # generic_segmentation.SEG (seg_v1)
+      bg_area: 0.80
+      bg_border: 0.20
+      bg_sides: 3
+      speck_area: 0.001
+      min_comp_rel: 0.05
+      max_union_share: 0.60
+      margin: 0.15
+      min_area: 0.02
+      max_area: 0.90
+  area_matched: [R03, R04, R05]                      # AMC-Rxx diagnostics (same w x h at the image centre)
+  reference_rule: upright_then_rotate                # a reference ROI is found once on the 0-degree image and rotated losslessly
+local:
+  score: S00                                         # symmetric NN, uniform, all 576 tokens (Phase 10A+ / SurgIR-MG-v1)
+  reference_prep: P00                               # Stage 3: every query arm against the frozen full-image reference tokens
+candidates: {top_k: 10, rrf_k: 60}
+matching: {q_chunk: 8, p_chunk: 16}
+evaluation:
+  n_resamples: 10000
+  seed: 0
+  main_view: top
+  primary: [G2-R03-vs-G2-R02, G2-R04-vs-G2-R02, G2-R05-vs-G2-R02, G2-R03-vs-G0, G2-R04-vs-G0, G2-R05-vs-G0]   # TopCam, Holm over the evaluated ones
+gates:
+  A: {max_truncation_proxy_rate: 0.10, truncation_proxy_outside_share: 0.10}
+  B: {min_dL2: 0.03, min_unique_net: 1, max_dF1_drop: 0.01, max_dMRR_drop: 0.01, corrected_over_corrupted: 2.0, max_corruption_rate: 0.10,
+      min_positive_types: 2, max_type_share: 0.50}
+  C: {max_corruption_rate_excess: 0.02}
+stage4_selection:                                    # at most one generic localizer for the reference-side ablation
+  order: [R03, R04, R05]                             # simplest first (no model, same model, extra model)
+  override_min_dL2: 0.03                             # a more complex eligible one replaces it only with >= 3 pp more G2 TopCam L2
+perturbations:                                       # Stage 6, localization robustness only (no recognition)
+  views: [topCam]
+  P1_brightness: {scale: 0.75}
+  P2_temperature: {r: 1.12, g: 1.0, b: 0.88}
+  P3_color_cast: {offset_rgb: [12, 12, -24]}
