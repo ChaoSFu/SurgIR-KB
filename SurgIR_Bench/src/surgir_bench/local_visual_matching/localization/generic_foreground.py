@@ -5,15 +5,22 @@ no view threshold, no class rule. The image's own border is the background prior
   2. background model: pixels of the border band (4 % of the shorter side, >= 2 px); k-means (k = 3, initial centres at the
      10 / 50 / 90th L* percentiles, 10 iterations); clusters holding < 5 % of the band are dropped (instrument parts that
      reach the border must not become background)
-  3. colour cue: d = Lab distance (CIE76) to the nearest background centre; fg_c = d > max(12, P90 of d in the band)
+  3. colour cue: d = Lab distance (CIE76) to the nearest background centre; fg_c = d > max(12, P90 of d in the band,
+                 Otsu threshold of d over the image)                                         [Otsu: amendment A1]
      edge cue:   g = |Sobel(L*)| / 8 after a Gaussian (sigma 1); fg_e = g > max(8, 1.5 x P95 of g in the band)
-  4. cleanup: fg = fg_c | fg_e; binary closing (radius 1 % of the longer side, >= 1 px; no opening, which would erase
+  4. cleanup: fg = fg_c | fg_e; 3 x 3 majority (median) filter against isolated pixels [amendment A1]; binary closing (radius 1 % of the longer side, >= 1 px; no opening, which would erase
      thin structures); holes filled; connected components (8-neighbourhood) entirely inside the border band dropped;
      components smaller than max(0.05 % of the image, 5 % of the largest kept one) dropped - every other component is
      kept (no largest-component-only rule)
   5. reliability: empty mask -> no_foreground; mask share > 60 % -> foreground_too_large (the border model failed)
   6. box: tight box of the mask -> original pixels (rounded outwards) -> roi_safety.safe_box (0.15 margin, 2 % / 90 %)
 The background is never repainted; the crop keeps the original RGB pixels.
+
+Amendment A1 (gfg_v1 -> gfg_v2, label-free, before any recognition accuracy): on dev query images the v1 colour threshold
+(median 12 Lab units) lay inside the tray's own colour variation (inner-background median distance 6.8, band P90 about 11):
+about 17 % of topCam pixels passed, scattered over the whole frame, so the colour-mask box covered the full image and 60 % of
+the ROIs fell back (113 / 188, box_too_large). The Otsu term adapts the threshold to the image's own figure-ground split and the
+majority filter removes isolated pixels (structures >= 2 px wide survive; no opening).
 """
 from __future__ import annotations
 
@@ -23,10 +30,11 @@ from scipy import ndimage as ndi
 
 from . import roi_safety as RS
 from .base import STATUS_OK, make_result
+from .siglip2_saliency import otsu
 
-GFG_VERSION = "gfg_v1"
+GFG_VERSION = "gfg_v2"
 GFG = {"work_max_side": 512, "band_frac": 0.04, "band_min_px": 2, "k": 3, "init_pct": [10, 50, 90], "iters": 10, "min_cluster_share": 0.05,
-       "color_abs": 12.0, "color_pct": 90, "edge_sigma": 1.0, "edge_abs": 8.0, "edge_pct": 95, "edge_mult": 1.5, "close_frac": 0.01,
+       "color_abs": 12.0, "color_pct": 90, "color_otsu": True, "speckle_size": 3, "edge_sigma": 1.0, "edge_abs": 8.0, "edge_pct": 95, "edge_mult": 1.5, "close_frac": 0.01,
        "min_comp_abs": 0.0005, "min_comp_rel": 0.05, "max_mask_share": 0.60, **RS.SAFE}
 
 
@@ -85,10 +93,14 @@ def foreground_mask(rgb: np.ndarray, p: dict) -> tuple[np.ndarray, dict]:
     C = C[keepc]
     d = np.sqrt(((lab[..., None, :] - C[None, None]) ** 2).sum(-1)).min(-1)
     t_c = max(p["color_abs"], float(np.percentile(d[band], p["color_pct"])))
+    if p.get("color_otsu"):
+        t_c = max(t_c, otsu(d.reshape(-1)))
     Ls = ndi.gaussian_filter(lab[..., 0], p["edge_sigma"])
     g = np.hypot(ndi.sobel(Ls, axis=0), ndi.sobel(Ls, axis=1)) / 8.0
     t_e = max(p["edge_abs"], p["edge_mult"] * float(np.percentile(g[band], p["edge_pct"])))
     fg = (d > t_c) | (g > t_e)
+    if p.get("speckle_size", 0) > 1:
+        fg = ndi.median_filter(fg.astype(np.uint8), size=p["speckle_size"]).astype(bool)
     r = max(1, int(round(p["close_frac"] * max(h, w))))
     st = ndi.generate_binary_structure(2, 1)
     fg = ndi.binary_closing(np.pad(fg, r), structure=st, iterations=r)[r:-r, r:-r]

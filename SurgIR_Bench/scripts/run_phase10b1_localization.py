@@ -189,7 +189,11 @@ def localize(a) -> int:
     if arm.startswith("AMC-"):
         src = read_json(d / f"{arm[4:]}_queries.json")["results"]
         for qi, r in enumerate(src):
-            res.append(CC.localize_area_matched(c.image_id(qi), tuple(r["size"]), r))
+            x = CC.localize_area_matched(c.image_id(qi), tuple(r["size"]), r)
+            x.pop("mask", None)
+            x["occupancy"] = LD.NA
+            x.update(proxy_diagnostics(c, qi, IN.load_query_image(c.data_root, c.qimgs[qi]), x["bbox_xyxy"], p02[qi]["plan"]["box"]))
+            res.append(x)
             times.append(0.0)
     else:
         tok = r00_tokens(c) if arm == "R04" else None

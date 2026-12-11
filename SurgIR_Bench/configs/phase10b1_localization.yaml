@@ -15,7 +15,7 @@ expected_assets: {kb_v1_sha256_prefix: 7ffc2306, fineg_content_hash_prefix: 5131
 localization:
   version: loc_v1
   R01: {frac: 0.8}
-  R03:                                               # generic_foreground.GFG (gfg_v1)
+  R03:                                               # generic_foreground.GFG (gfg_v2 after amendment A1)
     work_max_side: 512
     band_frac: 0.04
     band_min_px: 2
@@ -25,6 +25,8 @@ localization:
     min_cluster_share: 0.05
     color_abs: 12.0
     color_pct: 90
+    color_otsu: true                                 # amendment A1 (gfg_v2)
+    speckle_size: 3                                  # amendment A1 (gfg_v2)
     edge_sigma: 1.0
     edge_abs: 8.0
     edge_pct: 95
