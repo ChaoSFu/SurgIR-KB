@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phase 10B.4 local review / annotation page (contains benchmark and manufacturer images: never committed).
 
-  python scripts/phase10b4_review.py [--grounding retrieval/phase10b4_dev_v2/grounding/pilot.json]
+  python scripts/phase10b4_review.py [--grounding retrieval/phase10b4_dev_v2/grounding_a1/pilot.json]
   -> reports/phase10b4_grounding_review.html
 
 For each of the 60 pilot images (opaque ids Q01..Q30, R01..R30): draw the correct instrument / working-end / handle / joint /
@@ -55,7 +55,7 @@ def crop_we(im, g: dict):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--grounding", default="retrieval/phase10b4_dev_v2/grounding/pilot.json")
+    ap.add_argument("--grounding", default="retrieval/phase10b4_dev_v2/grounding_a1/pilot.json")
     ap.add_argument("--out", default="reports/phase10b4_grounding_review.html")
     ap.add_argument("--benchmark-root", default="benchmark")
     ap.add_argument("--dataset-root", default=os.environ.get("SURGIR_DATASET_ROOT", "FGVC12_CVPR2025_Datasets"))
@@ -67,6 +67,8 @@ def main() -> int:
     gpath = resolve_path(a.grounding)
     G = {r["id"]: r for r in read_json(gpath)["rows"]} if gpath.exists() else {}
     gmeta = read_json(gpath) if gpath.exists() else {}
+    if G and not gmeta.get("mock") and not (gmeta.get("amendment") == "A1" and (gmeta.get("smoke_gate") or {}).get("pass")):
+        raise SystemExit("Qwen results without a passing amendment-1 smoke gate are not shown for annotation (protocol section 9)")
     roots = {"dataset": c.data_root, "fineg": c.assets["fkb"].root}
     items = []
     for e in man["images"]:

@@ -4,6 +4,10 @@ box validity, IoU and cache keys. No class name, GT or attribute value ever ente
 Primary coordinate convention (frozen, docs/phase10b4_protocol.md section 1.2): bbox_2d = [x1, y1, x2, y2] relative to the
 image on a 0-1000 scale (Qwen3-VL grounding format): x = x_rel / 1000 * W. Alternative (smoke-test diagnostic only):
 absolute pixels of the processor-resized image (Qwen2.5-VL format): x = x_abs * W / w_resized.
+
+Amendment 1 (protocol section 9, after the original smoke test failed): every image is letterboxed to a square (centred,
+white padding) and resized to 1000 x 1000 before the call, so the two conventions coincide numerically; boxes are read on the
+1000 x 1000 frame (relative_1000) and mapped back to original pixels by removing the scale and the padding.
 """
 from __future__ import annotations
 
@@ -111,7 +115,49 @@ def to_original(box, W: int, H: int, convention: str = "relative_1000", resized:
     return [round(X1, 2), round(Y1, 2), round(X2, 2), round(Y2, 2)], None
 
 
-def parse_grounding(text: str | None, W: int, H: int, convention: str = "relative_1000", resized=None) -> dict:
+NORM_SIDE = 1000
+PAD_FILL = (255, 255, 255)
+NORM_ID = "A1:letterbox-centre-white-lanczos-1000"
+
+
+def normalize_1000(pil):
+    """Amendment 1: -> (1000 x 1000 RGB image, transform). Centred white letterbox to a square of side max(W, H), then a
+    LANCZOS resize to 1000 x 1000. A 1000 x 1000 input is returned unchanged (identity)."""
+    from PIL import Image
+    W, H = pil.size
+    S = max(W, H)
+    px, py = (S - W) // 2, (S - H) // 2
+    tf = {"W": W, "H": H, "S": S, "pad_x": px, "pad_y": py, "identity": (W, H) == (NORM_SIDE, NORM_SIDE), "norm": NORM_ID}
+    if tf["identity"]:
+        return pil, tf
+    sq = Image.new("RGB", (S, S), PAD_FILL)
+    sq.paste(pil.convert("RGB"), (px, py))
+    if S != NORM_SIDE:
+        sq = sq.resize((NORM_SIDE, NORM_SIDE), resample=Image.Resampling.LANCZOS)
+    return sq, tf
+
+
+def from_normalized(box, tf: dict):
+    """Box on the 1000 x 1000 frame -> (xyxy in original pixels, clipped) or (None, "outside_image")."""
+    k = tf["S"] / float(NORM_SIDE)
+    X1, Y1 = max(0.0, box[0] * k - tf["pad_x"]), max(0.0, box[1] * k - tf["pad_y"])
+    X2, Y2 = min(float(tf["W"]), box[2] * k - tf["pad_x"]), min(float(tf["H"]), box[3] * k - tf["pad_y"])
+    if X2 - X1 < MIN_SIDE_PX or Y2 - Y1 < MIN_SIDE_PX:
+        return None, "outside_image"
+    return [round(X1, 2), round(Y1, 2), round(X2, 2), round(Y2, 2)], None
+
+
+def to_original_tf(box, tf: dict, convention: str = "relative_1000", resized=None):
+    """Amendment 1: read the box on the 1000 x 1000 frame with the usual validity rules, then undo the normalisation."""
+    b, why = to_original(box, NORM_SIDE, NORM_SIDE, convention, resized)
+    return (None, why) if b is None else from_normalized(b, tf)
+
+
+def _convert(raw, W, H, convention, resized, tf):
+    return to_original_tf(raw, tf, convention, resized) if tf else to_original(raw, W, H, convention, resized)
+
+
+def parse_grounding(text: str | None, W: int, H: int, convention: str = "relative_1000", resized=None, tf: dict | None = None) -> dict:
     """-> {"status": OK | PARSE_FAILURE, "regions": {region: {bbox, status, visibility, reason, raw}}, "coordinate_failures": n}."""
     obj = extract_json(text)
     if not isinstance(obj, dict):
@@ -133,7 +179,7 @@ def parse_grounding(text: str | None, W: int, H: int, convention: str = "relativ
         if raw is None:
             out[r] = {"bbox": None, "status": "MISSING", "visibility": vis, "reason": str(v.get("reason") or "no box")}
             continue
-        box, why = to_original(raw, W, H, convention, resized)
+        box, why = _convert(raw, W, H, convention, resized, tf)
         if box is None:
             nfail += 1
         out[r] = {"bbox": box, "status": "OK" if box else "COORDINATE_FAILURE", "visibility": vis,
@@ -141,11 +187,11 @@ def parse_grounding(text: str | None, W: int, H: int, convention: str = "relativ
     return {"status": "OK", "regions": out, "coordinate_failures": nfail}
 
 
-def parse_smoke(text: str | None, W: int, H: int, convention: str, resized=None):
+def parse_smoke(text: str | None, W: int, H: int, convention: str, resized=None, tf: dict | None = None):
     obj = extract_json(text)
     if not isinstance(obj, dict):
         return None, "PARSE_FAILURE"
-    box, why = to_original(obj.get("bbox_2d", obj.get("bbox")), W, H, convention, resized)
+    box, why = _convert(obj.get("bbox_2d", obj.get("bbox")), W, H, convention, resized, tf)
     return box, (why or "OK")
 
 

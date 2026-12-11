@@ -7,8 +7,11 @@ label, candidate list or recognition result.
   python scripts/run_phase10b4_grounding.py smoke --server-config <server yaml with model.model_path>
   # 2. pilot: the 60 images of the pilot manifest (30 TopCam queries + 30 references), one generic call per image
   python scripts/run_phase10b4_grounding.py pilot --server-config <...>    # image roots default to the server config's checkout
-Frozen inference configuration (protocol 1.2): thinking off, greedy, max_new_tokens 512, batch size 1, original resolution,
-processor default min / max pixels. Every call is cached under image sha256 + prompt sha256 + model fingerprint + decoding.
+Frozen inference configuration (protocol 1.2): thinking off, greedy, max_new_tokens 512, batch size 1, processor default
+min / max pixels. Amendment 1 (protocol section 9): every image is letterboxed and resized to 1000 x 1000 before the call
+(1000 x 1000 inputs unchanged), and the pilot refuses to run unless smoke.json in the same --out passed the frozen gate with
+the same model fingerprint. Every call is cached under (sent-image id, prompt sha256, model fingerprint, decoding); the
+sent-image id is the file sha256 for unchanged inputs, so identical inputs reuse earlier calls.
 """
 from __future__ import annotations
 
@@ -29,6 +32,8 @@ from surgir_bench.models.factory import make_client  # noqa: E402
 
 FROZEN_MODEL = {"enable_thinking": False, "processor_min_pixels": None, "processor_max_pixels": None, "local_files_only": True}
 FROZEN_GEN = {"do_sample": False, "max_new_tokens": 512, "batch_size": 1}
+AMENDMENT = "A1"
+SHARED_CACHE = "retrieval/phase10b4_dev_v2/grounding/cache"      # also holds the calls of the original (failed-gate) run
 
 
 def client(a):
@@ -69,19 +74,21 @@ def smoke(a) -> int:
     c, desc = client(a)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    cache = out / "cache"
+    cache = Path(a.cache or (out / "cache" if a.mock else SHARED_CACHE))
     fp = c.fingerprint()
     rows = []
     for i, (pil, true) in enumerate(GR.smoke_images()):
-        im = PreparedImage(image=pil, original_size=pil.size, sent_size=pil.size)
-        key = GR.cache_key(GR.sha(f"smoke{i}:{pil.size}:{true}"), GR.SMOKE_PROMPT, fp, FROZEN_GEN)
+        sent, tf = GR.normalize_1000(pil)
+        im = PreparedImage(image=sent, original_size=pil.size, sent_size=sent.size)
+        img_id = GR.sha(f"smoke{i}:{pil.size}:{true}") if tf["identity"] else GR.sha(f"smoke{i}:{pil.size}:{true}|{GR.NORM_ID}")
+        key = GR.cache_key(img_id, GR.SMOKE_PROMPT, fp, FROZEN_GEN)
         r, hit = call(c, cache, key, im, GR.SMOKE_PROMPT)
         W, H = pil.size
         res = (r.get("model_input_resolution") or [None])[0]
-        row = {"i": i, "size": [W, H], "true": true, "raw": r.get("raw_response"), "model_input_resolution": res, "cache_hit": hit,
-               "latency_ms": r.get("latency_ms"), "status": r.get("status"), "error": r.get("error")}
-        for conv in ("relative_1000", "absolute_resized"):
-            box, st = GR.parse_smoke(r.get("raw_response"), W, H, conv, res)
+        row = {"i": i, "size": [W, H], "sent_size": list(sent.size), "normalization": tf, "true": true, "raw": r.get("raw_response"),
+               "model_input_resolution": res, "cache_hit": hit, "latency_ms": r.get("latency_ms"), "status": r.get("status"), "error": r.get("error")}
+        for conv in ("relative_1000", "absolute_resized"):                 # both read on the 1000 x 1000 frame, then un-letterboxed
+            box, st = GR.parse_smoke(r.get("raw_response"), W, H, conv, res, tf)
             row[conv] = {"box": box, "status": st, "iou": round(GR.iou(box, true), 4) if box else 0.0}
         rows.append(row)
     summ = {}
@@ -89,10 +96,11 @@ def smoke(a) -> int:
         ious = [r[conv]["iou"] for r in rows]
         ok = sum(r[conv]["status"] == "OK" for r in rows)
         summ[conv] = {"median_iou": round(float(np.median(ious)), 4), "valid": ok, "pass": float(np.median(ious)) >= 0.8 and ok >= 7}
-    decision = ("relative_1000" if summ["relative_1000"]["pass"] else
-                "absolute_resized: protocol amendment required before the pilot" if summ["absolute_resized"]["pass"] else "FAIL: stop step 1")
-    write_json(out / "smoke.json", {"created_at": utc_now(), "model": desc, "fingerprint": fp, "generation": FROZEN_GEN, "prompt": GR.SMOKE_PROMPT,
-                                    "rows": rows, "summary": summ, "decision": decision, "gpu_peak_mb": gpu_peak_mb(), "mock": bool(a.mock)})
+    decision = "PASS: run the pilot" if summ["relative_1000"]["pass"] else "FAIL: stop step 1 (amendment 1 allows no further amendment)"
+    write_json(out / "smoke.json", {"created_at": utc_now(), "amendment": AMENDMENT, "normalization": GR.NORM_ID, "model": desc, "fingerprint": fp,
+                                    "generation": FROZEN_GEN, "prompt": GR.SMOKE_PROMPT, "cache_dir": str(cache), "rows": rows, "summary": summ,
+                                    "cache_hits": sum(r["cache_hit"] for r in rows), "decision": decision, "gpu_peak_mb": gpu_peak_mb(),
+                                    "mock": bool(a.mock)})
     print(summ, "->", decision)
     return 0 if summ["relative_1000"]["pass"] else 1
 
@@ -112,13 +120,29 @@ def data_roots(a) -> dict:
     return {"dataset": Path(ds or "FGVC12_CVPR2025_Datasets"), "fineg": Path(fg or "knowledge/fineg_kb_v1")}
 
 
+def smoke_gate(out: Path, fp: dict, mock: bool) -> dict:
+    """Amendment 1: the pilot runs only after a passing smoke test of the same amendment, model fingerprint and backend."""
+    f = out / "smoke.json"
+    if not f.exists():
+        raise SystemExit(f"{f} not found: run the smoke stage with the same --out first")
+    sm = read_json(f)
+    if sm.get("amendment") != AMENDMENT or sm.get("normalization") != GR.NORM_ID:
+        raise SystemExit("smoke.json is not an amendment-1 smoke test")
+    if sm.get("fingerprint") != fp or bool(sm.get("mock")) != mock:
+        raise SystemExit("smoke.json was produced with a different model fingerprint")
+    if not sm.get("summary", {}).get("relative_1000", {}).get("pass"):
+        raise SystemExit("smoke test did not pass the frozen gate: step 1 stops (protocol section 9)")
+    return {"smoke_sha256": sha256_file(f), "summary": sm["summary"], "decision": sm.get("decision"), "pass": True}
+
+
 def pilot(a) -> int:
     man = read_json(Path(a.manifest))
     c, desc = client(a)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    cache = out / "cache"
+    cache = Path(a.cache or (out / "cache" if a.mock else SHARED_CACHE))
     fp = c.fingerprint()
+    gate = smoke_gate(out, fp, bool(a.mock))
     roots = data_roots(a)
     rows, hits, t_all = [], 0, time.perf_counter()
     for e in man["images"]:
@@ -126,13 +150,18 @@ def pilot(a) -> int:
         if sha256_file(p) != e["sha256"]:
             raise SystemExit(f"{e['id']}: image does not match the manifest")
         im = prepare_image(p)                                  # original resolution, metadata stripped
-        key = GR.cache_key(e["sha256"], GR.GENERIC_PROMPT, fp, FROZEN_GEN)
-        r, hit = call(c, cache, key, im, GR.GENERIC_PROMPT)
+        sent, tf = GR.normalize_1000(im.image)                 # amendment 1: letterbox + resize to 1000 x 1000
+        if list(im.original_size) != list(e["size"]):
+            raise SystemExit(f"{e['id']}: image size does not match the manifest")
+        img_id = e["sha256"] if tf["identity"] else GR.sha(f"{e['sha256']}|{GR.NORM_ID}")
+        key = GR.cache_key(img_id, GR.GENERIC_PROMPT, fp, FROZEN_GEN)
+        r, hit = call(c, cache, key, PreparedImage(image=sent, original_size=im.original_size, sent_size=sent.size), GR.GENERIC_PROMPT)
         hits += hit
         W, H = e["size"]
         res = (r.get("model_input_resolution") or [None])[0]
-        parsed = GR.parse_grounding(r.get("raw_response"), W, H, a.convention, res)
-        rows.append({"id": e["id"], "kind": e["kind"], "size": [W, H], "status": r.get("status"), "error": r.get("error"), "cache_hit": hit,
+        parsed = GR.parse_grounding(r.get("raw_response"), W, H, "relative_1000", res, tf)
+        rows.append({"id": e["id"], "kind": e["kind"], "size": [W, H], "sent_size": list(sent.size), "normalization": tf,
+                     "status": r.get("status"), "error": r.get("error"), "cache_hit": hit,
                      "latency_ms": r.get("latency_ms"), "input_tokens": r.get("input_tokens"), "output_tokens": r.get("output_tokens"),
                      "model_input_resolution": res, "finish_reason": (r.get("extra") or {}).get("finish_reason"),
                      "thinking_effective": (r.get("extra") or {}).get("thinking_effective"), "raw": r.get("raw_response"), "parsed": parsed})
@@ -146,7 +175,8 @@ def pilot(a) -> int:
             "latency_ms_median": round(float(np.median(lat)), 1) if lat else None, "latency_ms_mean": round(float(np.mean(lat)), 1) if lat else None,
             "input_tokens": int(sum(r["input_tokens"] or 0 for r in calls)), "output_tokens": int(sum(r["output_tokens"] or 0 for r in calls)),
             "gpu_peak_mb": gpu_peak_mb(), "wall_s": round(time.perf_counter() - t_all, 1)}
-    write_json(out / "pilot.json", {"created_at": utc_now(), "model": desc, "fingerprint": fp, "generation": FROZEN_GEN, "convention": a.convention,
+    write_json(out / "pilot.json", {"created_at": utc_now(), "amendment": AMENDMENT, "normalization": GR.NORM_ID, "smoke_gate": gate,
+                                    "cache_dir": str(cache), "model": desc, "fingerprint": fp, "generation": FROZEN_GEN, "convention": "relative_1000",
                                     "prompt": GR.GENERIC_PROMPT, "prompt_sha256": GR.sha(GR.GENERIC_PROMPT), "manifest_sha256": sha256_file(Path(a.manifest)),
                                     "ground_truth_read": False, "mock": bool(a.mock), "summary": summ, "rows": rows})
     print(summ)
@@ -160,8 +190,9 @@ def main() -> int:
     ap.add_argument("--manifest", default="retrieval/phase10b4_dev_v2/pilot/manifest.json")
     ap.add_argument("--dataset-root", default=os.environ.get("SURGIR_DATASET_ROOT"), help="default: dataset.root of --server-config")
     ap.add_argument("--fineg-root", default=None, help="default: knowledge/fineg_kb_v1 next to --server-config's checkout")
-    ap.add_argument("--convention", default="relative_1000", choices=["relative_1000", "absolute_resized"])
-    ap.add_argument("--out", default="retrieval/phase10b4_dev_v2/grounding")
+    ap.add_argument("--out", default="retrieval/phase10b4_dev_v2/grounding_a1", help="amendment-1 outputs (smoke.json, pilot.json)")
+    ap.add_argument("--cache", default=None, help=f"call cache (default {SHARED_CACHE}; <out>/cache with --mock); keys cover the sent "
+                    "image, prompt, model fingerprint and decoding, so runs can share it")
     ap.add_argument("--mock", default=None, help="offline test only: a file whose text is returned for every call (mock backend)")
     a = ap.parse_args()
     if not a.mock and not a.server_config:

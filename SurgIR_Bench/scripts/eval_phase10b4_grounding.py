@@ -99,7 +99,7 @@ def metrics(ids: list[str], ann: dict, hist: dict, ground: dict, m: str) -> dict
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--annotations", required=True)
-    ap.add_argument("--grounding", default="retrieval/phase10b4_dev_v2/grounding/pilot.json")
+    ap.add_argument("--grounding", default="retrieval/phase10b4_dev_v2/grounding_a1/pilot.json")
     a = ap.parse_args()
     d = resolve_path("retrieval/phase10b4_dev_v2/pilot")
     man = read_json(d / "manifest.json")
@@ -108,6 +108,8 @@ def main() -> int:
     G = read_json(resolve_path(a.grounding))
     if G.get("mock"):
         raise SystemExit("mock Qwen results cannot be evaluated")
+    if not (G.get("amendment") == "A1" and (G.get("smoke_gate") or {}).get("pass")):
+        raise SystemExit("only the amendment-1 pilot run after a passing smoke gate is evaluated (protocol section 9)")
     ground = {r["id"]: r for r in G["rows"]}
     ann = read_json(Path(a.annotations))
     bad = validate(ann, man)

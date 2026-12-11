@@ -133,3 +133,77 @@ def test_grounding_and_review_side_never_read_gt():
 def test_parse_smoke(conv):
     box, st = GR.parse_smoke('{"bbox_2d": [10, 10, 60, 60]}', 100, 100, conv, (100, 100))
     assert st == "OK" and box is not None
+
+
+@pytest.mark.parametrize("size", [(1000, 1000), (714, 200), (300, 900), (1600, 600), (23, 437), (1000, 470)])
+def test_amendment1_normalisation_round_trip(size):
+    from PIL import Image
+    W, H = size
+    img = Image.new("RGB", size, (10, 200, 30))
+    sent, tf = GR.normalize_1000(img)
+    assert sent.size == (1000, 1000) and tf["identity"] == (size == (1000, 1000))
+    if tf["identity"]:
+        assert sent is img
+    else:
+        assert sent.getpixel((500, 500))[1] > 150                                   # content centred
+        if tf["pad_x"] > 3:
+            assert sent.getpixel((0, 500)) == GR.PAD_FILL
+        if tf["pad_y"] > 3:
+            assert sent.getpixel((500, 0)) == GR.PAD_FILL
+    true = [0.1 * W, 0.2 * H, 0.7 * W, 0.9 * H]
+    k = 1000.0 / tf["S"]
+    on_frame = [(true[0] + tf["pad_x"]) * k, (true[1] + tf["pad_y"]) * k, (true[2] + tf["pad_x"]) * k, (true[3] + tf["pad_y"]) * k]
+    box, why = GR.to_original_tf(on_frame, tf)
+    assert why is None and max(abs(a - b) for a, b in zip(box, true)) < 0.02 * max(W, H) + 0.01
+    p = GR.parse_grounding(json.dumps({"instrument": {"bbox_2d": on_frame}}), W, H, tf=tf)
+    assert p["regions"]["instrument"]["bbox"] == box
+
+
+def test_amendment1_box_inside_padding_is_coordinate_failure():
+    from PIL import Image
+    _, tf = GR.normalize_1000(Image.new("RGB", (1000, 400)))                       # 300 px of padding above and below
+    assert GR.to_original_tf([0, 0, 1000, 250], tf) == (None, "outside_image")
+    assert GR.to_original_tf([0, 0, 1000, 1200], tf)[1] == "out_of_range"           # frame rules still apply first
+    p = GR.parse_grounding(json.dumps({"fixture": {"bbox_2d": [0, 800, 1000, 1000]}}), 1000, 400, tf=tf)
+    assert p["regions"]["fixture"]["status"] == "COORDINATE_FAILURE" and p["coordinate_failures"] == 1
+
+
+def test_amendment1_pilot_runs_only_after_a_passing_smoke(tmp_path):
+    from PIL import Image
+    from surgir_bench.common import sha256_file
+    ds = tmp_path / "ds"
+    ds.mkdir()
+    ents = []
+    for i, size in enumerate([(1000, 1000), (400, 200)]):
+        f = ds / f"im{i}.png"
+        Image.new("RGB", size, (200, 200, 200)).save(f)
+        ents.append({"id": f"Q0{i + 1}", "kind": "query", "root": "dataset", "rel_path": f.name, "sha256": sha256_file(f), "size": list(size)})
+    man = tmp_path / "manifest.json"
+    man.write_text(json.dumps({"images": ents}))
+    resp = tmp_path / "resp.txt"
+    resp.write_text(json.dumps({"bbox_2d": [120, 300, 480, 420], "instrument": {"bbox_2d": [100, 100, 900, 900], "visibility": "visible"}}))
+    out = tmp_path / "g"
+    run = lambda *x: subprocess.run([sys.executable, str(BENCH / "scripts/run_phase10b4_grounding.py"), *x, "--mock", str(resp),  # noqa: E731
+                                     "--out", str(out)], capture_output=True, text=True, cwd=BENCH)
+    pil = ["pilot", "--manifest", str(man), "--dataset-root", str(ds)]
+    r = run(*pil)
+    assert r.returncode != 0 and "smoke.json" in r.stderr and not (out / "pilot.json").exists()
+    run("smoke")
+    sm = json.loads((out / "smoke.json").read_text())
+    assert sm["amendment"] == "A1" and sm["normalization"] == GR.NORM_ID and (out / "cache").is_dir()
+    assert sm["rows"][0]["normalization"]["identity"] and not sm["rows"][2]["normalization"]["identity"]
+    assert sm["summary"]["relative_1000"]["pass"] is False                         # one fixed answer cannot fit 8 rectangles
+    r = run(*pil)
+    assert r.returncode != 0 and "did not pass" in r.stderr and not (out / "pilot.json").exists()
+    sm["summary"]["relative_1000"]["pass"] = True                                   # simulate a passing gate
+    (out / "smoke.json").write_text(json.dumps(sm))
+    r = run(*pil)
+    assert r.returncode == 0, r.stderr
+    pj = json.loads((out / "pilot.json").read_text())
+    assert pj["amendment"] == "A1" and pj["smoke_gate"]["pass"] and pj["convention"] == "relative_1000"
+    a, b = pj["rows"]
+    assert a["normalization"]["identity"] and a["parsed"]["regions"]["instrument"]["bbox"] == [100.0, 100.0, 900.0, 900.0]
+    assert not b["normalization"]["identity"] and b["sent_size"] == [1000, 1000]
+    assert b["parsed"]["regions"]["instrument"]["bbox"] == [40.0, 0.0, 360.0, 200.0]   # frame [100, 100, 900, 900] -> 400 x 200 image
+    r = run(*pil)
+    assert json.loads((out / "pilot.json").read_text())["summary"]["cache_hit_rate"] == 1.0
