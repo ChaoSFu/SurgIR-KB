@@ -565,8 +565,8 @@ def timing(a) -> int:
         lfull[0, cols] = lsub[0]
         Lr, Gr = rot_max(c, lfull), gsc
         rt = [c.ref_types[i] for i in range(c.n_ref)]
-        gs = RA.aggregate(RA.correct(Gr, Bg, 0.5), rt, c.types, c.groups, "H01")
-        ls = RA.aggregate(Lr, rt, c.types, c.groups, "H02")
+        gs = RA.aggregate(Gr, rt, c.types, c.groups, "H01", Bg, float(c.cfg["prior"]["lambda_main"]))
+        ls = RA.aggregate(Lr, rt, c.types, c.groups, "H00")
         bd = {"G": dict(zip(c.types, gs[0])), "L": dict(zip(c.types, ls[0]))}
         EF.fuse(ft, bd, [("B", 1.0), ("G", 1.0), ("L", 1.0)])
         EF.hierarchical(ft, bd["G"], bd["L"])

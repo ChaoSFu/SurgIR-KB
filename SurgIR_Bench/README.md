@@ -1683,6 +1683,42 @@ evidence is not more discriminative than the same ROI's global embedding (Gate C
 candidate-restricted oracle (50.8 vs 41.9) points at the fusion decision. Development-set exploratory evidence; no test_v2 / HOSPI
 run. Summary: `../reports/phase10b1_final_summary.md`.
 
+## 10y. Phase 10B.2: single-view reference discriminability and evidence-aware fusion (dev_v2 TopCam-only, exploratory)
+
+Branch `research/phase10b2-single-view-discriminative-fusion` (own worktree, from 71f80e4). From this phase on the main task is
+single-image, training-free recognition with an extensible KB (UFG-SIC TopCam-only; HOSPI single image; no dual-view optimisation).
+Protocol: `docs/phase10b2_protocol.md` (eb21d99, before any new-method accuracy); code and tests c304d5f. Settings:
+`configs/phase10b2.yaml`. The runner reads TopCam rows only (memory-mapped frozen caches; no SideView pixel / feature / score),
+never GT, and re-encodes nothing. Modules: `reference_statistics.py` (product groups, KB-only reference-to-reference matrices,
+cross-class background prior B(r)), `reference_aggregation.py` (H00-H03), `evidence_fusion.py` (F01-F06),
+`conservative_reranking.py` (E03-E05), `single_view_diagnostics.py`.
+
+```bash
+../.venv/bin/python scripts/run_phase10b2.py audit
+../.venv/bin/python scripts/run_phase10b2.py baselines     # B00-B09, regression against 10B.1 TopCam
+../.venv/bin/python scripts/eval_phase10b2.py stage0
+../.venv/bin/python scripts/run_phase10b2.py refsim        # offline KB index: 373 x 1492 S00 in ~65 s (MPS)
+../.venv/bin/python scripts/run_phase10b2.py rank
+../.venv/bin/python scripts/eval_phase10b2.py select       # entry gates -> selection.json (module ids only)
+../.venv/bin/python scripts/run_phase10b2.py rank && ../.venv/bin/python scripts/run_phase10b2.py timing
+../.venv/bin/python scripts/eval_phase10b2.py full && ../.venv/bin/python scripts/phase10b2_reports.py
+../.venv/bin/python scripts/phase10b2_html.py              # local case page (images; never committed)
+```
+
+| dev_v2 TopCam-only | L2 | MRR | unique-image L2 | corrected / corrupted vs F-T02 |
+|---|---:|---:|---:|---|
+| F-T02 | 41.9 | 0.588 | 44.7 | - |
+| SurgIR-MG-v1 / F-T02 + R03 local | 41.9 / 41.9 | 0.586 / 0.578 | 44.7 / 44.7 | 4 / 4, 4 / 4 |
+| F03 / F04 / F05 three-branch RRF | 37.9 / 41.9 / 40.3 | 0.568 / 0.594 / 0.589 | 39.4 / 43.6 / 42.6 | 5 / 10, 5 / 5, 3 / 5 |
+| E03 / E04 / E05 consensus | 38.7 / 41.9 / 41.9 | 0.569 / 0.591 / 0.591 | 39.4 / 43.6 / 43.6 | 2 / 6, 2 / 2, 2 / 2 |
+| F-T02 + H01-corrected ROI global / local | 45.2 / 47.6 | 0.600 / 0.624 | 45.7 / 45.7 | 11 / 7, 14 / 7 (unique 7 / 6, 8 / 7) |
+
+CONDITIONAL GO. No three-branch fusion or consensus rule passes the fusion entry gate (A03-A05 GATE_NOT_PASSED). The KB-only
+cross-class prior (H01, lambda 0.5) passes its entry gate on the ROI-global branch and lifts GT-vs-F-T02-top-1 discrimination
+(local 0.373 -> 0.593), but its record-level gains shrink to +1 unique image; lambda 1.0 collapses. Cases C (oracle 58.9 within the
+candidates, unused) and D (no ROI representation beats F-T02's own same-family ranking) hold: next, local visual information
+(high-resolution part-level representation), not more fusion. Summary: `../reports/phase10b2_final_summary.md`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1713,6 +1749,7 @@ run. Summary: `../reports/phase10b1_final_summary.md`.
 | Phase 10A+, local representation and matching refinement (§10v) | run on dev_v2 only (Mac, no VLM, 2026-12-10), exploratory: the safe foreground crop (P02) is the only new module that entered (uniform patch 33.1 -> 37.1, TopCam-only 15.3 -> 29.8); R14 + P02 local 45.2% (+4.0 vs L08-F, Holm n.s.); padding, soft foreground, mutual NN, geometry and candidate-contrastive matching do not help; GO for the simple method only; see `../reports/phase10aplus_final_summary.md`; **not run on test_v2 / HOSPI** |
 | Phase 10B.0, frozen best method on test_v2 (§10w) | run once on UFG-SIC test_v2 (Mac, no VLM, 2026-12-10), retrospective: SurgIR-MG-v1 (= A05-FT02) L2 38.8% (L1 88.6%, F1 33.8%) vs R14 30.8% and F-T02 30.6%; all four primary comparisons Holm-significant (+7.9 / +8.1 / +5.4 / +5.6); 46 corrected / 4 corrupted vs F-T02; no TopCam-only gain; dev 51.6% did not hold in size; see `../reports/phase10b0_final_summary.md`; **not run on HOSPI** |
 | Phase 10B.1, domain-independent localization and single-view retrieval (§10x) | run on dev_v2 only (Mac MPS, no VLM, 2026-12-11), exploratory: CONDITIONAL GO. Generic foreground ROI R03 (no tray / holder / view rule) lifts TopCam local direct 15.3 -> 29.8 (= P02) and passes Gate A, but F-T02 + R03 local stays at 41.9 (= F-T02, 4 / 4; Gate B failed); SigLIP2 saliency and SAM ViT-B fall back on ~68 % of images; reference-side ROI adds nothing; candidate-restricted oracle 50.8 points at the fusion decision. No test_v2 / HOSPI run |
+| Phase 10B.2, single-view reference discriminability and evidence-aware fusion (§10y) | run on dev_v2 TopCam-only (Mac MPS, no VLM, no re-encoding, 2026-12-11), exploratory: CONDITIONAL GO. Three-branch fusion F03 / F04 / F05 37.9 / 41.9 / 40.3 and consensus rules E03-E05 do not beat F-T02 (41.9); KB-only cross-class reference prior H01 passes its entry gate (ROI global) and improves GT-vs-distractor discrimination, but F-T02 + corrected ROI gains (45.2 / 47.6) shrink to +1 unique image; next: local visual information acquisition. No test_v2 / HOSPI / SideView |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
