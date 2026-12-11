@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "phase10b4-annotation/v1",
+  "title": "Phase 10B.4 grounding pilot: human part annotation",
+  "description": "Exported by reports/phase10b4_grounding_review.html. Boxes are [x1, y1, x2, y2] in ORIGINAL image pixels. Image ids are opaque (Q01..Q30 TopCam queries, R01..R30 references); no class, candidate or recognition result is part of an annotation.",
+  "type": "object",
+  "required": ["schema", "annotator", "pilot_manifest_sha256", "images"],
+  "properties": {
+    "schema": {"const": "phase10b4-annotation/v1"},
+    "annotator": {"type": "string"},
+    "pilot_manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "exported_at": {"type": "string"},
+    "images": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[QR][0-9]{2}$"},
+      "additionalProperties": {"$ref": "#/definitions/image"}
+    }
+  },
+  "definitions": {
+    "box": {"oneOf": [{"type": "null"}, {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 4, "maxItems": 4}]},
+    "completeness": {"enum": [null, "complete", "partial", "not_visible"]},
+    "errors": {"type": "array", "uniqueItems": true,
+               "items": {"enum": ["correct", "on_fixture_or_tray", "working_end_handle_swapped", "partial_instrument", "background", "other"]}},
+    "image": {
+      "type": "object",
+      "required": ["boxes", "not_applicable", "completeness", "key_structure_visible", "method_errors", "done"],
+      "properties": {
+        "boxes": {"type": "object", "required": ["instrument", "working_end", "handle", "joint", "fixture"],
+                  "properties": {"instrument": {"$ref": "#/definitions/box"}, "working_end": {"$ref": "#/definitions/box"},
+                                 "handle": {"$ref": "#/definitions/box"}, "joint": {"$ref": "#/definitions/box"},
+                                 "fixture": {"$ref": "#/definitions/box"}},
+                  "additionalProperties": false},
+        "not_applicable": {"type": "object", "properties": {"working_end": {"type": "boolean"}, "handle": {"type": "boolean"},
+                                                            "joint": {"type": "boolean"}, "fixture": {"type": "boolean"}},
+                           "additionalProperties": false},
+        "completeness": {"type": "object", "properties": {"instrument": {"$ref": "#/definitions/completeness"},
+                                                          "working_end": {"$ref": "#/definitions/completeness"},
+                                                          "handle": {"$ref": "#/definitions/completeness"}},
+                         "additionalProperties": false},
+        "key_structure_visible": {"type": ["boolean", "null"]},
+        "method_errors": {"type": "object", "properties": {"G00": {"$ref": "#/definitions/errors"}, "G01": {"$ref": "#/definitions/errors"},
+                                                           "G02": {"$ref": "#/definitions/errors"}, "G03": {"$ref": "#/definitions/errors"}},
+                          "additionalProperties": false},
+        "notes": {"type": "string"},
+        "done": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    }
+  }
+}
