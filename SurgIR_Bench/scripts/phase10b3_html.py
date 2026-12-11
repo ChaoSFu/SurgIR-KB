@@ -113,7 +113,7 @@ def cases(a) -> int:
         names[r["instrument_type_id"]] = r["canonical_name"]
     cats = {"success (part prefers GT, F-T02 Top-1 wrong)": [], "failure (part prefers the distractor)": [],
             "knowledge insufficient (no usable difference)": [], "localization failure / role ambiguous": [],
-            "wrong visual preference despite selected knowledge": [], "fallback (no part evidence, F-T02 kept)": []}
+            "wrong visual preference despite selected knowledge": [], "no part evidence (final recognition not run)": []}
     used = {k: set() for k in cats}
     for s, ents in E["gt_pairs"].items():
         i = c.ids.index(s)
@@ -125,7 +125,7 @@ def cases(a) -> int:
             if q["axial"]["status"] != "OK" or q["role"]["status"] != "OK":
                 keys.append("localization failure / role ambiguous")
             elif v4 is None:
-                keys.append("fallback (no part evidence, F-T02 kept)")
+                keys.append("no part evidence (final recognition not run)")
             else:
                 if kn == "SELECTED" and v4 == 0:
                     keys.append("wrong visual preference despite selected knowledge")
@@ -177,8 +177,8 @@ def cases(a) -> int:
             attrs = "; ".join(f"{d}: " + ", ".join(f"{at['attribute']} {at.get(gt) or at.get(r['a'])} vs {at.get(ot) or at.get(r['b'])}"
                                                     for at in v) for d, v in r["knowledge"]["dimensions"].items()) or "none"
             pref = "GT" if e["vals"]["M04"] == 1 else ("distractor" if e["vals"]["M04"] == 0 else ("tie" if e["vals"]["M04"] == 0.5 else "missing"))
-            body.append(f"<tr><td>{b64(overlay(im, q), 220)}<br>{s}</td><td>GT (post hoc): {html.escape(names.get(gt, gt))}<br>F-T02 Top-1: "
-                        f"{html.escape(names.get(ot, ot))}<br>knowledge: {r['knowledge']['status']} {r['knowledge']['region'] or ''}"
+            body.append(f"<tr><td>{b64(overlay(im, q), 220)}<br>{s}</td><td>GT (post hoc): {html.escape(names.get(gt, gt))}<br>distractor: "
+                        f"{html.escape(names.get(ot, ot))} (is the F-T02 Top-1: {'yes' if e['top1'] else 'no'})<br>knowledge: {r['knowledge']['status']} {r['knowledge']['region'] or ''}"
                         f"<br>attributes: {html.escape(attrs)}<br>(sources: KB v1 type cards, fact ids in the attribute index)</td>"
                         f"<td>{b64(qcrop, 200) if qcrop else 'no query part'}<br>{part} = {g}</td><td>{cells[0]}</td><td>{cells[1]}</td>"
                         f"<td>GT {sims[0] if sims[0] is None else round(sims[0], 4)}<br>distractor {sims[1] if sims[1] is None else round(sims[1], 4)}"
@@ -186,7 +186,9 @@ def cases(a) -> int:
         body.append("</table>")
     out = resolve_path("reports/phase10b3_evidence_cases.html")
     out.write_text(page("Phase 10B.3 evidence cases (post-hoc GT)", body, "Local file only: contains benchmark and manufacturer images. "
-                        "Part similarity is category-preference evidence, not a verification of teeth, serrations or other attributes."))
+                        "Part similarity is category-preference evidence, not a verification of teeth, serrations or other attributes. "
+                        "Final recognition was not run (evidence gate failed): no case shows a classification decision. "
+                        "Display fix (Phase 10B.4 stage 0): the distractor column used to call every distractor the F-T02 Top-1."))
     print(out)
     return 0
 
