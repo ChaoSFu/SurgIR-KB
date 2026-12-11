@@ -1,0 +1,75 @@
+# Phase 10B.3 KDVER: knowledge-guided discriminative visual evidence retrieval (docs/phase10b3_protocol.md).
+# Fixed before any new-method recognition / pairwise result. dev_v2 TopCam-only; development-set exploratory evidence.
+encoder_settings: configs/retrieval_stage3.yaml        # SigLIP2 base-patch16-384 @ f775b65a (frozen)
+sample_list: benchmark/splits/dev_v2_seed42.json
+view: topCam                                           # the only view read
+phase10a_dir: retrieval/phase10a_dev_v2                # P00 reference pooled (M00, read only)
+phase10b1_dir: retrieval/phase10b1_dev_v2              # R03 query pooled (M00, TopCam rows, mmap)
+phase10b2_dir: retrieval/phase10b2_dev_v2              # frozen TopCam baselines, F-T02 Top-10, historical type scores (read only)
+localization_config: configs/phase10b1_localization.yaml   # R03 (gfg_v2) parameters, unchanged
+out_dir: retrieval/phase10b3_dev_v2
+expected:
+  records: 124
+  topcam_images: 94
+  types: 94
+  references: 373
+  kb_v1_sha256_prefix: 7ffc2306
+  fineg_content_hash_prefix: 51316b15
+  frozen_rankings_sha256_prefix: {B03: 1b553c6f0f2a, B04: db9b851cf1bd, B05: 733eef69ba7f, B06: 357b43dfcf3a, B07: 576f1847b9d4, B09: b828f97e0915}
+  stage0_L2: {B03: 0.427419, B04: 0.419355, B05: 0.419355, B06: 0.274194, B07: 0.298387, B09: 0.419355}
+candidates: {ranking: B04, top_k: 10, rrf_k: 60}       # frozen TopCam F-T02 Top-10; tail never changes
+
+knowledge:
+  type_cards: data/knowledge_cards/instrument_type_cards.jsonl     # KB v1 (read only)
+  facts: data/processed/facts.jsonl                                 # KB v1 conflict / scope fields (read only)
+  discriminative_cards: data/knowledge_cards/discriminative_cards.jsonl   # KB v1 pairwise cards: audit cross-check only
+  observability: configs/observability.yaml                         # KB research-derived attribute -> part slots (read only)
+  min_products_for_consensus: 2                       # product-consistent value documented by >= 2 products; 1 product = product scope
+  non_visual: [overall_length, nominal_length_in, jaw_or_blade_width, jaw_or_blade_depth, teeth_size, tip_width, figure_size, gauge,
+               working_length, blade_length, jaw_length, material]    # metric / size designation / material (obs.len, obs.dim, obs.sub)
+  slot_region:                                         # observability.yaml generic part slot -> image region (semantic, no class rule)
+    working_end: WORKING_END
+    tips: WORKING_END                                  # TIP is not implemented (section 3.2)
+    jaws: WORKING_END
+    handles: HANDLE
+    ratchet: HANDLE                                    # "located on the shanks near the rings" (obs.lock.1)
+    jaws_and_shanks: FULL_INSTRUMENT                   # a ratio: never a single local region
+    whole_instrument: FULL_INSTRUMENT
+  dimensions:                                          # synonym / refinement groups counted once
+    working_end_geometry: [curvature, angle_deg]
+    teeth: [toothed, teeth_pattern]
+    gripping_surface: [jaw_surface, serration_pattern]
+    working_end_form: [jaw_design, working_end_type, fenestrated]
+    prongs: [prong_count, prong_pattern, prong_tip]
+    handle: [handle_design, handle_number]
+  local_regions: [WORKING_END, CENTRAL_REGION, HANDLE]
+
+parts:
+  mask: {query: R03, reference: fgp_v2}               # R03 foreground for TopCam queries; Phase 10A+ fgp_v2 for references
+  intervals: {END_A: [0.0, 0.45], CENTER: [0.275, 0.725], END_B: [0.55, 1.0], FULL: [0.0, 1.0]}
+  axial_margin: 0.05                                   # of the axis length, each side of an interval
+  min_mask_pixels: 200                                 # at mask resolution
+  max_minor_major_eigen_ratio: 0.25                    # PCA: lambda2 / lambda1 above this = AXIS_UNSTABLE
+  crop: square                                         # side = interval length incl. margins, centred on the axis; fill = image border median colour
+  reference_orientations: [0, 180]                     # max over both
+  grid: {intervals_from: intervals, axis: longer_side_of_mask_bbox}    # M01: same intervals on the image-axis-aligned mask box
+  roles:
+    set_A: {working_end: "a photo of the working end of a surgical instrument", handle: "a photo of the handle of a surgical instrument"}
+    set_B: {working_end: "the business end of a steel medical device, where it grasps or cuts",
+            handle: "the end of a steel medical device that is held in the hand"}
+
+matching: {reference_aggregation: max, similarity: cosine_pooled}
+token_control:                                         # pre-registered conditional S00 control on the same regions
+  trigger: M04 same-family win rate (common subset, unique images) <= M00 same-family win rate on the same pairs
+  score: S00
+  methods: [M03, M04]
+
+evaluation:
+  n_resamples: 10000
+  seed: 0
+  primary: [M02-vs-M01, M06-vs-M05, M06-vs-M04, M06-vs-M03]          # GT-vs-other win rate, unique-image clusters, Holm over 4
+  feasibility_min_images: 20
+  knowledge_variation_min_images: 20
+  evidence_gate: {min_coverage_ratio_vs_M04: 0.5, max_class_share: 0.5}
+  bottleneck: {knowledge_non_we_share: 0.10, min_part_valid_rate: 0.70, max_role_ambiguity: 0.30}
+final_go: {min_dL2: 0.03, max_dF1_drop: 0.01, max_dMRR_drop: 0.01, corrected_over_corrupted: 2.0, max_corruption_rate: 0.10}
