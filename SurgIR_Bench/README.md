@@ -1642,6 +1642,47 @@ vs the same-ROI global embedding +5.6. dev_v2 51.6% shrinks to 38.8% (F-T02's de
 TopCam-only: no gain over F-T02 (-0.6). Retrospective evaluation of a frozen development-selected method; test_v2 was used before.
 Summary: `../reports/phase10b0_final_summary.md`.
 
+## 10x. Phase 10B.1: domain-independent instrument localization and single-view retrieval (dev_v2, exploratory)
+
+Branch `research/phase10b1-domain-independent-localization` (own worktree, from b94a4f4). Protocol: `docs/phase10b1_protocol.md`
+(2523025, before any new-method accuracy; amendment A1 and tests 5e2c9a6, also before accuracy). Settings:
+`configs/phase10b1_localization.yaml`. SurgIR-MG-v1 is read, never changed. Localizers (`local_visual_matching/localization/`) see the
+image (R04 also its frozen full-image SigLIP2 tokens) and their own config only - no dataset name, view, class label or GT:
+R01 fixed centre crop, R03 generic foreground (border colour model + Otsu + edges, `gfg_v2`), R04 SigLIP2 border-contrast token
+saliency, R05 SAM ViT-B (`facebook/sam-vit-base` @ 70c1a07f, Apache-2.0) automatic masks with a class-agnostic selection rule;
+R02 = frozen P02 (UFG-specific control). Query ROIs are matched against the frozen full-image references; fusion is the frozen
+single-view F-T02 Top-10 + RRF (k = 60).
+
+```bash
+../.venv/bin/python scripts/run_phase10b1_retrieval.py baselines          # Stage 0: 33 frozen baselines, all views (regression)
+../.venv/bin/python scripts/eval_phase10b1.py stage0
+../.venv/bin/python scripts/audit_phase10b0_coverage.py                    # isolated, read-only 10B.0 coverage audit (aggregates only)
+../.venv/bin/python scripts/run_phase10b1_localization.py audit
+../.venv/bin/python scripts/run_phase10b1_localization.py localize --arm R03   # R00-R05, AMC-R03/R04/R05; then encode --arm
+../.venv/bin/python scripts/run_phase10b1_retrieval.py match --arm R03 --ref P00
+../.venv/bin/python scripts/run_phase10b1_retrieval.py rank
+../.venv/bin/python scripts/eval_phase10b1.py select                       # Gate A -> Stage 4 localizer (R03)
+../.venv/bin/python scripts/run_phase10b1_localization.py refs --arm R03    # then match R00/R03 vs --ref R03, rank
+../.venv/bin/python scripts/eval_phase10b1.py full && ../.venv/bin/python scripts/phase10b1_reports.py
+../.venv/bin/python scripts/phase10b1_html.py loc                          # local pages (images; never committed)
+```
+
+| dev_v2 TopCam-only | Local direct L2 | F-T02 + ROI Local L2 | corrected / corrupted vs F-T02 | fallback |
+|---|---:|---:|---|---:|
+| R00 full image | 15.3 | 37.1 | 4 / 10 | - |
+| R01 centre crop | 15.3 | 30.6 | 4 / 18 | 0 % |
+| R02 P02 (query only, UFG-specific) | 29.8 | 41.9 | 4 / 4 | 26 % |
+| R03 generic foreground | 29.8 | 41.9 | 4 / 4 | 12 % |
+| R04 SigLIP2 saliency | 14.5 | 36.3 | 3 / 10 | 69 % |
+| R05 SAM ViT-B | 14.5 | 41.1 | 6 / 7 | 68 % |
+| F-T02 (G0) | - | 41.9 | - | - |
+
+CONDITIONAL GO. R03 is the only generic localizer passing Gate A (local +14.5 over the full image, equal to P02, no tray / holder /
+view rule; the same-size centre crop gives 10.5); it does not improve TopCam-only F-T02 (41.9, 4 / 4; Gate B failed) and its local
+evidence is not more discriminative than the same ROI's global embedding (Gate C, C3). Reference-side ROIs add nothing. The
+candidate-restricted oracle (50.8 vs 41.9) points at the fusion decision. Development-set exploratory evidence; no test_v2 / HOSPI
+run. Summary: `../reports/phase10b1_final_summary.md`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1671,6 +1712,7 @@ Summary: `../reports/phase10b0_final_summary.md`.
 | Phase 10A, SigLIP2 local patch matching feasibility (§10u) | run on dev_v2 only (Mac, no VLM, 2026-12-10), exploratory: uniform patch matching +11.3 L2 over global I2I (Holm n.s.), pairwise GT-vs-distractor win rate +8 to +11 (CI excludes 0), R14 + local fixed RRF 41.1% (+6.5 vs R14); foreground filtering and 768 input do not help; CONDITIONAL GO; see `../reports/phase10a_final_summary.md`; **not run on test_v2 / HOSPI** |
 | Phase 10A+, local representation and matching refinement (§10v) | run on dev_v2 only (Mac, no VLM, 2026-12-10), exploratory: the safe foreground crop (P02) is the only new module that entered (uniform patch 33.1 -> 37.1, TopCam-only 15.3 -> 29.8); R14 + P02 local 45.2% (+4.0 vs L08-F, Holm n.s.); padding, soft foreground, mutual NN, geometry and candidate-contrastive matching do not help; GO for the simple method only; see `../reports/phase10aplus_final_summary.md`; **not run on test_v2 / HOSPI** |
 | Phase 10B.0, frozen best method on test_v2 (§10w) | run once on UFG-SIC test_v2 (Mac, no VLM, 2026-12-10), retrospective: SurgIR-MG-v1 (= A05-FT02) L2 38.8% (L1 88.6%, F1 33.8%) vs R14 30.8% and F-T02 30.6%; all four primary comparisons Holm-significant (+7.9 / +8.1 / +5.4 / +5.6); 46 corrected / 4 corrupted vs F-T02; no TopCam-only gain; dev 51.6% did not hold in size; see `../reports/phase10b0_final_summary.md`; **not run on HOSPI** |
+| Phase 10B.1, domain-independent localization and single-view retrieval (§10x) | run on dev_v2 only (Mac MPS, no VLM, 2026-12-11), exploratory: CONDITIONAL GO. Generic foreground ROI R03 (no tray / holder / view rule) lifts TopCam local direct 15.3 -> 29.8 (= P02) and passes Gate A, but F-T02 + R03 local stays at 41.9 (= F-T02, 4 / 4; Gate B failed); SigLIP2 saliency and SAM ViT-B fall back on ~68 % of images; reference-side ROI adds nothing; candidate-restricted oracle 50.8 points at the fusion decision. No test_v2 / HOSPI run |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

@@ -311,7 +311,9 @@ def efficiency(R):
         x = E.get(a) or {}
         m = x.get("match_all")
         if m:
-            L.append(f"| {NAME.get(a, a)} | {m['pairs']} | {m['seconds']} s | {m['ms_per_pair']} | {x.get('disk_GiB', '复用')} GiB |")
+            L.append(f"| {NAME.get(a, a)} | {m['pairs']} | {m['seconds']} s | {m['ms_per_pair']} | {str(x['disk_GiB']) + ' GiB' if x.get('disk_GiB') is not None else '复用冻结缓存'} |")
+    L += ["", "- 批量匹配时间受同时运行的任务影响：R00-R04 与 AMC-R03/R04 的匹配与 SAM 定位同时占用 MPS，R05 / AMC-R05 是之后单独运行的，"
+          "因此每对耗时更低；方法之间的比较以上面的单张计时为准（同一台机器、依次单独运行）。"]
     if E.get("reference_cache"):
         rc = E["reference_cache"]
         L += ["", f"- Stage 4 参考 ROI 缓存：{rc['token_cache_GiB']} GiB；编码 {rc['timing']['encode_s_per_image']} s / 张（373 × 4），定位 {rc['timing']['localize_s_per_original']} s / 原始参考图。"]

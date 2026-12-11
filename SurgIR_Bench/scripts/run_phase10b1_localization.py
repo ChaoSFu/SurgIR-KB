@@ -88,6 +88,9 @@ def localize_one(c: PC.Ctx, arm: str, qi: int | None, im: Image.Image, tokens: n
         return SA.localize(iid, (W, H), tokens, loc_cfg(c, "R04"))
     if arm == "R05":
         return seg.localize(iid, im)
+    if arm == "R02":                                   # frozen UFG-specific P02 (control; uses the view, by design)
+        _, _, pl = ENG.image_info(im, "P02", "query", c.qimgs[qi]["view"], None, c.plus)
+        return make_result(iid, "R02", (W, H), pl["box"] if pl["crop_status"] == "ok" else None, pl["crop_status"])
     raise ValueError(arm)
 
 
