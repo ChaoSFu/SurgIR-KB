@@ -1683,6 +1683,28 @@ evidence is not more discriminative than the same ROI's global embedding (Gate C
 candidate-restricted oracle (50.8 vs 41.9) points at the fusion decision. Development-set exploratory evidence; no test_v2 / HOSPI
 run. Summary: `../reports/phase10b1_final_summary.md`.
 
+## 10y. SurgIR Experiment Registry (all phases; read-only audit, no model run)
+
+One searchable, condition-explicit index of every result of the project: `../reports/experiment_registry/`
+(interactive offline page `index.html`, `experiment_registry.json` / `.csv`, `method_registry.yaml`,
+`source_manifest.json`, TopCam-only tables, comparable leaderboards, negative results, missing experiments,
+conflicts, audit) and `../reports/experiment_registry_final_summary.md`.
+
+* One record = one method configuration x one dataset / subset x one input view x one evaluation definition.
+  Missing metrics are null, never 0; oracle records never enter rankings; TOPCAM_ONLY means strict single view
+  (MIXED_VIEW otherwise).
+* Sources: every checkout of the repository (`git worktree list`), git-ignored evaluation outputs, tracked reports and
+  other branches through `git show`; each source is hashed. Old phases enter through read-only adapters
+  (`src/surgir_bench/experiment_registry/adapters/`); new phases write the standardized summary of
+  `docs/experiment_result_schema.md`, which the build imports automatically.
+
+```bash
+python scripts/build_experiment_registry.py      # rescan + rebuild (deterministic)
+python scripts/validate_experiment_registry.py   # schema, dedup, TopCam rules, CSV = JSON, source hashes, HTML
+python scripts/render_experiment_dashboard.py    # rebuild index.html only
+python -m pytest tests/test_experiment_registry.py -q
+```
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1713,6 +1735,7 @@ run. Summary: `../reports/phase10b1_final_summary.md`.
 | Phase 10A+, local representation and matching refinement (§10v) | run on dev_v2 only (Mac, no VLM, 2026-12-10), exploratory: the safe foreground crop (P02) is the only new module that entered (uniform patch 33.1 -> 37.1, TopCam-only 15.3 -> 29.8); R14 + P02 local 45.2% (+4.0 vs L08-F, Holm n.s.); padding, soft foreground, mutual NN, geometry and candidate-contrastive matching do not help; GO for the simple method only; see `../reports/phase10aplus_final_summary.md`; **not run on test_v2 / HOSPI** |
 | Phase 10B.0, frozen best method on test_v2 (§10w) | run once on UFG-SIC test_v2 (Mac, no VLM, 2026-12-10), retrospective: SurgIR-MG-v1 (= A05-FT02) L2 38.8% (L1 88.6%, F1 33.8%) vs R14 30.8% and F-T02 30.6%; all four primary comparisons Holm-significant (+7.9 / +8.1 / +5.4 / +5.6); 46 corrected / 4 corrupted vs F-T02; no TopCam-only gain; dev 51.6% did not hold in size; see `../reports/phase10b0_final_summary.md`; **not run on HOSPI** |
 | Phase 10B.1, domain-independent localization and single-view retrieval (§10x) | run on dev_v2 only (Mac MPS, no VLM, 2026-12-11), exploratory: CONDITIONAL GO. Generic foreground ROI R03 (no tray / holder / view rule) lifts TopCam local direct 15.3 -> 29.8 (= P02) and passes Gate A, but F-T02 + R03 local stays at 41.9 (= F-T02, 4 / 4; Gate B failed); SigLIP2 saliency and SAM ViT-B fall back on ~68 % of images; reference-side ROI adds nothing; candidate-restricted oracle 50.8 points at the fusion decision. No test_v2 / HOSPI run |
+| SurgIR Experiment Registry (§10y) | built from frozen artifacts of all phases (2026-12-11, branch `research/experiment-registry`): no training, inference or API call; server-only results not synced are registered as SERVER_RESULT_NOT_SYNCED; see `../reports/experiment_registry_final_summary.md` |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
