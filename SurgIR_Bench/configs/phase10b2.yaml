@@ -1,0 +1,48 @@
+# Phase 10B.2 single-view reference discriminability and evidence-aware fusion (docs/phase10b2_protocol.md).
+# Fixed before any new-method accuracy. dev_v2 TopCam-only; development-set exploratory evidence.
+encoder_settings: configs/retrieval_stage3.yaml        # SigLIP2 base-patch16-384 @ f775b65a (frozen caches only, no re-encoding)
+plus_config: configs/phase10aplus.yaml                 # frozen P02 (SurgIR-MG-v1 TopCam control only)
+sample_list: benchmark/splits/dev_v2_seed42.json
+view: topCam                                           # the only view read
+query_features: retrieval/diag_dev_v2/_cache/stage3    # frozen pooled original-image features (topCam key only)
+phase8: {dir: retrieval/phase8_dev_v2, text_arm: T02, zero_shot_arm: K00, text_cache_key: d853e66a8737d8ff, rrf_k: 60}
+phase10a_dir: retrieval/phase10a_dev_v2                # P00 reference tokens / pooled (read only)
+phase10aplus_dir: retrieval/phase10aplus_dev_v2        # P02 query (topCam rows, mmap) / reference tokens (read only)
+phase10b1_dir: retrieval/phase10b1_dev_v2              # R03 query tokens / pooled (topCam rows, mmap) and TopCam rankings (read only)
+out_dir: retrieval/phase10b2_dev_v2
+expected:
+  records: 124
+  topcam_images: 94
+  types: 94
+  references: 373
+  photos: 127
+  illustrations: 246
+  kb_v1_sha256_prefix: 7ffc2306
+  fineg_content_hash_prefix: 51316b15
+  stage0_L2: {B04: 0.419355, B05: 0.419355, B06: 0.274194, B07: 0.298387, B08: 0.403226, B09: 0.419355}
+candidates: {top_k: 10, rrf_k: 60}
+matching: {q_chunk: 8, p_chunk: 16}
+reference_groups:
+  rule: shared_product_id_within_type                  # connected components; rotations always one identity
+  near_duplicate_cosine_diagnostic: 0.97               # diagnostic only, never merges groups
+prior:
+  top_classes: 5                                       # B(r) = mean of the 5 largest per-other-class maxima
+  lambda_main: 0.5
+  lambda_sensitivity: 1.0
+  modality_rule: median_gap_gt_mad                     # secondary modality-centred prior only if the medians differ by > MAD
+aggregation: {top_groups: 2}
+fusion:
+  F03: [[B, 1.0], [G, 1.0], [L, 1.0]]
+  F05: [[B, 1.0], [G, 0.5], [L, 0.5]]
+  F06-G: [[B, 1.0], [G, 2.0]]
+  F06-L: [[B, 1.0], [L, 2.0]]
+entry:
+  correction: {max_dF1_drop: 0.01, max_corruption_rate: 0.10, max_type_share: 0.50, order: [H02, H01, H03]}
+  fusion: {max_dF1_drop: 0.01, max_dMRR_drop: 0.01, order_three_branch: [F03, F05, F04], order_decision: [E03, E04, E05]}
+final_go: {min_dL2: 0.03, max_dF1_drop: 0.01, max_dMRR_drop: 0.01, corrected_over_corrupted: 2.0, max_corruption_rate: 0.10,
+           max_type_share: 0.50, max_latency_s: 1.0}
+case_c_oracle_gap: 0.08
+evaluation:
+  n_resamples: 10000
+  seed: 0
+  primary: [F03-vs-F00, F04-vs-F00, F03-vs-F06-G, F03-vs-F06-L, FH01L-vs-FH00L, FH02L-vs-FH00L, E04-vs-F00, E04-vs-F04]
