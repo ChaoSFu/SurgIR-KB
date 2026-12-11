@@ -80,29 +80,31 @@ def main() -> int:
                   "sample_manifest_hash": S["inputs"]["manifest_sha256"], "n_records": n, "n_unique_images": n, "input_view": view,
                   "is_strict_single_view": True, "n_input_images": 1, "metric_level": "UNIQUE_IMAGE",
                   "evaluation_protocol": "GT-free automatic statistics (coverage, failures); localization IoU pending human annotation (protocol section 4)"}
-        tol = sub["sensitivity_format_tolerant"]
-        recs.append({**base, **qwen, **common, "original_method_id": f"G02G03-A1@pilot-{kind}",
-                     "canonical_method_name": "Qwen3.5-9B generic grounding (amendment 1)", "method_family": "zero-shot VLM grounding",
-                     "method_description": "one class-free grounding call per image: instrument (G02) and working end / handle / joint / fixture (G03)",
-                     "experiment_role": "DIAGNOSTIC", "input_resolution": "letterbox + resize to 1000x1000 (model input 992x992)",
-                     "inference_input_view": "TopCam" if kind == "query" else "single reference image",
-                     "llm_api_calls": n, "vlm_latency_ms_per_call": sub["latency_ms_median_of_actual_calls"], "peak_gpu_memory_mb": S["pilot_a1"]["summary"]["gpu_peak_mb"],
-                     "input_tokens": sub["input_tokens"], "output_tokens": sub["output_tokens"], "uses_precomputed_cache": kind == "query",
-                     "timing_notes": ("calls made in the original run with byte-identical input (1000x1000), reused from the cache" if kind == "query"
-                                      else "new calls in the amendment-1 run"),
-                     "extra_metrics": {"coverage_G02_instrument": sub["coverage"]["G02"]["instrument"],
-                                       **{f"coverage_G03_{p}": v for p, v in sub["coverage"]["G03"].items()},
-                                       "coordinate_failures": sum(int(v) for k, v in sub["region_status"].items() if k.endswith("|COORDINATE_FAILURE")),
-                                       "all_null_box_slots": sum(sub["all_null_box_slots"].values()),
-                                       "labelled_box_list_responses": len(sub["labelled_box_list_ids"]),
-                                       "g03_working_end_near_instrument": sub["g03_near_identical_boxes_iou95"]["working_end=instrument"],
-                                       "g03_working_end_near_handle": sub["g03_near_identical_boxes_iou95"]["working_end=handle"],
-                                       "sensitivity_tolerant_coordinate_failures": tol["coordinate_failures"],
-                                       "sensitivity_tolerant_coverage_G03_working_end": tol["coverage_G03"]["working_end"]},
-                     "prediction_file": WT + f"{D}/grounding_a1/pilot.json", "prediction_sha256": S["inputs"]["pilot_a1_sha256"],
-                     "source_line_or_json_key": f"subsets.{kind}",
-                     "leaderboard_exclusion_reason": "diagnostic localization pilot; no recognition metric",
-                     "notes": "localization accuracy pending human annotation; frozen parser counts four-null boxes and labelled-box lists as failures"})
+        for parser in ("P0", "P2"):
+            cv, pa = sub["coverage"][parser], sub["parsing"][parser]
+            recs.append({**base, **qwen, **common, "original_method_id": f"G02G03-A1-{parser}@pilot-{kind}",
+                         "canonical_method_name": f"Qwen3.5-9B generic grounding (amendment 1, parser {parser})", "method_family": "zero-shot VLM grounding",
+                         "method_description": "one class-free grounding call per image: instrument (G02) and working end / handle / joint / fixture (G03); "
+                                               + ("frozen parser P0" if parser == "P0" else "format-tolerant parser P2 of post-hoc amendment 2 (no reinference)"),
+                         "experiment_role": "DIAGNOSTIC", "input_resolution": "letterbox + resize to 1000x1000 (model input 992x992)",
+                         "inference_input_view": "TopCam" if kind == "query" else "single reference image",
+                         "llm_api_calls": n, "vlm_latency_ms_per_call": sub["latency_ms_median_of_actual_calls"], "peak_gpu_memory_mb": S["pilot_a1"]["summary"]["gpu_peak_mb"],
+                         "input_tokens": sub["input_tokens"], "output_tokens": sub["output_tokens"], "uses_precomputed_cache": kind == "query",
+                         "timing_notes": ("calls made in the original run with byte-identical input (1000x1000), reused from the cache" if kind == "query"
+                                          else "new calls in the amendment-1 run") + ("; P2 re-parses the saved responses" if parser == "P2" else ""),
+                         "evaluation_protocol": f"parser {parser}: GT-free parse success / failures / coverage; localization IoU pending human annotation",
+                         "extra_metrics": {"parse_success_rate": pa["parse_success_rate"], "parse_failures": pa["parse_failures"],
+                                           "coordinate_failures": pa["coordinate_failures"], "label_failures": pa["label_failures"],
+                                           "failures_per_image": pa["failures_per_image"], "coverage_G02_instrument": cv["G02"]["instrument"],
+                                           **{f"coverage_G03_{p}": v for p, v in cv["G03"].items()},
+                                           "labelled_box_list_responses": len(sub["labelled_box_list_ids"]),
+                                           "g03_working_end_near_instrument": sub["g03_near_identical_boxes_iou95"][parser]["working_end=instrument"],
+                                           "g03_working_end_near_handle": sub["g03_near_identical_boxes_iou95"][parser]["working_end=handle"]},
+                         "prediction_file": WT + (f"{D}/grounding_a1/pilot.json" if parser == "P0" else f"{D}/grounding_a1/pilot_parsed_a2.json"),
+                         "prediction_sha256": S["inputs"]["pilot_a1_sha256" if parser == "P0" else "pilot_parsed_a2_sha256"],
+                         "source_line_or_json_key": f"subsets.{kind}.parsing.{parser} / subsets.{kind}.coverage.{parser}",
+                         "leaderboard_exclusion_reason": "diagnostic localization pilot; no recognition metric",
+                         "notes": "localization accuracy pending human annotation" + ("; amendment 2 is post hoc (approved before any annotation)" if parser == "P2" else "")})
         for g, roi in (("G00", "R03 gfg_v2 mask + PCA axial parts"), ("G01", "fgp_v2 mask + PCA axial parts")):
             cov = sub["coverage"][g]
             recs.append({**base, **hist, **common, "original_method_id": f"{g}@pilot-{kind}", "canonical_method_name": f"Historical part localization {g}",
@@ -122,10 +124,11 @@ def main() -> int:
                      "protocol": "SurgIR_Bench/docs/phase10b4_protocol.md", "report": "reports/phase10b4_grounding_pilot.md", "config": None,
                      "hypothesis": "a frozen VLM locates the instrument and its working end more reliably than R03 / fgp_v2 + PCA (Qwen locates, SigLIP2 compares)",
                      "modules": "class-free Qwen3.5-9B grounding prompt; coordinate smoke test; 1000x1000 letterbox (amendment 1); review / annotation page; evaluator",
-                     "outcome": "original smoke failed, amendment-1 smoke passed (median IoU 0.9486); pilot 60/60 inferred; 21 four-null boxes and 3 labelled-box "
-                                "lists count as failures under the frozen parser (35% per image), so entry-gate item 4 cannot pass under frozen rules",
-                     "decision": "PENDING: localization accuracy awaits human annotation; step 2 blocked under the frozen parser",
-                     "kept": "grounding adapter, 1000x1000 normalisation, enforced smoke gate, review / annotation page",
+                     "outcome": "original smoke failed, amendment-1 smoke passed (median IoU 0.9486); pilot 60/60 inferred; frozen parser P0: 21 four-null "
+                                "boxes and 3 labelled-box lists count as failures (35% per image, gate item 4 cannot pass); post-hoc parser P2 "
+                                "(amendment 2, before any annotation): 0 failures, parse success 100%",
+                     "decision": "PENDING: localization accuracy awaits human annotation (gate decided under P2, P0 reported)",
+                     "kept": "grounding adapter, 1000x1000 normalisation, enforced smoke gate, parser P2, prediction-blind annotation page",
                      "dropped": "original-resolution Qwen grounding (coordinate conventions inconsistent)"},
            "records": recs}
     p = Path(__file__).resolve().parents[2] / "reports" / "phase10b4_registry_summary.json"
