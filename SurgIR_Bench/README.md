@@ -1841,6 +1841,37 @@ improve SigLIP2 pairwise discrimination on the frozen F-T02 Top-10?
 * Reports: `reports/phase10b5_final_summary.md` (and `phase10b5_feasibility_audit.md`, `_localization_diagnosis.md`,
   `_visual_matching_results.md`). Registry summary: `reports/phase10b5_registry_summary.json`.
 
+## 10zc. Phase 10B.6: semantic global grounding and region-aware visual retrieval, step 1 (diagnostic)
+
+Branch `research/phase10b6-semantic-visual-retrieval` (own worktree, from 6ca5eba). Phase 10B.4 STOP and 10B.5 INCONCLUSIVE
+are unchanged.
+* **Hypotheses.** H1: Qwen whole-instrument grounding improves visual retrieval. H2: region tokens inside the whole ROI beat
+  working-end crops.
+* **Order of commits.** Protocol, config and cache audit: fc1f44c. Track B code: f4510c1. Track A code: 363893b. All came
+  before any Track-B result, any new Qwen call and any Track-A GT read.
+
+```bash
+../.venv/bin/python scripts/phase10b6_cache_audit.py         # GT-free: feature caches, Qwen cache of the 94 queries, query manifest
+../.venv/bin/python scripts/run_phase10b6_trackB.py          # Track B: whole-ROI tokens, centre-in-box selection, S00 (60 pilot images)
+../.venv/bin/python scripts/eval_phase10b6_trackB.py         # Track B descriptive evaluation (10B.5 common subset)
+../.venv/bin/python scripts/run_phase10b6_trackA.py baselines   # GT-free: A00 / A01 / A02 / A05 / A05r, F-T02 (= frozen B04)
+# step 2 (server): run_phase10b4_grounding.py smoke / pilot on retrieval/phase10b6_dev_v2/grounding/query_manifest.json (shared cache)
+# step 2 (Mac): phase10b4_reparse.py --pilot ... ; run_phase10b6_trackA.py qwen ; eval_phase10b6_trackA.py
+```
+
+* **Cache audit.**
+  * Historical raw / R03 features equal a fresh pass with the protocol preprocessing.
+  * 30 of the 94 TopCam queries already have a cached Qwen response, so 64 still need inference.
+  * Reference gate G2: 33% of the pilot references have a Qwen instrument box under 90% of the image (passes).
+* **Track B (descriptive, 18 queries, 54 pairs).**
+  * Working-end tokens inside the whole ROI beat working-end crops: B04 0.644 / 0.674 vs B02 0.485 / 0.510 (Qwen / human).
+  * They are no better than size-matched random tokens (B06 0.683 / 0.663) and below handle tokens (0.777).
+  * They do not complement the whole ROI: B07 0.759 / 0.732 vs B00 0.773.
+  * No extra discrimination is shown, so knowledge-guided part localization and local token selection stop.
+* **Track A.** Step 2 (server grounding of 64 queries) is pending. The GT-free baselines reproduce R12b and F-T02 exactly.
+* Reports: `reports/phase10b6_final_summary.md`, `_global_grounding_results.md`, `_region_token_results.md`; registry
+  summary `reports/phase10b6_registry_summary.json`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1875,6 +1906,7 @@ improve SigLIP2 pairwise discrimination on the frozen F-T02 Top-10?
 | Phase 10B.3, knowledge-guided discriminative part evidence KDVER (§10z) | run on dev_v2 TopCam-only (Mac MPS, no VLM, 2026-12-11), exploratory: INCONCLUSIVE. KB v1 differences exist for 5.3 % of type pairs and only at the working end, so knowledge-guided part selection equals the fixed working end (feasibility 0 / 20 images); part-level pooled / S00 matching is far below the whole ROI; final recognition not run. No test_v2 / HOSPI / SideView |
 | Phase 10B.4, VLM-assisted semantic grounding, step 1 (§10za) | coordinate smoke test, amendment 1 (1000 x 1000 letterbox) and the 60-image Qwen3.5-9B grounding pilot run on one A100 (2026-12-11), diagnostic: amended smoke passes (median IoU 0.95), pilot 60 / 60 inferred; four-null boxes and labelled-box lists count as failures under the frozen parser P0 (35% per image, gate item 4 cannot pass); post-hoc parser P2 (amendment 2, before any annotation) gives 0 failures; evaluated against an owner-reviewed AI pre-annotation (2026-12-13, deviation): query G03 working-end success 46.7% (G00 / G01 0%), confusion 20%, reference 56.7%; step-2 gate STOP under P2 and P0, step 2 not run. No test_v2 / HOSPI / SideView |
 | Phase 10B.5, VLM-grounded visual evidence retrieval, Stage 1 (§10zb) | run on the 60 Phase 10B.4 pilot images (Mac MPS, no new Qwen call, 2026-12-13), diagnostic: INCONCLUSIVE, 18 < 20 pre-registered evaluable queries; descriptive: working-end-only crops near chance (V03 0.485, V05 0.510), human working end below human instrument (-0.235), no complement to R03 (V06 -0.056, V07 -0.119). No test_v2 / HOSPI / SideView |
+| Phase 10B.6, semantic global grounding and region-aware retrieval, step 1 (§10zc) | protocol frozen; Track B run on the 60 pilot images (Mac MPS, 2026-12-13), descriptive: working-end tokens inside the whole ROI beat crops (B04 0.644 / 0.674 vs B02 0.485 / 0.510) but not size-matched random tokens and do not complement the whole ROI (B07 < B00); Track A query grounding prepared (64 server calls pending; baselines reproduce F-T02 exactly). No test_v2 / HOSPI / SideView |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
