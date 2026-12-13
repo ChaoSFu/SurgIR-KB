@@ -204,6 +204,33 @@ def stage0(a) -> int:
                          "max_evaluable_queries": res["queries_gt_in_top10"]},
         "note": "queries whose GT is outside the frozen Top-10 can never contribute a GT-vs-other pair",
         "image_ids_a": sorted(i for t in need_a for i in by_type_ids[t]), "image_ids_b": sorted(i for t in need_b for i in by_type_ids[t])}
+    # descriptive, added after the Stage-0 counts: the smallest additions (greedy by number of new KB types) that reach the
+    # pre-registered minimum; one reference per type is enough for the pair rules (most pilot types have exactly one)
+    blocked = []
+    for i, u in Uv.items():
+        if not u["gt_in_top10"] or u["pairs"]:
+            continue
+        g = u["gt"]
+        grank = next(t for t in u["head"] if E.ev.get(t, t) == g)
+        need = set() if u["gt_rep"] else {grank}
+        if not any(E.ev.get(t, t) != g and E.n_refs[t] > 0 for t in u["head"]):
+            need |= {next(t for t in u["head"] if E.ev.get(t, t) != g)}
+        blocked.append((i, need))
+    have = res["C"]["unique_images"]
+    chosen: set[str] = set()
+    steps = []
+    for i, need in sorted(blocked, key=lambda x: (len(x[1]), sum(kb_refs[t] for t in x[1]), x[0])):
+        if have >= mins["primary_min_images"]:
+            break
+        chosen |= need
+        have += 1
+        steps.append(i)
+    res["needed_references"]["c_smallest_to_reach_min"] = {
+        "added_after_stage0_counts": True, "queries_unblocked": len(steps), "evaluable_images_after": have, "kb_types": len(chosen),
+        "reference_images_all_of_type": sum(kb_refs[t] for t in chosen), "reference_images_one_per_type": len(chosen),
+        "image_ids_one_per_type": sorted(by_type_ids[t][0] for t in chosen)}
+    for key, ts in (("a_gt_plus_best_ranked_wrong", need_a), ("b_full_top10", need_b)):
+        res["needed_references"][key]["reference_images_one_per_type"] = len(ts)
     res["min_sample"] = {"primary_min_images": mins["primary_min_images"], "subset_min_images": mins["subset_min_images"],
                          "primary_pass": res["C"]["unique_images"] >= mins["primary_min_images"],
                          "same_family_pass": res["C_same_family"]["unique_images"] >= mins["subset_min_images"],

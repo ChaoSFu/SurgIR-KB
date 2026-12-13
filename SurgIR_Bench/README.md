@@ -1808,6 +1808,39 @@ python scripts/run_phase10b4_grounding.py pilot --server-config <server yaml>
 * **Gate: STOP under P2 and P0.** Items 1-3 fail under P2; all four fail under P0. With the unreviewed draft as GT it is still
   STOP. Step 2 (94 + 373 images, Stages 3 / 4) is not run.
 
+## 10zb. Phase 10B.5: VLM-grounded visual evidence retrieval, Stage 1 (60 pilot images, diagnostic, INCONCLUSIVE)
+
+Branch `research/phase10b5-vlm-evidence-retrieval` (own worktree, from 5adf848). Phase 10B.4's STOP is unchanged; this is a
+separate exploratory mechanism diagnosis: do the (imperfect) Qwen and the human-reviewed instrument / working-end regions
+improve SigLIP2 pairwise discrimination on the frozen F-T02 Top-10?
+
+* **Order of commits.** Protocol `docs/phase10b5_protocol.md` and `configs/phase10b5.yaml`: 7b321f5. Code: cf31cd3. Both
+  came before any Stage-0 count, crop encoding or pairwise result.
+* **What it reuses.** No new Qwen call, no prompt or annotation change, no training, no parameter search; no test_v2 / HOSPI / SideView.
+  It reuses the 10B.4 pilot, the P2 boxes, the reviewed annotation, the R03 ROI and the frozen SigLIP2.
+
+```bash
+../.venv/bin/python scripts/run_phase10b5.py boxes      # per arm V00-V05: box in original pixels (GT-free)
+../.venv/bin/python scripts/eval_phase10b5.py stage0    # evidence feasibility audit (the evaluator is the only GT reader)
+../.venv/bin/python scripts/run_phase10b5.py encode     # crops -> pooled SigLIP2, type scores over the pilot references
+../.venv/bin/python scripts/run_phase10b5.py locdiag    # coverage / precision / area ratio vs the reviewed boxes
+../.venv/bin/python scripts/eval_phase10b5.py full      # pairwise V00-V07, primary comparisons, decision
+../.venv/bin/python scripts/phase10b5_html.py           # local case page (never committed)
+```
+
+* **Stage 0: INCONCLUSIVE.** 18 unique queries with a GT-vs-other pair (54 pairs), below the pre-registered 20.
+  * 9 queries have no pilot reference of the GT type; 3 have the GT outside the Top-10.
+  * Two more KB types (one reference each) would reach 20; this needs new Qwen calls and review, which is the owner's decision.
+* **Descriptive only (no interval).**
+  * Working-end-only crops are near chance: V03 0.485, V05 0.510.
+  * The human-reviewed working end is below the human-reviewed instrument: −0.235, with 4 pairs corrected and 16 corrupted.
+  * The working end does not complement R03: V06 −0.056, V07 −0.119.
+  * The Qwen instrument box is slightly above R03: +0.061.
+* **Localization diagnosis.** On queries, Qwen working-end boxes cover the reviewed box (median 0.90) but are 1.6x larger, and
+  4.0x without a joint. On references they are smaller (0.76x).
+* Reports: `reports/phase10b5_final_summary.md` (and `phase10b5_feasibility_audit.md`, `_localization_diagnosis.md`,
+  `_visual_matching_results.md`). Registry summary: `reports/phase10b5_registry_summary.json`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1841,6 +1874,7 @@ python scripts/run_phase10b4_grounding.py pilot --server-config <server yaml>
 | Phase 10B.2, single-view reference discriminability and evidence-aware fusion (§10y) | run on dev_v2 TopCam-only (Mac MPS, no VLM, no re-encoding, 2026-12-11), exploratory: CONDITIONAL GO. Three-branch fusion F03 / F04 / F05 37.9 / 41.9 / 40.3 and consensus rules E03-E05 do not beat F-T02 (41.9); KB-only cross-class reference prior H01 passes its entry gate (ROI global) and improves GT-vs-distractor discrimination, but F-T02 + corrected ROI gains (45.2 / 47.6) shrink to +1 unique image; next: local visual information acquisition. No test_v2 / HOSPI / SideView |
 | Phase 10B.3, knowledge-guided discriminative part evidence KDVER (§10z) | run on dev_v2 TopCam-only (Mac MPS, no VLM, 2026-12-11), exploratory: INCONCLUSIVE. KB v1 differences exist for 5.3 % of type pairs and only at the working end, so knowledge-guided part selection equals the fixed working end (feasibility 0 / 20 images); part-level pooled / S00 matching is far below the whole ROI; final recognition not run. No test_v2 / HOSPI / SideView |
 | Phase 10B.4, VLM-assisted semantic grounding, step 1 (§10za) | coordinate smoke test, amendment 1 (1000 x 1000 letterbox) and the 60-image Qwen3.5-9B grounding pilot run on one A100 (2026-12-11), diagnostic: amended smoke passes (median IoU 0.95), pilot 60 / 60 inferred; four-null boxes and labelled-box lists count as failures under the frozen parser P0 (35% per image, gate item 4 cannot pass); post-hoc parser P2 (amendment 2, before any annotation) gives 0 failures; evaluated against an owner-reviewed AI pre-annotation (2026-12-13, deviation): query G03 working-end success 46.7% (G00 / G01 0%), confusion 20%, reference 56.7%; step-2 gate STOP under P2 and P0, step 2 not run. No test_v2 / HOSPI / SideView |
+| Phase 10B.5, VLM-grounded visual evidence retrieval, Stage 1 (§10zb) | run on the 60 Phase 10B.4 pilot images (Mac MPS, no new Qwen call, 2026-12-13), diagnostic: INCONCLUSIVE, 18 < 20 pre-registered evaluable queries; descriptive: working-end-only crops near chance (V03 0.485, V05 0.510), human working end below human instrument (-0.235), no complement to R03 (V06 -0.056, V07 -0.119). No test_v2 / HOSPI / SideView |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
