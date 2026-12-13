@@ -1,0 +1,68 @@
+# Phase 10B.6 semantic global grounding (Track A) and region-aware token matching (Track B) (docs/phase10b6_protocol.md).
+# Frozen before any Track-B encoding / result, any new Qwen call and any GT-reading Track-A evaluation. dev_v2 TopCam-only.
+encoder_settings: configs/retrieval_stage3.yaml        # SigLIP2 base-patch16-384 @ f775b65a (frozen)
+sample_list: benchmark/splits/dev_v2_seed42.json
+view: topCam
+out_dir: retrieval/phase10b6_dev_v2
+expected: {kb_v1_sha256_prefix: 7ffc2306, fineg_content_hash_prefix: 51316b15, records: 124, topcam_images: 94, references: 373, types: 94}
+
+track_a:
+  inputs:                                              # read only; sha256 prefixes checked before use
+    per_reference: {path: retrieval/phase10b2_dev_v2/baselines/per_reference.npz, sha256: 455e6d13e2f5ab00}   # O_rot = A00, G_rot = A01, L_rot = A05r
+    s00_r03_r03: {path: retrieval/phase10b1_dev_v2/match/S00__R03__R03.npz, sha256: 4cb4dee81dd2e641}        # A05 (TopCam rows only are used)
+    q_r03_pooled: {path: retrieval/phase10b1_dev_v2/q_R03/query_pooled.npy, sha256: 653dea664f761771}
+    ref_r03_pooled: {path: retrieval/phase10b1_dev_v2/ref_R03/ref_pooled.npy, sha256: 3472431d47dc72f2}
+    f_t02: {path: retrieval/phase10b2_dev_v2/baselines/rankings/B04.jsonl, sha256: db9b851cf1bd1e1d}
+    t02: {path: retrieval/phase10b2_dev_v2/baselines/rankings/T02.jsonl, sha256: 401f9794d61d878c}
+    k00_name_only: {path: retrieval/phase10b2_dev_v2/baselines/rankings/B00.jsonl, sha256: 6fd5c20740a1d74f}
+    r12b_i2i: {path: retrieval/phase10b2_dev_v2/baselines/rankings/B01.jsonl, sha256: fb15c829a45acb5e}
+    query_manifest: {path: retrieval/phase10b6_dev_v2/grounding/query_manifest.json, sha256: 0432952259c3f924}
+  grounding:
+    runner: scripts/run_phase10b4_grounding.py         # unchanged: A1 letterbox, frozen prompt / decoding, call cache
+    out: retrieval/phase10b6_dev_v2/grounding          # smoke.json (re-run: all cache hits) + pilot.json of the 94 queries
+    shared_cache: retrieval/phase10b4_dev_v2/grounding/cache
+    parser: P2                                         # scripts/phase10b4_reparse.py
+    region: instrument
+    fallback: full_image                               # P2 instrument not a valid box, missing, or empty after clipping
+  arms:
+    A00: {query: raw, reference: raw, score: pooled}
+    A01: {query: r03, reference: raw, score: pooled}
+    A02: {query: r03, reference: r03, score: pooled}
+    A03: {query: qwen, reference: raw, score: pooled}
+    A04: {query: qwen, reference: qwen, score: pooled, gated: true}
+    A05: {query: r03, reference: r03, score: s00}
+    A05r: {query: r03, reference: raw, score: s00}     # control added by this protocol (same references as A06)
+    A06: {query: qwen, reference: raw, score: s00}
+    A07: {query: qwen, reference: qwen, score: s00, gated: true}
+  reference_angles: [0, 90, 180, 270]
+  type_score: rotation_max_then_type_max
+  crop: {rule: plain_box_crop, padding: none, margin: none, resize: "384x384 plain (encoder processor)"}
+  integration: {rule: rrf, k: 60, text_branch: T02, replaces: I2I}   # F-T02 = RRF(A00, T02); F-R03 = RRF(A01, T02); F-Qwen = RRF(A03, T02)
+  top10_rerank: {secondary: true, rule: "10B.2 fuse_rows (rrf_topk on the F-T02 Top-10, tail unchanged)", rrf_k: 60}
+  evaluation:
+    n_resamples: 10000
+    seed: 0
+    cluster: unique_topcam_image
+    primary: [A03-vs-A01, A06-vs-A05r, F-Qwen-vs-F-R03, F-Qwen-vs-F-T02]   # L2 difference (MRR alongside), Holm over the 4
+  reference_gate:                                      # Stage 3: Qwen grounding of the remaining 343 references only if both hold
+    G1: {comparison: A03-vs-A01, min_unique_image_dL2: 0.03, min_dMRR: 0.0}
+    G2: {pilot_reference_share_instrument_area_below: 0.90, min_share: 0.20}   # GT-free; 0.333 before freezing
+
+track_b:
+  inputs:
+    pilot_manifest: {path: retrieval/phase10b4_dev_v2/pilot/manifest.json, sha256: 1701132f369ed0d1}
+    grounding_p2: {path: retrieval/phase10b4_dev_v2/grounding_a1/pilot_parsed_a2.json, sha256: 112abd990773315f}
+    annotations: {path: retrieval/phase10b4_dev_v2/annotations/phase10b4_annotations_reviewed.json, sha256: e5c3f687bcd9d1ae}
+    boxes_10b5: {path: retrieval/phase10b5_dev_v2/boxes.json, sha256: 9ff48dfb8cd6e12c}
+    f_t02: {path: retrieval/phase10b2_dev_v2/baselines/rankings/B04.jsonl, sha256: db9b851cf1bd1e1d}
+  whole_roi: qwen_instrument                           # both sides; full-image fallback if missing
+  grid: {image_size: 384, patch: 16, side: 24}
+  token_selection: patch_centre_in_box                 # half-open box in original pixels; 0 tokens -> missing evidence
+  rotation_mask: np.rot90                              # k = angle / 90 (exact for multiples of 90 degrees)
+  reference_angles: [0, 90, 180, 270]
+  region_sources: [qwen, human]
+  random_regions: {draws: 10, seed: 0, shape: same_grid_block_as_working_end, placement: uniform_in_grid}
+  combination: {B07: "0.5 * z(B00) + 0.5 * z(B04-s)", z: "mean / sd over all scored (query, candidate type) entries, GT-free"}
+  matcher: S00                                         # matching_v2 uniform symmetric NN; selected tokens v = 1, others 0
+  pairs: phase10b5_common_subset                       # 18 unique queries / 54 GT-vs-other pairs (known < 20: descriptive only)
+  comparisons: [B04-vs-B02, B04-vs-B03, B04-vs-B06, B04-vs-B05, B07-vs-B00, B01-vs-B00]
