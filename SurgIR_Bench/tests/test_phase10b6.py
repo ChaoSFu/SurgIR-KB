@@ -91,3 +91,100 @@ def test_trackB_inference_side_never_reads_gt():
     src = (BENCH / "scripts" / "run_phase10b6_trackB.py").read_text()
     for s in ("ground_truth.jsonl", "gt_labels", "eval_type", "test_v2", "sideView"):
         assert s not in src
+
+
+TA = load("run_phase10b6_trackA")
+EA = load("eval_phase10b6_trackA")
+
+
+def test_qwen_box_frozen_fallback():
+    ok = {"status": "OK", "bbox": [10.2, 5.7, 90.1, 60.0]}
+    assert TA.qwen_box(ok, 100, 80) == ([10, 5, 91, 60], None)
+    assert TA.qwen_box({"status": "MISSING", "bbox": None}, 100, 80) == ([0, 0, 100, 80], "no_valid_instrument_box")
+    assert TA.qwen_box({"status": "COORDINATE_FAILURE", "bbox": None}, 100, 80)[1] == "no_valid_instrument_box"
+    assert TA.qwen_box(None, 100, 80) == ([0, 0, 100, 80], "no_instrument_region")
+    assert TA.qwen_box({"status": "OK", "bbox": [120, 10, 130, 20]}, 100, 80)[1] == "empty_after_clip"
+
+
+def test_rot_type_max_ranking_and_rrf():
+    M = np.array([[0.1, 0.9, 0.2, 0.3, 0.5, 0.4]])           # 3 references x 2 angles
+    S = TA.rot_type_max(M, 2, ["b", "a", "b"], ["a", "b", "c"])
+    assert S[0, 0] == 0.3 and S[0, 1] == 0.9 and S[0, 2] == -np.inf
+    assert TA.ranking(np.array([0.5, 0.5, 0.9]), ["a", "b", "c"]) == ["c", "a", "b"]
+    assert TA.ranking(np.array([0.5, -np.inf, 0.9]), ["a", "b", "c"]) == ["c", "a"]
+    # a: 1/61 + 1/63 = c > b: 2/62; the a / c tie is broken by type id
+    assert TA.rrf_full(["a", "b", "c"], ["c", "b", "a"], ["a", "b", "c"]) == ["a", "c", "b"]
+
+
+def test_cluster_bootstrap_counts_gate_and_verdict():
+    clusters = {"i1": ["r1", "r2"], "i2": ["r3"], "i3": ["r4"]}
+    a = {"r1": 1.0, "r2": 1.0, "r3": 0.0, "r4": 1.0}
+    b = {"r1": 0.0, "r2": 0.0, "r3": 0.0, "r4": 1.0}
+    c = EA.cluster_bootstrap(a, b, clusters, 500, 0)
+    assert c["diff"] == pytest.approx(0.5) and c["ci95"][0] <= 0.5 <= c["ci95"][1]
+    assert EA.corr_counts({"x": True, "y": False}, {"x": False, "y": True}, ["x", "y"]) == {"corrected": 1, "corrupted": 1}
+    cfg = {"G1": {"min_unique_image_dL2": 0.03, "min_dMRR": 0.0}, "G2": {"min_share": 0.2}}
+    assert EA.reference_gate(0.04, 0.01, 0.33, cfg)["pass"] and not EA.reference_gate(0.02, 0.01, 0.33, cfg)["pass"]
+    assert not EA.reference_gate(0.05, -0.01, 0.33, cfg)["G1"] and not EA.reference_gate(0.05, 0.0, 0.1, cfg)["G2"]
+    assert EA.verdict({"diff": 0.05, "ci95": [0.01, 0.09]}, 0.01).startswith("positive (")
+    assert EA.verdict({"diff": 0.05, "ci95": [-0.01, 0.09]}, 0.2).startswith("positive trend")
+    assert EA.verdict({"diff": -0.01, "ci95": [-0.05, 0.02]}, 0.9) == "no positive result"
+
+
+def test_server_flow_mock_pilot_reparse_and_fallback(tmp_path):
+    """Offline: the unchanged 10B.4 runner on a 10B.6-style manifest (mock backend), the P2 re-parse, the frozen fallback."""
+    import json
+    import subprocess
+    import sys
+    from surgir_bench.common import sha256_file
+    ds = tmp_path / "ds"
+    ds.mkdir()
+    ents = []
+    for i in range(2):
+        f = ds / f"t{i}.png"
+        Image.new("RGB", (1000, 1000), (190 + i, 190, 190)).save(f)
+        ents.append({"id": f"T{i:02d}", "kind": "query", "root": "dataset", "rel_path": f.name, "sha256": sha256_file(f), "size": [1000, 1000]})
+    man = tmp_path / "query_manifest.json"
+    man.write_text(json.dumps({"images": ents}))
+    resp = tmp_path / "resp.txt"
+    resp.write_text(json.dumps({"instrument": {"bbox_2d": [100, 200, 800, 900], "visibility": "visible"}, "working_end": None}))
+    out = tmp_path / "g"
+
+    def run(*x):
+        return subprocess.run([sys.executable, str(BENCH / "scripts/run_phase10b4_grounding.py"), *x, "--mock", str(resp), "--out", str(out)],
+                              capture_output=True, text=True, cwd=BENCH)
+    run("smoke")
+    sm = json.loads((out / "smoke.json").read_text())
+    sm["summary"]["relative_1000"]["pass"] = True                                   # simulate a passing gate (mock answers cannot pass)
+    (out / "smoke.json").write_text(json.dumps(sm))
+    r = run("pilot", "--manifest", str(man), "--dataset-root", str(ds))
+    assert r.returncode == 0, r.stderr
+    pj = json.loads((out / "pilot.json").read_text())
+    assert pj["summary"]["images"] == 2 and pj["manifest_sha256"] == sha256_file(man)
+    r1 = subprocess.run([sys.executable, str(BENCH / "scripts/phase10b4_reparse.py"), "--pilot", str(out / "pilot.json"),
+                         "--out", str(out / "pilot_parsed_a2.json")], capture_output=True, text=True, cwd=BENCH)
+    assert r1.returncode != 0 and "re-parsed" in r1.stderr                         # the re-parse refuses mock runs
+    pj["mock"] = False                                                              # simulate a real run for the parser chain
+    (out / "pilot.json").write_text(json.dumps(pj))
+    r2 = subprocess.run([sys.executable, str(BENCH / "scripts/phase10b4_reparse.py"), "--pilot", str(out / "pilot.json"),
+                         "--out", str(out / "pilot_parsed_a2.json")], capture_output=True, text=True, cwd=BENCH)
+    assert r2.returncode == 0, r2.stderr
+    rows = json.loads((out / "pilot_parsed_a2.json").read_text())["rows"]
+    assert TA.qwen_box(rows[0]["parsed_p2"]["regions"]["instrument"], 1000, 1000) == ([100, 200, 800, 900], None)
+    assert TA.qwen_box(rows[1]["parsed_p2"]["regions"].get("missing_region"), 1000, 1000)[1] == "no_instrument_region"
+
+
+def test_query_manifest_if_present():
+    import json
+    p = BENCH / "retrieval/phase10b6_dev_v2/grounding/query_manifest.json"
+    if not p.exists():
+        pytest.skip("local query manifest not built")
+    im = json.loads(p.read_text())["images"]
+    assert len(im) == 94 and [x["id"] for x in im] == [f"T{j:02d}" for j in range(94)] and all(x["size"] == [1000, 1000] for x in im)
+    assert not any(k in json.dumps(im) for k in ("type_id", "label"))
+
+
+def test_trackA_inference_side_never_reads_gt():
+    src = (BENCH / "scripts" / "run_phase10b6_trackA.py").read_text()
+    for s in ("ground_truth.jsonl", "gt_labels", "eval_type", "test_v2"):
+        assert s not in src
