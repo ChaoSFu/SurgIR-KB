@@ -60,6 +60,41 @@ def grid(roi_img: Image.Image, mask: np.ndarray, col: tuple[int, int, int], side
     return uri(Image.alpha_composite(t, ov).resize((side, side)))
 
 
+def trackA_section(c5) -> list[str]:
+    """Track A (step 2): all 94 TopCam queries with the R03 (grey) and Qwen (blue) whole-instrument boxes and the GT rank
+    under each method; A03-vs-A01 corrected / corrupted images first. Empty before the step-2 evaluation."""
+    f = resolve_path("reports/phase10b6_trackA_eval.json")
+    if not f.exists():
+        return ["<h2>Track A: not evaluated yet (step 2)</h2>"]
+    from surgir_bench.local_visual_matching import inputs as IN
+    E = read_json(f)
+    qm = read_json(resolve_path("retrieval/phase10b6_dev_v2/trackA/qwen_manifest.json"))
+    r03 = {r["image_id"]: r for r in read_json(resolve_path("retrieval/phase10b1_dev_v2/loc/R03_queries.json"))["results"]}
+    _, c3 = c5.r3()
+    meth = ("A00", "A01", "A03", "A06", "F-T02", "F-R03", "F-Qwen", "T10-Qwen")
+    rows = []
+    for s, v in E["per_image"].items():
+        j = c3.cache_rows.index(v["topcam_row"])
+        a01, a03 = v["rank"]["A01"] == 1, v["rank"]["A03"] == 1
+        cls = "corrected" if a03 and not a01 else ("corrupted" if a01 and not a03 else ("both correct" if a03 else "both wrong"))
+        rows.append((("corrected", "corrupted", "both correct", "both wrong").index(cls), j, s, v, cls))
+    out = [f"<h2>Track A: query-only Qwen whole-instrument grounding ({len(rows)} TopCam queries; exploratory dev results)</h2>",
+           f"<p>Fallback rate {qm['fallback_rate']}; Qwen latency median {round(qm['latency']['qwen_ms_median'])} ms per new call; "
+           "boxes: R03 ROI (grey), Qwen instrument box (blue). Ranks are the GT rank in the full 94-type ranking. Order: A03-vs-A01 corrected, corrupted, both correct, both wrong.</p>"]
+    for _, j, s, v, cls in sorted(rows):
+        meta = c3.timgs[j]
+        im = IN.load_query_image(c3.data_root, meta)
+        rb = r03[meta["image_id"] if "image_id" in meta else f"topCam:{meta['sha256'][:16]}"]["bbox_xyxy"]
+        qb = qm["boxes"][f"T{j:02d}"]
+        ranks = "".join(f"<td>{v['rank'][m] if v['rank'][m] else '-'}</td>" for m in meth)
+        out.append(f"<div class='q'><b>T{j:02d}</b> ({cls}; GT {html.escape(v['gt'])}; {v['records']} records)<div class='row'>"
+                   f"<figure><img src='{boxed(im, [(rb, '#888888', 4), (qb, '#1f4fd1', 4)], 300)}'><figcaption>raw + R03 + Qwen</figcaption></figure>"
+                   f"<figure><img src='{boxed(im.crop(tuple(rb)), [], 180)}'><figcaption>R03 ROI</figcaption></figure>"
+                   f"<figure><img src='{boxed(im.crop(tuple(qb)), [], 180)}'><figcaption>Qwen ROI</figcaption></figure>"
+                   f"<table><tr>{''.join(f'<th>{m}</th>' for m in meth)}</tr><tr>{ranks}</tr></table></div></div>")
+    return out + ["<h2>Track B</h2>"]
+
+
 def main() -> int:
     c5 = RUN5.Ctx(type("A", (), {"benchmark_root": "benchmark", "dataset_root": "FGVC12_CVPR2025_Datasets", "kb_root": ".."})())
     B = read_json(resolve_path("retrieval/phase10b5_dev_v2/boxes.json"))
@@ -118,7 +153,7 @@ def main() -> int:
                     body.append(f"<div><b>{side_} reference {r}</b>{panel(r)}</div>")
         body.append("</div>")
     out = resolve_path("reports/phase10b6_cases.html")
-    out.write_text("\n".join(head + body + [f"<p>generated {utc_now()}</p></body></html>"]))
+    out.write_text("\n".join(head + trackA_section(c5) + body + [f"<p>generated {utc_now()}</p></body></html>"]))
     print(out, round(out.stat().st_size / 1e6, 1), "MB")
     return 0
 

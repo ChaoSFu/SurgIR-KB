@@ -131,6 +131,9 @@ def main() -> int:
     g = prim["A03-vs-A01"]
     res["reference_gate"] = reference_gate(g["dL2_unique"], g["dMRR"]["diff"], audit["reference_instrument_area_share"]["share_below_0.90"], A["reference_gate"])
     res["grounding"] = {k: read_json(mq)[k] for k in ("fallback_rate", "grounding_coverage", "fallback", "latency")}
+    # per unique image (first record): GT rank under each method, for the local case page (added after the step-2 run; output only)
+    res["per_image"] = {s: {"topcam_row": int(top[ids.index(s)]), "gt": gtl[s]["type"], "records": len(clusters[top[ids.index(s)]]),
+                            "rank": {n: PS[n][s]["rank"] for n in METHODS}} for s in unique}
     write_json(resolve_path("reports/phase10b6_trackA_eval.json"), res)
     print({n: (res["methods"][n]["L2_acc"], res["methods"][n]["MRR"]) for n in METHODS})
     print({k: (v["dL2"]["diff"], v["dL2"]["ci95"], v["holm_p"], v["verdict"]) for k, v in prim.items()}, "| gate", res["reference_gate"])

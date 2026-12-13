@@ -1868,7 +1868,14 @@ are unchanged.
   * They are no better than size-matched random tokens (B06 0.683 / 0.663) and below handle tokens (0.777).
   * They do not complement the whole ROI: B07 0.759 / 0.732 vs B00 0.773.
   * No extra discrimination is shown, so knowledge-guided part localization and local token selection stop.
-* **Track A.** Step 2 (server grounding of 64 queries) is pending. The GT-free baselines reproduce R12b and F-T02 exactly.
+* **Track A (step 2, 124 records / 94 unique images).**
+  * Grounding: 64 new Qwen calls plus 30 cached, no fallback.
+  * The Qwen query box is a positive trend over R03 (pooled), not established: A03 − A01 L2 +3.2 pp [−8.0, +14.6], unique
+    image +5.3 pp, Holm p 1.0. L1 is 0.871 vs 0.758 and R@10 0.984 vs 0.871 (descriptive).
+  * S00 (A06) shows no gain.
+  * F-Qwen = RRF(A03, T02) is not above F-T02 in L2 (0.395 vs 0.419; MRR equal). Its macro-F1 is higher (0.385 vs 0.280).
+  * The secondary Top-10 re-ranking T10-Qwen reaches L2 0.460 (+4.0 pp, CI includes 0).
+  * The frozen reference gate passed (G1 +5.3 pp, G2 33%). Step 3, the reference grounding, is not run.
 * Reports: `reports/phase10b6_final_summary.md`, `_global_grounding_results.md`, `_region_token_results.md`; registry
   summary `reports/phase10b6_registry_summary.json`.
 
@@ -1906,7 +1913,7 @@ are unchanged.
 | Phase 10B.3, knowledge-guided discriminative part evidence KDVER (§10z) | run on dev_v2 TopCam-only (Mac MPS, no VLM, 2026-12-11), exploratory: INCONCLUSIVE. KB v1 differences exist for 5.3 % of type pairs and only at the working end, so knowledge-guided part selection equals the fixed working end (feasibility 0 / 20 images); part-level pooled / S00 matching is far below the whole ROI; final recognition not run. No test_v2 / HOSPI / SideView |
 | Phase 10B.4, VLM-assisted semantic grounding, step 1 (§10za) | coordinate smoke test, amendment 1 (1000 x 1000 letterbox) and the 60-image Qwen3.5-9B grounding pilot run on one A100 (2026-12-11), diagnostic: amended smoke passes (median IoU 0.95), pilot 60 / 60 inferred; four-null boxes and labelled-box lists count as failures under the frozen parser P0 (35% per image, gate item 4 cannot pass); post-hoc parser P2 (amendment 2, before any annotation) gives 0 failures; evaluated against an owner-reviewed AI pre-annotation (2026-12-13, deviation): query G03 working-end success 46.7% (G00 / G01 0%), confusion 20%, reference 56.7%; step-2 gate STOP under P2 and P0, step 2 not run. No test_v2 / HOSPI / SideView |
 | Phase 10B.5, VLM-grounded visual evidence retrieval, Stage 1 (§10zb) | run on the 60 Phase 10B.4 pilot images (Mac MPS, no new Qwen call, 2026-12-13), diagnostic: INCONCLUSIVE, 18 < 20 pre-registered evaluable queries; descriptive: working-end-only crops near chance (V03 0.485, V05 0.510), human working end below human instrument (-0.235), no complement to R03 (V06 -0.056, V07 -0.119). No test_v2 / HOSPI / SideView |
-| Phase 10B.6, semantic global grounding and region-aware retrieval, step 1 (§10zc) | protocol frozen; Track B run on the 60 pilot images (Mac MPS, 2026-12-13), descriptive: working-end tokens inside the whole ROI beat crops (B04 0.644 / 0.674 vs B02 0.485 / 0.510) but not size-matched random tokens and do not complement the whole ROI (B07 < B00); Track A query grounding prepared (64 server calls pending; baselines reproduce F-T02 exactly). No test_v2 / HOSPI / SideView |
+| Phase 10B.6, semantic global grounding and region-aware retrieval, step 1 (§10zc) | protocol frozen; Track B run on the 60 pilot images (Mac MPS, 2026-12-13), descriptive: working-end tokens inside the whole ROI beat crops (B04 0.644 / 0.674 vs B02 0.485 / 0.510) but not size-matched random tokens and do not complement the whole ROI (B07 < B00); Track A query grounding run (64 Qwen calls on one A100, 2026-12-13): Qwen query box vs R03 L2 +3.2 pp (positive trend, not established; L1 0.871 vs 0.758), F-Qwen not above F-T02 in L2 (0.395 vs 0.419), secondary Top-10 re-ranking 0.460; reference gate passed, step 3 not run. No test_v2 / HOSPI / SideView |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

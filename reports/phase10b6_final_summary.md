@@ -1,52 +1,77 @@
-# Phase 10B.6 总结（第一步）：语义整体定位与区域感知视觉检索
+# Phase 10B.6 总结（第一步、第二步）：语义整体定位与区域感知视觉检索
 
 | 项目 | 内容 |
 |---|---|
 | 分支 | `research/phase10b6-semantic-visual-retrieval`，从 10B.5 最新提交 `6ca5eba` 建立 |
-| 提交 | 协议、配置和缓存审计 fc1f44c → Track B 代码 f4510c1 → Track A 代码 363893b → 结果（本次） |
+| 提交 | 协议、配置和缓存审计 fc1f44c → Track B 代码 f4510c1 → Track A 代码 363893b → 第一步结果 59ae58a → 第二步结果（本次） |
 | 前两阶段 | 10B.4 STOP、10B.5 INCONCLUSIVE 都不变 |
-| 本轮完成 | 第一步：冻结协议、缓存审计、Track B（Mac）、Track A 查询图定位的代码和测试、GT-free 基线复现 |
-| 本轮没做 | 没有新的 Qwen 调用（第二步在服务器上做），没有读取 Track A 的 GT，没有启动参考图推理；没有训练，没有新增 KB 事实；test_v2 / HOSPI / SideView 都没有运行；KB v1 不变 |
-| 性质 | dev 集上的 exploratory evidence，DIAGNOSTIC |
+| 已完成 | 第一步：协议、缓存审计、Track B、Track A 代码。第二步：服务器上 64 张查询图的 Qwen 整体定位，以及 Track A 的查询图定位评价 |
+| 没做的事 | 参考图定位（第三步）；训练；新增 KB 事实；更换编码器；修改 prompt 或标注；test_v2 / HOSPI / SideView。KB v1 不变 |
+| 性质 | dev 集上的 exploratory evidence，DIAGNOSTIC，不宣称最终泛化能力 |
+
+## Track A：语义整体定位（124 条记录，94 张唯一查询图，94 类）
+
+**定位：**
+- 94/94 有效，回退率 0；
+- 64 次新的 Qwen 调用，每次中位数 15.3 s；没有错误或截断；
+- Qwen 器械框面积是整幅图的 25%（中位数），R03 ROI 是 60%。
+
+| 方法 | L1 | L2 | Macro-F1 | MRR | R@5 | R@10 |
+|---|---|---|---|---|---|---|
+| A01 R03 查询 ROI（pooled） | 0.758 | 0.274 | 0.170 | 0.456 | 0.629 | 0.871 |
+| **A03 Qwen 查询框（pooled）** | **0.871** | **0.306** | **0.255** | **0.485** | **0.710** | **0.984** |
+| F-T02（= 冻结的 B04） | 0.839 | 0.419 | 0.280 | 0.588 | 0.806 | 0.911 |
+| F-Qwen = RRF(A03, T02) | 0.911 | 0.395 | 0.385 | 0.589 | 0.903 | 0.935 |
+| T10-Qwen（次要：F-T02 Top-10 重排序） | 0.927 | 0.460 | 0.392 | 0.623 | 0.871 | 0.911 |
+
+**主要比较（Holm 校正，共 4 个）：** 都没有确立。
+
+| 比较 | L2 差 [95% CI] | 结论 |
+|---|---|---|
+| A03 − A01 | +0.032 [−0.080, +0.146] | 正向趋势 |
+| A06 − A05r（S00） | −0.032 | 无 |
+| F-Qwen − F-R03 | +0.016 | 正向趋势 |
+| F-Qwen − F-T02 | −0.024 | 无 |
+
+**对问题 1–4 的回答：**
+
+| 问题 | 回答 |
+|---|---|
+| 1. Qwen 整体定位是否优于 R03？ | pooled 下是正向趋势，未确立。Top-1 只有 +3.2 pp，但 L1 +11.3 pp、R@10 +11.3 pp、Macro-F1 +8.5 pp 更明显（描述性）。S00 下没有 |
+| 2. 只做查询图定位是否已经足够？ | 冻结的参考图扩展门槛通过了（G1：唯一图像 L2 +5.3 pp，MRR +0.028；G2：33%），按协议应检验参考图定位。注意 G1 是点估计门槛，P1 的区间包含 0 |
+| 3. 参考图定位是否有额外价值？ | 未检验，等第三步 |
+| 4. 对 F-T02 最终识别有没有正向贡献？ | 按主要比较，没有：F-Qwen 的 L2 比 F-T02 低 2.4 pp，MRR 持平。但 Macro-F1、R@5、L1 更高。次要的 Top-10 重排序 T10-Qwen 的 L2 为 0.460，比 F-T02 高 4.0 pp，CI 包含 0，不能代替主要比较 |
 
 ## Track B：区域感知 token 匹配（18 张图，54 个配对；只作描述）
 
-| 方法 | GT vs other 胜率（Qwen 区域 / 人工区域） |
+| 方法 | GT vs other（Qwen 区域 / 人工区域） |
 |---|---|
 | B00 整体 ROI pooled | 0.773 |
-| B02 工作端裁剪 pooled | 0.485 / 0.510 |
-| B04 整体 ROI 中的工作端 tokens（S00） | 0.644 / 0.674 |
-| B06 等面积随机区域 tokens | 0.683 / 0.663 |
-| B05 手柄 tokens（面积约为工作端的 3.5 倍） | 0.777 / 0.777 |
-| B07 整体 + 工作端 tokens（z 分数等权） | 0.759 / 0.732 |
+| B02 工作端裁剪 | 0.485 / 0.510 |
+| B04 整体 ROI 内的工作端 tokens | 0.644 / 0.674 |
+| B06 等面积随机 tokens | 0.683 / 0.663 |
+| B07 整体 + 工作端 | 0.759 / 0.732 |
 
-- **问题 5：保留完整器械上下文的局部 token 是否优于直接裁剪？** 是（描述性）。B04 − B02 = +0.16 / +0.16。
-- **问题 6：工作端 token 是否优于等数量随机区域和手柄？** 否。与随机区域持平（−0.04 / +0.01），低于手柄 tokens。
-- **补充全局证据？** 没有：B07 − B00 = −0.01 / −0.04。
-- **按协议第 3 节，Track B 没有显示额外判别能力** → 停止知识引导的部件定位和局部 token 选择研发。这是基于 18 张图的描述性判断，下一阶段不考虑基于判别属性的动态区域 token 选择。
-- **整体 ROI 依然最强。** 加上 10B.5 的结果来看：工作端证据之所以弱，一部分原因是"裁剪后单独编码"。但即使在整体上下文中选取工作端，也不比随机区域好。所以工作端位置本身没有显示出特别的判别信息。
+- **问题 5：** 保留完整器械上下文的工作端 token 优于直接裁剪，+0.16（描述性）。
+- **问题 6：** 工作端 token 不优于等面积随机区域，也低于手柄 token。
+- 按协议，Track B 没有显示额外判别能力 → 停止知识引导的部件定位和局部 token 选择研发。
 
-## Track A：语义整体定位（第一步准备完成，第二步待运行）
+## 后续方向（协议第 3 节）
 
-- **缓存审计：** 历史特征与本协议的预处理完全一致。94 张查询图中 30 张已有 Qwen 缓存，64 张需要在服务器上推理。
-- **GT-free 复现：** A00 等于冻结的 R12b，F-T02 = RRF(A00, T02) 等于冻结的 B04，A01 和 A05r 与 10B.2 的类型分数相同。
-- **参考图扩展门槛：** G2 已满足（33% 的 pilot 参考图的 Qwen 器械框小于整幅图的 90%）。G1 在第二步之后计算；只有 G1 也满足，才对剩余 343 张参考图做定位。
-- **问题 1–4 都等第二步之后回答。** 服务器命令见 `phase10b6_global_grounding_results.md` 第 3 节。
+- **Track A 有正向趋势（未确立）。** 按规则，优先完善语义定位的视觉检索分支：
+  - 下一个冻结的步骤是第三步，即参考图的 Qwen 定位（约 343 次新调用）和 A04 / A07。需要研究者决定并在服务器上执行。
+  - 从描述性结果看，Top-10 重排序的整合方式可能比替换完整 RRF 的 I2I 分支更合适。但这需要新的预注册比较和独立样本，不能在本 dev 集上选定。
+- **Track B 没有显示额外判别能力。** 停止工作端 token 选择和知识引导的部件定位，不做基于判别属性的动态区域选择。
+- **两项本阶段都不做：** 不开发新的知识引导 Agent，不做无关节器械的 prompt 优化。
 
-## 下一步（需要研究者在服务器上执行）
-
-1. **服务器：** 把本地的 `retrieval/phase10b6_dev_v2/grounding/query_manifest.json` 同步到服务器 checkout，然后用本分支运行 `run_phase10b4_grounding.py` 的 smoke 和 pilot。共享 10B.4 的调用缓存：smoke 全部命中缓存，pilot 新增 64 次调用。
-2. **Mac：** 同步 `pilot.json` 回来，然后依次运行 `phase10b4_reparse.py`、`run_phase10b6_trackA.py qwen`、`eval_phase10b6_trackA.py`。
-3. **第三步：** 只在 G1 通过后，才做参考图定位和 A04 / A07。
-
-## 文件
+## 报告与文件
 
 | 文件 | 内容 | 是否提交 |
 |---|---|---|
 | `SurgIR_Bench/docs/phase10b6_protocol.md`、`SurgIR_Bench/configs/phase10b6.yaml` | 冻结协议与配置 | 是 |
-| `reports/phase10b6_global_grounding_results.md` | Track A 第一步（审计、复现、服务器命令） | 是 |
+| `reports/phase10b6_global_grounding_results.md` | Track A 结果 | 是 |
 | `reports/phase10b6_region_token_results.md` | Track B 结果（描述性） | 是 |
 | `reports/phase10b6_registry_summary.json` | Experiment Registry 摘要 | 是 |
-| `SurgIR_Bench/scripts/phase10b6_cache_audit.py`、`run_phase10b6_trackA.py`、`eval_phase10b6_trackA.py`、`run_phase10b6_trackB.py`、`eval_phase10b6_trackB.py`、`phase10b6_html.py`、`phase10b6_registry.py`；`SurgIR_Bench/tests/test_phase10b6.py` | 代码与测试 | 是 |
-| `SurgIR_Bench/retrieval/phase10b6_dev_v2/` | 查询图清单、Track A 排名、Track B 分数和掩膜 | 只在本地 |
-| `SurgIR_Bench/reports/phase10b6_{cache_audit,trackB_eval}.json`、`phase10b6_cases.html` | 审计、评价输出、可视化页面（含图像） | 只在本地 |
+| `SurgIR_Bench/scripts/phase10b6_*.py`、`run_phase10b6_track{A,B}.py`、`eval_phase10b6_track{A,B}.py`；`SurgIR_Bench/tests/test_phase10b6.py` | 代码与测试 | 是 |
+| `SurgIR_Bench/retrieval/phase10b6_dev_v2/` | 定位清单与结果、排名、分数、掩膜 | 只在本地 |
+| `SurgIR_Bench/reports/phase10b6_*.json`、`phase10b6_cases.html` | 评价输出与可视化页面（含图像） | 只在本地 |

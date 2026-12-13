@@ -2,8 +2,8 @@
 """Phase 10B.6 summary for the SurgIR Experiment Registry (surgir-experiment-result/v1) -> reports/phase10b6_registry_summary.json.
 
   python scripts/phase10b6_registry.py --results-commit <sha>
-Step 1: Track B arms (DIAGNOSTIC, descriptive: 18 < 20 unique queries) and one NOT_EXECUTED record for the Track-A
-query-only grounding evaluation (step 2, server run pending). Recognition accuracy fields stay null.
+Steps 1-2: Track B arms (DIAGNOSTIC, descriptive: 18 < 20 unique queries; recognition fields null), Track A methods (124 records,
+recognition metrics filled) and one NOT_EXECUTED record for step 3 (reference grounding).
 """
 from __future__ import annotations
 
@@ -65,17 +65,61 @@ def main() -> int:
                      "prediction_sha256": sha256_file(sc), "extra_metrics": extra, "leaderboard_exclusion_reason": "diagnostic pairwise evidence on 18 already-used dev queries",
                      "notes": ("human-assisted regions (AI pre-annotation + human review), not an oracle upper bound; " if human else "") + "descriptive only"})
     g = AU["grounding_cache"]
-    recs.append({**base, "original_method_id": "TRACKA-QUERY-GROUNDING", "canonical_method_name": "Phase 10B.6 Track A query-only Qwen global grounding retrieval",
+    # ---- Track A (step 2): full 94-type retrieval and F-T02 integration, 124 records / 94 unique images
+    fta = resolve_path("reports/phase10b6_trackA_eval.json")
+    TA = read_json(fta)
+    qm = read_json(resolve_path(cfg["out_dir"]) / "trackA" / "qwen_manifest.json")
+    ARM = {"K00": ("SigLIP2 name-only zero-shot (control)", "raw", None, None), "T02": ("I2T text branch alone (control)", "raw", None, None),
+           "A00": ("raw query + raw references, pooled (= R12b)", "raw", "raw", "pooled"), "A01": ("R03 query + raw references, pooled", "R03 ROI", "raw", "pooled"),
+           "A02": ("R03 query + R03 references, pooled", "R03 ROI", "R03 ROI", "pooled"), "A03": ("Qwen query box + raw references, pooled", "Qwen instrument box", "raw", "pooled"),
+           "A05": ("R03 query + R03 references, S00", "R03 ROI", "R03 ROI", "S00"), "A05r": ("R03 query + raw references, S00 (control)", "R03 ROI", "raw", "S00"),
+           "A06": ("Qwen query box + raw references, S00", "Qwen instrument box", "raw", "S00"), "F-T02": ("RRF(A00, T02), k = 60 (= frozen B04)", "raw", "raw", "pooled"),
+           "F-R03": ("RRF(A01, T02), k = 60", "R03 ROI", "raw", "pooled"), "F-Qwen": ("RRF(A03, T02), k = 60", "Qwen instrument box", "raw", "pooled"),
+           "F-Qwen-S00": ("RRF(A06, T02), k = 60", "Qwen instrument box", "raw", "S00"),
+           "T10-R03": ("F-T02 Top-10 re-ranked with A01 scores (secondary)", "R03 ROI", "raw", "pooled"),
+           "T10-Qwen": ("F-T02 Top-10 re-ranked with A03 scores (secondary)", "Qwen instrument box", "raw", "pooled")}
+    prim = {c.split("-vs-")[0]: (c, v) for c, v in TA["primary"].items()}
+    for n, (desc, qroi, rroi, score) in ARM.items():
+        m = TA["methods"][n]
+        qwen = "Qwen" in qroi
+        rec = {**base, "original_method_id": f"{n}@dev_v2-topcam", "canonical_method_name": f"Phase 10B.6 Track A {n}", "method_description": desc,
+               "method_family": "global visual retrieval" if n not in ("K00", "T02") else "zero-shot I2T", "metric_level": "RECORD",
+               "uses_vlm": qwen, "training_regime": "ZERO_SHOT" if qwen or n in ("K00", "T02") else "TRAINING_FREE",
+               "vlm_model": "Qwen3.5-9B (local snapshot)" if qwen else None, "query_roi_method": qroi, "reference_roi_method": rroi,
+               "local_patch_matching": "S00 uniform symmetric NN" if score == "S00" else None,
+               "fusion_method": "RRF k = 60 with the frozen T02 branch" if n.startswith("F-") else ("rrf_topk on the F-T02 Top-10" if n.startswith("T10") else None),
+               "candidate_space": "KB94", "n_candidate_types": 94, "n_reference_images": 373, "reference_rotation": "0 / 90 / 180 / 270, max",
+               "input_resolution": "box crop, plain resize to 384x384", "n_records": TA["n_records"], "n_unique_images": TA["n_unique_images"],
+               "l1_accuracy": m["L1_acc"], "l2_accuracy": m["L2_acc"], "l2_macro_f1": m["L2_macro_f1"], "mrr": m["MRR"], "recall_at_5": m.get("R@5"),
+               "recall_at_10": m.get("R@10"), "recall_at_20": m.get("R@20"), "unique_image_l2_accuracy": m["unique_image_L2_acc"],
+               "uses_precomputed_cache": True,
+               "timing_notes": (f"Qwen grounding {round(qm['latency']['qwen_ms_median'])} ms per new call (A100); "
+                                f"Mac crop + encode {qm['latency']['mac_crop_encode_ms_median']} ms per query") if qwen else "frozen historical features",
+               "evaluation_protocol": "protocol section 1.4: 124 records, cluster bootstrap over 94 unique TopCam images",
+               "evaluation_file": WT + "reports/phase10b6_trackA_eval.json", "source_file": WT + "reports/phase10b6_trackA_eval.json", "source_sha256": sha256_file(fta),
+               "source_line_or_json_key": f"methods.{n}", "prediction_file": WT + f"retrieval/phase10b6_dev_v2/trackA/rankings/{n}.jsonl",
+               "prediction_sha256": sha256_file(resolve_path(cfg["out_dir"]) / "trackA" / "rankings" / f"{n}.jsonl"),
+               "extra_metrics": {"grounding_coverage": qm["grounding_coverage"], "fallback_rate": qm["fallback_rate"]} if qwen else {},
+               "leaderboard_exclusion_reason": "exploratory dev_v2 diagnostic", "notes": "exploratory; no generalisation claim"}
+        if n in prim:
+            c, v = prim[n]
+            rec.update({"comparison_baseline_id": c.split("-vs-")[1], "corrected": v["records"]["corrected"], "corrupted": v["records"]["corrupted"],
+                        "net_correction": v["records"]["corrected"] - v["records"]["corrupted"], "l2_ci_low": v["dL2"]["ci95"][0],
+                        "l2_ci_high": v["dL2"]["ci95"][1], "p_value": v["dL2"]["p"], "adjusted_p_value": v["holm_p"]})
+            rec["extra_metrics"].update({"dL2": v["dL2"]["diff"], "dL2_unique": v["dL2_unique"], "dMRR": v["dMRR"]["diff"], "verdict": v["verdict"]})
+        recs.append(rec)
+    gate = TA["reference_gate"]
+    recs.append({**base, "original_method_id": "TRACKA-STEP3-REFERENCE-GROUNDING", "canonical_method_name": "Phase 10B.6 Track A reference grounding (A04 / A07)",
                  "method_family": "zero-shot VLM grounding + global visual retrieval", "status": "NOT_EXECUTED", "verification_status": "NOT_AVAILABLE",
-                 "method_description": "Qwen instrument box on the 94 dev_v2 TopCam queries (frozen full-image fallback), SigLIP2 pooled / S00 against the 373 raw references; F-T02 integration by the frozen RRF",
-                 "uses_vlm": True, "training_regime": "ZERO_SHOT", "vlm_model": "Qwen3.5-9B (local snapshot)", "candidate_space": "KB94", "n_candidate_types": 94,
-                 "n_reference_images": 373, "n_records": 124, "n_unique_images": 94, "metric_level": "RECORD",
-                 "evaluation_protocol": "protocol section 1.4 (step 2, after the server grounding run)", "evaluation_file": None,
-                 "source_file": WT + "reports/phase10b6_cache_audit.json", "source_sha256": sha256_file(fa), "source_line_or_json_key": "grounding_cache / reference_instrument_area_share",
-                 "extra_metrics": {"queries_cached": g["cached"], "queries_to_infer": g["to_infer"], "reference_gate_G2_share": AU["reference_instrument_area_share"]["share_below_0.90"]},
-                 "leaderboard_exclusion_reason": "not executed yet", "notes": "step 2 pending: 64 new Qwen calls on the A100 server; GT-free baselines reproduce R12b and F-T02 exactly"})
+                 "method_description": "Qwen instrument box on the remaining 343 references; A04 / A07", "uses_vlm": True, "training_regime": "ZERO_SHOT",
+                 "vlm_model": "Qwen3.5-9B (local snapshot)", "candidate_space": "KB94", "n_candidate_types": 94, "n_reference_images": 373, "n_records": 124,
+                 "n_unique_images": 94, "metric_level": "RECORD", "evaluation_protocol": "protocol section 1.6 reference gate",
+                 "evaluation_file": WT + "reports/phase10b6_trackA_eval.json", "source_file": WT + "reports/phase10b6_trackA_eval.json",
+                 "source_sha256": sha256_file(fta), "source_line_or_json_key": "reference_gate", "extra_metrics": {f"gate_{k}": v for k, v in gate.items()},
+                 "leaderboard_exclusion_reason": "not executed",
+                 "notes": "frozen gate passed (G1 on a point estimate; P1 interval includes 0); step 3 awaits the owner's server run"})
     out = {"schema": "surgir-experiment-result/v1",
-           "phase": {"code": "P10B6", "order": 39, "label": "Phase 10B.6 semantic global grounding and region-aware visual retrieval (step 1)",
+           "phase": {"code": "P10B6", "order": 39, "label": "Phase 10B.6 semantic global grounding and region-aware visual retrieval (steps 1-2)",
                      "branch": "research/phase10b6-semantic-visual-retrieval", "results_commit": a.results_commit, "date": "2026-12-13",
                      "protocol": "SurgIR_Bench/docs/phase10b6_protocol.md", "report": "reports/phase10b6_final_summary.md", "config": "SurgIR_Bench/configs/phase10b6.yaml",
                      "hypothesis": "H1 Qwen whole-instrument grounding improves visual retrieval; H2 region tokens inside the whole ROI beat working-end crops",
@@ -84,9 +128,11 @@ def main() -> int:
                                  f"(B04 {win['gt_vs_other']['B04-q']['win']} / {win['gt_vs_other']['B04-h']['win']} vs B02 {win['gt_vs_other']['B02-q']['win']} / "
                                  f"{win['gt_vs_other']['B02-h']['win']}) but not size-matched random tokens (B06 {win['gt_vs_other']['B06-q']['win']} / "
                                  f"{win['gt_vs_other']['B06-h']['win']}) and do not complement the whole ROI (B07 {win['gt_vs_other']['B07-q']['win']} / "
-                                 f"{win['gt_vs_other']['B07-h']['win']} vs B00 {win['gt_vs_other']['B00']['win']}); Track A step 2 pending"),
-                     "decision": "Track B: no extra discrimination shown (descriptive) -> stop knowledge-guided part localization and local token selection; Track A: pending",
-                     "kept": "whole-ROI evidence; Track A query grounding pipeline", "dropped": "working-end token selection (descriptive)"},
+                                 f"{win['gt_vs_other']['B07-h']['win']} vs B00 {win['gt_vs_other']['B00']['win']}); Track A: A03 - A01 L2 "
+                                 f"{TA['primary']['A03-vs-A01']['dL2']['diff']} (positive trend, not established), F-Qwen - F-T02 "
+                                 f"{TA['primary']['F-Qwen-vs-F-T02']['dL2']['diff']}; reference gate passed"),
+                     "decision": "Track B: no extra discrimination shown (descriptive) -> stop knowledge-guided part localization and local token selection; Track A: positive trend for Qwen query grounding (not established), no gain for the F-T02 integration; step 3 (reference grounding) allowed by the frozen gate, not run",
+                     "kept": "whole-ROI evidence; Qwen query-grounding visual branch (exploratory)", "dropped": "working-end token selection (descriptive)"},
            "records": recs}
     p = Path(__file__).resolve().parents[2] / "reports" / "phase10b6_registry_summary.json"
     p.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
