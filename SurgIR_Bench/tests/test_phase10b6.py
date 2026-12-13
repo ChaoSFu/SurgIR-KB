@@ -184,6 +184,29 @@ def test_query_manifest_if_present():
     assert not any(k in json.dumps(im) for k in ("type_id", "label"))
 
 
+def test_step3_reference_manifest_sent_ids_and_check(tmp_path):
+    from surgir_bench.common import sha256_file
+    from surgir_bench.kdver import grounding as GR
+    RM = load("phase10b6_reference_manifest")
+    (tmp_path / "images").mkdir()
+    reps = []
+    for i, size in enumerate([(1000, 1000), (223, 328)]):
+        f = tmp_path / "images" / f"r{i}.png"
+        Image.new("RGB", size, (100 + i, 100, 100)).save(f)
+        reps.append({"file": f"images/r{i}.png", "type_id": "x"})
+    rows = RM.entries(reps, tmp_path)
+    assert [r["id"] for r in rows] == ["F000", "F001"] and rows[1]["size"] == [223, 328] and rows[0]["root"] == "fineg"
+    assert RM.sent_id(rows[0]) == rows[0]["sha256"]                                 # 1000 x 1000: the file itself is sent
+    assert RM.sent_id(rows[1]) == GR.sha(f"{rows[1]['sha256']}|{GR.NORM_ID}")       # letterboxed id, as the runner
+    sha = lambda r: sha256_file(tmp_path / r["file"])  # noqa: E731
+    TA.check_reference_manifest(rows, reps, sha)
+    with pytest.raises(SystemExit):
+        TA.check_reference_manifest(rows[::-1], reps, sha)
+    with pytest.raises(SystemExit):
+        TA.check_reference_manifest(rows[:1], reps, sha)
+    assert "references" in (BENCH / "scripts" / "run_phase10b6_trackA.py").read_text().split("choices=")[1].split("]")[0]
+
+
 def test_trackA_inference_side_never_reads_gt():
     src = (BENCH / "scripts" / "run_phase10b6_trackA.py").read_text()
     for s in ("ground_truth.jsonl", "gt_labels", "eval_type", "test_v2"):

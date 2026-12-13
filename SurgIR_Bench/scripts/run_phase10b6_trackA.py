@@ -15,6 +15,11 @@ Server (step 2, existing Qwen3.5-9B snapshot; resumable: every successful call i
 Mac, after syncing retrieval/phase10b6_dev_v2/grounding/pilot.json:
   python scripts/phase10b4_reparse.py --pilot retrieval/phase10b6_dev_v2/grounding/pilot.json \
       --out retrieval/phase10b6_dev_v2/grounding/pilot_parsed_a2.json
+
+Step 3 (only because the frozen reference gate passed): python scripts/phase10b6_reference_manifest.py (Mac) builds
+retrieval/phase10b6_dev_v2/grounding_refs/reference_manifest.json; the server runs the same smoke / pilot commands with
+--out retrieval/phase10b6_dev_v2/grounding_refs --manifest retrieval/phase10b6_dev_v2/grounding_refs/reference_manifest.json;
+then on the Mac: phase10b4_reparse.py on grounding_refs/pilot.json, run_phase10b6_trackA.py references, eval_phase10b6_trackA.py.
 """
 from __future__ import annotations
 
@@ -234,14 +239,110 @@ def qwen(a) -> int:
     return 0 if h0 == h1 else 1
 
 
+# ---------------------------------------------------------------------------------------------------- references (step 3)
+REF_OUT = "retrieval/phase10b6_dev_v2/grounding_refs"
+
+
+def check_reference_manifest(man: list[dict], reps: list[dict], sha_of) -> None:
+    """The step-3 manifest must list all KB references in KB order (ids F000.., same files and sha256)."""
+    if len(man) != len(reps):
+        raise SystemExit(f"reference manifest has {len(man)} rows, the KB {len(reps)}")
+    for n, (e, r) in enumerate(zip(man, reps)):
+        if e["id"] != f"F{n:03d}" or e["rel_path"] != r["file"] or e["sha256"] != sha_of(r):
+            raise SystemExit(f"{e['id']}: reference manifest does not match the KB order / files")
+
+
+def references(a) -> int:
+    """Step 3 (only after the frozen reference gate passed): Qwen instrument boxes on all 373 references (frozen full-image
+    fallback), crops at 0 / 90 / 180 / 270 degrees -> pooled + tokens; A04 (pooled) and A07 (S00) against the Qwen query crops."""
+    import torch
+    c = Ctx(a)
+    h0 = c.c3.kb_hash()
+    ev = resolve_path("reports/phase10b6_trackA_eval.json")
+    if not ev.exists() or not read_json(ev)["reference_gate"]["pass"]:
+        raise SystemExit("step 3 runs only after the step-2 evaluation passed the frozen reference gate (protocol section 1.6)")
+    gd = resolve_path(REF_OUT)
+    man_path, pil, rep = gd / "reference_manifest.json", gd / "pilot.json", gd / "pilot_parsed_a2.json"
+    if not pil.exists() or not rep.exists():
+        raise SystemExit("step 3 not ready: sync the server grounding_refs/pilot.json and run scripts/phase10b4_reparse.py first")
+    P, A2 = read_json(pil), read_json(rep)
+    if P.get("mock") or P.get("amendment") != "A1" or not (P.get("smoke_gate") or {}).get("pass"):
+        raise SystemExit("grounding_refs/pilot.json is not an amendment-1 real run after a passing smoke gate")
+    if P["manifest_sha256"] != sha256_file(man_path) or A2["pilot_sha256"] != sha256_file(pil):
+        raise SystemExit("grounding_refs pilot / parse do not belong to the reference manifest")
+    fkb = c.c3.assets["fkb"]
+    man = read_json(man_path)["images"]
+    check_reference_manifest(man, c.c3.reps, lambda r: sha256_file(fkb.root / r["file"]))
+    regs = {r["id"]: r["parsed_p2"]["regions"].get(c.A["grounding"]["region"]) for r in A2["rows"]}
+    from surgir_bench.local_visual_matching import inputs as IN
+    from surgir_bench.local_visual_matching import matching_v2 as MV
+    e, pe = c.c3.encoder()
+    angles, n_ang = c.c3.angles, c.n_ang
+    tok_path = c.out / "ref_qwen_tokens.npy"
+    RT = np.lib.format.open_memmap(tok_path, mode="w+", dtype=np.float32, shape=(len(man) * n_ang, 576, 768))
+    RP = np.zeros((len(man) * n_ang, 768), dtype=np.float32)
+    boxes, fb, share = {}, {}, []
+    t0 = time.perf_counter()
+    for n, m in enumerate(man):
+        W, H = m["size"]
+        b, why = qwen_box(regs.get(m["id"]), W, H)
+        boxes[m["id"]] = b
+        if why:
+            fb[m["id"]] = why
+        share.append((b[2] - b[0]) * (b[3] - b[1]) / (W * H))
+        cr = IN.load_reference(fkb, c.c3.reps[n]).convert("RGB").crop(tuple(b))
+        o = pe.encode([cr.rotate(g, expand=True) if g else cr for g in angles])
+        RP[n * n_ang:(n + 1) * n_ang] = o["pooled"]
+        RT[n * n_ang:(n + 1) * n_ang] = o["tokens"]
+    RT.flush()
+    t_ref = time.perf_counter() - t0
+    # Qwen query crops again (same boxes as step 2); regression: A03 reproduces from the re-encoded pooled features
+    qm = read_json(c.out / "qwen_manifest.json")
+    qmeta = read_json(resolve_path(c.A["inputs"]["query_manifest"]["path"]))["images"]
+    Qp, Qt = [], []
+    for j, m in enumerate(qmeta):
+        im = IN.load_query_image(c.c3.data_root, c.c3.timgs[j])
+        o = pe.encode([im.crop(tuple(qm["boxes"][m["id"]]))])
+        Qp.append(o["pooled"][0])
+        Qt.append(o["tokens"][0])
+    Qp, Qt = np.stack(Qp).astype(np.float32), np.stack(Qt).astype(np.float32)
+    old = np.load(c.out / "type_scores_qwen.npz")
+    a03 = rot_type_max(Qp @ np.asarray(c.c3.assets["R"]).T, n_ang, c.ref_types, c.types)
+    reg_diff = float(np.abs(a03 - old["A03"]).max())
+    ust = lambda k: {"v": np.ones((k, 576)), "keep_hard": np.ones((k, 576), bool), "keep_dilated": np.ones((k, 576), bool), "w_soft": np.ones((k, 576)),  # noqa: E731
+                     "bg": np.zeros((k, 576)), "u": np.zeros((k, 576)), "geo": np.zeros(k, bool), "core": np.zeros((k, 576), bool)}
+    dev = "mps" if torch.backends.mps.is_available() else "cpu"
+    t0 = time.perf_counter()
+    RTr = np.load(tok_path, mmap_mode="r")
+    A07_rot = MV.match_variants(torch, dev, Qt, RTr, ust(len(Qt)), ust(RTr.shape[0]), ["S00"], 0.0, 0.0, True, 8, 16, diag=False)["S00"]
+    t_s00 = time.perf_counter() - t0
+    TS = {"A04": rot_type_max(Qp @ RP.T, n_ang, c.ref_types, c.types), "A07": rot_type_max(A07_rot, n_ang, c.ref_types, c.types)}
+    R = {n: c.rows(TS[n]) for n in TS}
+    specs = {n: c.write(n, rows) for n, rows in R.items()}
+    np.savez(c.out / "type_scores_refs.npz", types=np.array(c.types), ref_pooled=RP, **TS)
+    lat = [r["latency_ms"] for r in P["rows"] if not r["cache_hit"] and r["latency_ms"] is not None]
+    h1 = c.c3.kb_hash()
+    write_json(c.out / "references_manifest.json", {"stage": "p10b6_trackA_references", "created_at": utc_now(), "ground_truth_read": False,
+                                                    "pilot_sha256": sha256_file(pil), "parsed_sha256": sha256_file(rep), "n_references": len(man),
+                                                    "fallback": fb, "fallback_rate": round(len(fb) / len(man), 4), "boxes": boxes,
+                                                    "box_area_share": {"median": round(float(np.median(share)), 4), "below_0.90": round(float(np.mean([s < 0.9 for s in share])), 4)},
+                                                    "regression_A03_max_abs_diff": reg_diff,
+                                                    "latency": {"qwen_new_calls": len(lat), "qwen_ms_median": float(np.median(lat)) if lat else None,
+                                                                "cache_hits": P["summary"]["cache_hits"], "mac_reference_encode_s": round(t_ref, 1), "mac_s00_s": round(t_s00, 1)},
+                                                    "rankings": specs, "type_scores_sha256": sha256_file(c.out / "type_scores_refs.npz"),
+                                                    "kb_v1_hash": {"before": h0, "after": h1, "unchanged": h0 == h1}})
+    print(len(man), "references; fallback", len(fb), "; A03 regression", reg_diff, "; rankings", list(specs))
+    return 0 if h0 == h1 and reg_diff <= 1e-4 else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stage", choices=["baselines", "qwen"])
+    ap.add_argument("stage", choices=["baselines", "qwen", "references"])
     ap.add_argument("--benchmark-root", default=os.environ.get(ENV_OVERRIDES["benchmark_root"], "benchmark"))
     ap.add_argument("--dataset-root", default=os.environ.get(ENV_OVERRIDES["dataset_root"], "FGVC12_CVPR2025_Datasets"))
     ap.add_argument("--kb-root", default=os.environ.get(ENV_OVERRIDES["knowledge_base_root"], ".."))
     a = ap.parse_args()
-    return {"baselines": baselines, "qwen": qwen}[a.stage](a)
+    return {"baselines": baselines, "qwen": qwen, "references": references}[a.stage](a)
 
 
 if __name__ == "__main__":

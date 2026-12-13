@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Phase 10B.6 Track A evaluation side (the only Track-A code that reads class GT; docs/phase10b6_protocol.md section 1.4).
-Runs only in step 2, after run_phase10b6_trackA.py qwen; refuses earlier so that no Track-A GT is read in step 1.
+Runs only in step 2, after run_phase10b6_trackA.py qwen; refuses earlier so that no Track-A GT is read in step 1. After step 3
+(run_phase10b6_trackA.py references) it adds A04 / A07 and the step-3 comparisons A04 - A03 and A07 - A06 (protocol section 3).
 
   python scripts/eval_phase10b6_trackA.py    # -> reports/phase10b6_trackA_eval.json (local)
 
@@ -83,6 +84,11 @@ def main() -> int:
     if not mq.exists() or not mb.exists():
         raise SystemExit("Track A evaluation runs only in step 2 (after run_phase10b6_trackA.py baselines and qwen)")
     man = {**read_json(mb)["rankings"], **read_json(mq)["rankings"]}
+    mr = d / "references_manifest.json"                 # step 3 (only after the frozen reference gate passed)
+    step3 = mr.exists()
+    if step3:
+        man.update(read_json(mr)["rankings"])
+    methods = METHODS + (("A04", "A07") if step3 else ())
     for n, h in man.items():
         if sha256_file(d / "rankings" / f"{n}.jsonl") != h:
             raise SystemExit(f"ranking {n} changed after inference")
@@ -104,10 +110,10 @@ def main() -> int:
     for i, s in enumerate(ids):
         clusters.setdefault(top[i], []).append(s)
     unique = [v[0] for v in clusters.values()]
-    rk = {n: {r["sample_id"]: r["ranking"] for r in read_jsonl(d / "rankings" / f"{n}.jsonl")} for n in METHODS}
-    PS = {n: EV.per_sample(rk[n], ids, gtl, tax) for n in METHODS}
+    rk = {n: {r["sample_id"]: r["ranking"] for r in read_jsonl(d / "rankings" / f"{n}.jsonl")} for n in methods}
+    PS = {n: EV.per_sample(rk[n], ids, gtl, tax) for n in methods}
     res = {"created_at": utc_now(), "exploratory": True, "n_records": len(ids), "n_unique_images": len(unique), "methods": {}}
-    for n in METHODS:
+    for n in methods:
         sm = EV.summarize(PS[n], ids, gtl, gt, bp1tax.unit_of)
         sm["unique_image_L2_acc"] = round(float(np.mean([PS[n][s]["correct"] for s in unique])), 6)
         res["methods"][n] = sm
@@ -133,9 +139,29 @@ def main() -> int:
     res["grounding"] = {k: read_json(mq)[k] for k in ("fallback_rate", "grounding_coverage", "fallback", "latency")}
     # per unique image (first record): GT rank under each method, for the local case page (added after the step-2 run; output only)
     res["per_image"] = {s: {"topcam_row": int(top[ids.index(s)]), "gt": gtl[s]["type"], "records": len(clusters[top[ids.index(s)]]),
-                            "rank": {n: PS[n][s]["rank"] for n in METHODS}} for s in unique}
+                            "rank": {n: PS[n][s]["rank"] for n in methods}} for s in unique}
+    if step3:                                           # protocol section 3, questions 2 / 3: A04 - A03 and A07 - A06
+        s3 = {}
+        for c in ("A04-vs-A03", "A07-vs-A06"):
+            x, y = c.split("-vs-")
+            s3[c] = {"dL2": cluster_bootstrap({s: float(PS[x][s]["correct"]) for s in ids}, {s: float(PS[y][s]["correct"]) for s in ids}, clusters, nres, seed),
+                     "dMRR": cluster_bootstrap({s: PS[x][s]["rr"] for s in ids}, {s: PS[y][s]["rr"] for s in ids}, clusters, nres, seed),
+                     "records": corr_counts({s: PS[x][s]["correct"] for s in ids}, {s: PS[y][s]["correct"] for s in ids}, ids),
+                     "unique_images": corr_counts({s: PS[x][s]["correct"] for s in unique}, {s: PS[y][s]["correct"] for s in unique}, unique),
+                     "dL2_unique": round(res["methods"][x]["unique_image_L2_acc"] - res["methods"][y]["unique_image_L2_acc"], 6)}
+        h3 = holm({k: v["dL2"]["p"] for k, v in s3.items()})
+        for k in s3:
+            s3[k]["holm_p_over_2"] = h3[k]
+            s3[k]["verdict"] = verdict(s3[k]["dL2"], h3[k])
+        extra = any(v["verdict"].startswith("positive (") for v in s3.values())
+        trend = any(v["dL2"]["diff"] > 0 for v in s3.values())
+        res["step3"] = {"comparisons": s3, "reference_grounding": read_json(mr)["box_area_share"] | {"fallback_rate": read_json(mr)["fallback_rate"]},
+                        "q3_reference_grounding_extra_value": "positive (exploratory, established)" if extra else ("positive trend (not established)" if trend else "no extra value"),
+                        "q2_query_only_sufficient": not extra}
     write_json(resolve_path("reports/phase10b6_trackA_eval.json"), res)
-    print({n: (res["methods"][n]["L2_acc"], res["methods"][n]["MRR"]) for n in METHODS})
+    print({n: (res["methods"][n]["L2_acc"], res["methods"][n]["MRR"]) for n in methods})
+    if step3:
+        print("step 3:", {k: (v["dL2"]["diff"], v["dL2"]["ci95"], v["verdict"]) for k, v in res["step3"]["comparisons"].items()})
     print({k: (v["dL2"]["diff"], v["dL2"]["ci95"], v["holm_p"], v["verdict"]) for k, v in prim.items()}, "| gate", res["reference_gate"])
     return 0
 
