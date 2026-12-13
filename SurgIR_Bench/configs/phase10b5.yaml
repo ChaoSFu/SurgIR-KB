@@ -1,0 +1,43 @@
+# Phase 10B.5 VLM-grounded visual evidence retrieval, Stage 1 (docs/phase10b5_protocol.md).
+# Frozen before any Stage-0 count, any crop encoding and any pairwise result. dev_v2 TopCam-only, the 60 Phase 10B.4 pilot
+# images only; exploratory diagnostic evidence on already-used dev samples. No Qwen call, no training, no parameter search.
+encoder_settings: configs/retrieval_stage3.yaml        # SigLIP2 base-patch16-384 @ f775b65a (frozen)
+sample_list: benchmark/splits/dev_v2_seed42.json
+view: topCam
+out_dir: retrieval/phase10b5_dev_v2
+inputs:                                                # read only; sha256 prefixes checked before use
+  pilot_manifest: {path: retrieval/phase10b4_dev_v2/pilot/manifest.json, sha256: 1701132f369ed0d1}
+  historical: {path: retrieval/phase10b4_dev_v2/pilot/historical.json, sha256: 8e435c0803a1dc4c}
+  grounding_p0: {path: retrieval/phase10b4_dev_v2/grounding_a1/pilot.json, sha256: f4ad376429268b62}
+  grounding_p2: {path: retrieval/phase10b4_dev_v2/grounding_a1/pilot_parsed_a2.json, sha256: 112abd990773315f}
+  annotations: {path: retrieval/phase10b4_dev_v2/annotations/phase10b4_annotations_reviewed.json, sha256: e5c3f687bcd9d1ae}
+  r03_queries: {path: retrieval/phase10b1_dev_v2/loc/R03_queries.json, sha256: fd952570d1d980fd}
+  r03_references: {path: retrieval/phase10b1_dev_v2/ref_R03/info.json, sha256: de5e974a4c3fac88}
+  f_t02_ranking: {path: retrieval/phase10b2_dev_v2/baselines/rankings/B04.jsonl, sha256: db9b851cf1bd}
+expected: {kb_v1_sha256_prefix: 7ffc2306, fineg_content_hash_prefix: 51316b15, references: 373, topcam_images: 94, pilot_queries: 30, pilot_references: 30}
+candidates: {ranking: B04, top_k: 10}                  # frozen TopCam F-T02 Top-10 (unchanged)
+
+arms:                                                  # box source on BOTH sides (query and reference), original pixels
+  V00: {name: raw full image, box: full}
+  V01: {name: R03 whole ROI, box: r03}                 # 10B.1 frozen R03 ROI (safe box, 0.15 margin, area fallbacks), queries and references
+  V02: {name: Qwen instrument ROI, box: qwen_instrument}       # parser P2 (decides; P0 identical except R10 / R18 / R25)
+  V03: {name: Qwen working-end ROI, box: qwen_working_end}
+  V04: {name: human-reviewed instrument ROI, box: human_instrument}   # AI pre-annotation + human review, not independent expert GT
+  V05: {name: human-reviewed working-end ROI, box: human_working_end}
+  V06: {name: R03 whole ROI + Qwen working end, combine: [V01, V03]}
+  V07: {name: R03 whole ROI + human-reviewed working end, combine: [V01, V05]}
+combine: mean_of_raw_cosines                           # equal weights 0.5 / 0.5 of the two type scores; both are max pooled-SigLIP2 cosines in [-1, 1]; no normalisation, no weight search
+crop: {rule: plain_box_crop, padding: none, margin: none, resize: "384x384 plain (encoder processor, no aspect preservation)", min_side_px: 1}
+reference_angles: [0, 90, 180, 270]                    # historical global rule: crop rotated with expand, max over angles
+type_score: max                                        # max cosine over the type's eligible pilot references x angles
+reference_pool: pilot_references_of_the_type           # the 30 Phase 10B.4 pilot references; never the full 373-image KB
+
+evaluation:
+  n_resamples: 10000
+  seed: 0
+  unit: unique_topcam_image                            # first record of each TopCam image (10B.3 rule)
+  primary: [V02-vs-V01, V03-vs-V05, V05-vs-V04, V06-vs-V01, V07-vs-V01]
+  min_sample:                                          # pre-registered before any Stage-0 count
+    primary_min_images: 20                             # unique query images with >= 1 common GT-vs-other pair (all 8 arms evaluable)
+    subset_min_images: 10                              # same-family / wrong-Top-1 metrics: below this, descriptive only
+  localization_subsets: [joint_present, joint_not_applicable, key_structure_visible, key_structure_not_visible]
