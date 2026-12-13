@@ -394,3 +394,31 @@ def test_review_canvas_enlarges_small_images_and_keeps_the_scale():
     src, s = rv.b64(Image.new("RGB", (23, 437)), 900, upscale=True)
     assert abs(s - 900 / 437) < 1e-9 and src.startswith("data:image/jpeg;base64,")
     assert rv.b64(Image.new("RGB", (1000, 1000)), 900, upscale=True)[1] == 0.9 and rv.b64(Image.new("RGB", (40, 40)), 160)[1] == 1.0
+
+
+def test_sensitivity_provenance_edit_direction_and_outcomes():
+    sv = load("phase10b4_eval_sensitivity")
+
+    def img(we, handle=(80, 0, 100, 50), joint_na=False):
+        return {"boxes": {"instrument": [0, 0, 100, 50], "working_end": None if we is None else list(we), "handle": list(handle),
+                          "joint": None, "fixture": None}, "not_applicable": {"joint": joint_na}, "completeness": {"working_end": "complete"},
+                "done": True, "predictions_revealed": False, "gt_modified_after_reveal": False}
+    draft = {"Q01": img((0, 0, 20, 50)), "Q02": img((0, 0, 20, 50)), "Q03": img(None)}
+    final = {"Q01": img((0, 0, 20, 50)), "Q02": img((0, 0, 40, 50)), "Q03": img((70, 0, 100, 50), joint_na=True)}
+    final["Q03"]["boxes"]["handle"] = [0, 0, 30, 50]
+    g03 = {"Q01": [0, 0, 20, 50], "Q02": [0, 0, 20, 50], "Q03": [0, 0, 30, 50]}
+    pred = lambda i, m: {"instrument": [0, 0, 100, 50], "working_end": g03[i], "handle": None, "joint": None, "fixture": None}  # noqa: E731
+    pv = sv.provenance(draft, final)
+    assert pv["instrument"]["identical"] == 3 and pv["working_end"] == {"identical": 1, "moved": 1, "added": 1, "removed": 0, "both_empty": 0}
+    assert pv["changed_not_applicable"] == 1 and pv["images_with_a_box_change"] == ["Q02", "Q03"]
+    ed = sv.edit_direction(draft, final, pred)
+    assert (ed["n_moved"], ed["n_added"], ed["moved_away_from_g03"], ed["moved_towards_g03"]) == (1, 1, 1, 0)
+    rows = {r["id"]: r for r in sv.we_outcomes(final, draft, pred, sorted(final))}
+    assert rows["Q01"]["outcome"] == "OK" and rows["Q01"]["provenance"] == "kept_from_draft"
+    assert rows["Q02"]["outcome"] == "OK" and rows["Q02"]["provenance"] == "edited_or_added"          # IoU 0.5 exactly
+    assert rows["Q03"]["outcome"] == "CONFUSED" and rows["Q03"]["joint"] == "not_applicable"
+    t = sv.tally(list(rows.values()), "joint")
+    assert t["present"] == {"n": 2, "OK": 2, "CONFUSED": 0, "MISS": 0} and t["not_applicable"]["CONFUSED"] == 1
+    assert sv.wilson(14, 30) == [0.302, 0.639] and sv.wilson(0, 0) is None
+    ag = sv.agreement(final, pred, sorted(final))
+    assert ag["instrument.G03"] == {"n": 3, "median_iou": 1.0, "within_5px": 3}
