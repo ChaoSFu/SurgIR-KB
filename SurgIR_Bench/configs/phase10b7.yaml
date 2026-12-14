@@ -58,6 +58,7 @@ evaluation:
   seed: 0
   cluster_primary: unique_topcam_image                 # sha256 of the TopCam image
   cluster_sensitivity: [duplicate_group, class, near_duplicate_group]
+  exclusion_sensitivity: shared_topcam_image_with_dev   # amendment A1: 4 test records whose TopCam image is byte-identical to a dev image
   primary: [C10-vs-C07, C11-vs-C07]                    # L2 accuracy; Holm over the 2
   practical_target_pp: 3.0                             # registered before any test result
   secondary: [C04-vs-C03, C05-vs-C04, C10-vs-C08, C11-vs-C09, C05-vs-C02]

@@ -1886,6 +1886,34 @@ are unchanged.
 * Reports: `reports/phase10b6_final_summary.md`, `_global_grounding_results.md`, `_region_token_results.md`; registry
   summary `reports/phase10b6_registry_summary.json`.
 
+## 10zd. Phase 10B.7: semantic grounding-enhanced multimodal retrieval (frozen; test_v2 run pending approval)
+
+Branch `research/phase10b7-grounded-multimodal-retrieval` (own worktree, from 8304606). Protocol `docs/phase10b7_protocol.md` and
+`configs/phase10b7.yaml`: c7078ba, before any audit output or test_v2 output. Amendment A1 and the frozen code came before any test_v2
+run. The amendment adds a sensitivity analysis that excludes the 4 test records whose TopCam image is byte-identical to a dev image.
+
+* **Methods.** C00-C09 are frozen earlier methods (K00, T02, A00, A01, A03, A04, R14, F-T02, F-Qwen, T10-Qwen). Two are new:
+  * C10 = RRF(A04, T02), k = 60;
+  * C11 = `rrf_topk`(F-T02 Top-10, A04 scores).
+* **Primary comparisons.** C10 - C07 and C11 - C07 on test_v2 L2 (Holm over 2). Practical target +3 pp, registered before any test
+  result.
+* **Stage 0 (GT-free).**
+  * The test_v2 list sha256 equals the 10B.0 registration: 516 records, 394 pairs, 382 unique TopCam images.
+  * No shared sample ids, but 4 shared TopCam images (handled by A1). No test near-duplicate groups.
+  * The reference grounding cache is consistent (same fingerprint / prompt / decoding).
+  * Test grounding needs 378 new Qwen calls (about 96 min on one A100).
+* **Stage 1 (dev, no accuracy).**
+  * C00-C09 reproduce the frozen rankings; C03 has 1 near-tie swap at rank 43 (3.6e-7).
+  * C10 / C11 pass the structural checks (independent RRF; Top-10 set and tail unchanged).
+* test_v2 was used before (§10k, §10r, §10t, §10w) and is not presented as a blind set.
+
+```bash
+../.venv/bin/python scripts/phase10b7_audit.py                         # Stage 0 (GT-free) + test grounding manifest
+../.venv/bin/python scripts/run_phase10b7.py features --split dev     # Stage 1: then rank --split dev, verify
+# Stage 2 (server): run_phase10b4_grounding.py smoke / pilot --out retrieval/phase10b7_test_v2/grounding --manifest .../query_manifest.json
+# Stage 3 (Mac): phase10b4_reparse.py; run_phase10b7.py features / rank --split test; testcheck; eval_phase10b7.py --split test
+```
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1921,6 +1949,7 @@ are unchanged.
 | Phase 10B.4, VLM-assisted semantic grounding, step 1 (§10za) | coordinate smoke test, amendment 1 (1000 x 1000 letterbox) and the 60-image Qwen3.5-9B grounding pilot run on one A100 (2026-12-11), diagnostic: amended smoke passes (median IoU 0.95), pilot 60 / 60 inferred; four-null boxes and labelled-box lists count as failures under the frozen parser P0 (35% per image, gate item 4 cannot pass); post-hoc parser P2 (amendment 2, before any annotation) gives 0 failures; evaluated against an owner-reviewed AI pre-annotation (2026-12-13, deviation): query G03 working-end success 46.7% (G00 / G01 0%), confusion 20%, reference 56.7%; step-2 gate STOP under P2 and P0, step 2 not run. No test_v2 / HOSPI / SideView |
 | Phase 10B.5, VLM-grounded visual evidence retrieval, Stage 1 (§10zb) | run on the 60 Phase 10B.4 pilot images (Mac MPS, no new Qwen call, 2026-12-13), diagnostic: INCONCLUSIVE, 18 < 20 pre-registered evaluable queries; descriptive: working-end-only crops near chance (V03 0.485, V05 0.510), human working end below human instrument (-0.235), no complement to R03 (V06 -0.056, V07 -0.119). No test_v2 / HOSPI / SideView |
 | Phase 10B.6, semantic global grounding and region-aware retrieval, step 1 (§10zc) | protocol frozen; Track B run on the 60 pilot images (Mac MPS, 2026-12-13), descriptive: working-end tokens inside the whole ROI beat crops (B04 0.644 / 0.674 vs B02 0.485 / 0.510) but not size-matched random tokens and do not complement the whole ROI (B07 < B00); Track A query grounding run (64 Qwen calls on one A100, 2026-12-13): Qwen query box vs R03 L2 +3.2 pp (positive trend, not established; L1 0.871 vs 0.758), F-Qwen not above F-T02 in L2 (0.395 vs 0.419), secondary Top-10 re-ranking 0.460; reference gate passed; step 3 (343 reference calls): Qwen boxes on both sides A04 L2 0.379 (+7.3 pp over query-only, not established). No test_v2 / HOSPI / SideView |
+| Phase 10B.7, semantic grounding-enhanced multimodal retrieval (§10zd) | protocol, amendment A1 and code frozen (2026-12-14); Stage 0 audit and Stage 1 dev verification done (no accuracy); test_v2 TopCam grounding (378 Qwen calls) and evaluation pending the owner's approval. No HOSPI / SideView |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
