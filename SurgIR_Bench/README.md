@@ -1934,6 +1934,40 @@ run. The amendment adds a sensitivity analysis that excludes the 4 test records 
 # Stage 3 (Mac): phase10b4_reparse.py; run_phase10b7.py features / rank --split test; testcheck; eval_phase10b7.py --split test
 ```
 
+## 10ze. Phase 10B.8: hierarchical discrimination bottleneck analysis (retrospective diagnostic)
+
+Branch `research/phase10b8-hierarchical-discrimination` (own worktree, from c3d84e1). Protocol `docs/phase10b8_protocol.md`, config,
+analysis code and tests: 6c36f31, before any new metric.
+* **Inputs.** Only the frozen 10B.7 rankings / class scores, the GT, the taxonomy, cached Phase 8 text embeddings (T06 / T07) and the
+  KB (read only).
+* **Not done.** No model inference, Qwen call, training, weight search or KB change; no HOSPI / SideView.
+* **Splits.** dev_v2 and test_v2 are reported separately. test_v2 is no longer an independent confirmation set for methods built on
+  these findings.
+
+```bash
+../.venv/bin/python scripts/phase10b8_analysis.py --split dev     # also --split test: Stage 0, D01-D05
+../.venv/bin/python scripts/phase10b8_knowledge.py                # KB checks and rule-based failure labels of the focus confusion pairs
+../.venv/bin/python scripts/phase10b8_html.py --split test        # local confusion-pair page (never committed)
+```
+
+* **Stage 0.** All checks pass on both splits: same records / 94 types, L1 derived from the predicted L2, finite scores, T02
+  recomputed equals 10B.7.
+* **D01 (test).** Under the GT family, F-T02 rises only from 0.382 to 0.434 (+5.2 pp). L1 is already 0.862, but L2 given a correct
+  L1 is 0.443; Clamps are at 0.29.
+* **D02 (test).** No branch separates instruments within the family.
+  * Within-family top-1 is 0.434 for F-T02, 0.428 for R14 and 0.407 for A04, all below the registered 0.70.
+  * Discriminative / contrastive I2T (T06 / T07) reach only 0.17 / 0.19.
+* **D03 (test).** F-T02 filtered to C10's family: +2.9 pp [+0.8, +5.3], with only 2 correct types excluded; below the +3 pp target.
+* **D04 (test).** Recall is not the bottleneck: F-T02 Top-10 recall is 0.911 and the union with A04 is 0.986. 58% of the records
+  with the GT in the Top-10 are still wrong, and the Top-10 holds about 6 same-family distractors.
+* **D05.** The frequent confusions are same-family.
+  * Branches contradict each other per pair: Qwen grounding loses Mayo-Hegar vs Webster (GT win rate 0.00 vs 0.68 raw).
+  * Only 1 / 11 focus pairs has a usable, observable KB difference.
+* **Decision.** By rule, no new hierarchical method. Prioritise a new fine-grained visual representation over more RRF branches;
+  the owner decides on any next phase.
+* Reports: `reports/phase10b8_final_summary.md` (with `_integrity_audit`, `_family_oracle`, `_intrafamily_discrimination`,
+  `_complementarity`, `_confusable_instruments`); registry summary `reports/phase10b8_registry_summary.json`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -1970,6 +2004,7 @@ run. The amendment adds a sensitivity analysis that excludes the 4 test records 
 | Phase 10B.5, VLM-grounded visual evidence retrieval, Stage 1 (§10zb) | run on the 60 Phase 10B.4 pilot images (Mac MPS, no new Qwen call, 2026-12-13), diagnostic: INCONCLUSIVE, 18 < 20 pre-registered evaluable queries; descriptive: working-end-only crops near chance (V03 0.485, V05 0.510), human working end below human instrument (-0.235), no complement to R03 (V06 -0.056, V07 -0.119). No test_v2 / HOSPI / SideView |
 | Phase 10B.6, semantic global grounding and region-aware retrieval, step 1 (§10zc) | protocol frozen; Track B run on the 60 pilot images (Mac MPS, 2026-12-13), descriptive: working-end tokens inside the whole ROI beat crops (B04 0.644 / 0.674 vs B02 0.485 / 0.510) but not size-matched random tokens and do not complement the whole ROI (B07 < B00); Track A query grounding run (64 Qwen calls on one A100, 2026-12-13): Qwen query box vs R03 L2 +3.2 pp (positive trend, not established; L1 0.871 vs 0.758), F-Qwen not above F-T02 in L2 (0.395 vs 0.419), secondary Top-10 re-ranking 0.460; reference gate passed; step 3 (343 reference calls): Qwen boxes on both sides A04 L2 0.379 (+7.3 pp over query-only, not established). No test_v2 / HOSPI / SideView |
 | Phase 10B.7, semantic grounding-enhanced multimodal retrieval (§10zd) | frozen methods run once on test_v2 TopCam-only (378 Qwen calls on one A100, 2026-12-14; test_v2 used before): C10 RRF(A04, T02) vs F-T02 L2 -5.2 pp [-10.4, 0.0], C11 Top-10 + A04 -0.4 pp: no improvement; A04 vs raw I2I +12.0 pp (established); C10 / C11 not adopted. No HOSPI / SideView |
+| Phase 10B.8, hierarchical discrimination bottleneck analysis (§10ze) | retrospective diagnostic on the frozen 10B.7 dev / test rankings (no model inference, 2026-12-14): bottleneck is within-family discrimination (F-T02 0.382 -> 0.434 under the GT family; best within-family top-1 0.434 < 0.70; recall 0.911 / union 0.986); KB covers 1 / 11 frequent confusions; recommendation: new fine-grained visual representation, not more RRF branches. No HOSPI / SideView |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
