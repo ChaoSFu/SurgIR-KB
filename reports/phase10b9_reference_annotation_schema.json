@@ -1,0 +1,83 @@
+{
+ "schema": "phase10b9-reference-annotation/v1",
+ "description": "Human quality review of the 373 FineG KB v1 reference images (Phase 10B.9 Stage A). One entry per reference, keyed by Reference ID (F000-F372, the FineG representatives order used since Phase 10B.6). The review page shows no retrieval error, GT match score, test accuracy or KB image-role heuristic.",
+ "export_format": {
+  "schema": "phase10b9-reference-annotation/v1",
+  "annotator": "free text (optional)",
+  "page_manifest_sha256": "sha256 of the reference list the page was built from",
+  "exported_at": "ISO-8601 time",
+  "references": {
+   "F000": {
+    "image_id": "img:...",
+    "type_id": "type:...",
+    "category_validity": "one of fields.category_validity.values",
+    "image_scope": "one of fields.image_scope.values",
+    "instrument_count": "...",
+    "articulation_state": "...",
+    "viewpoint": "...",
+    "image_type": "...",
+    "key_structure_visibility": "...",
+    "retrieval_usage": "...",
+    "notes": "free text",
+    "done": "true when the annotator marked the entry complete",
+    "updated_at": "ISO-8601 time"
+   }
+  }
+ },
+ "fields": {
+  "category_validity": {
+   "values": ["correct", "suspicious", "incorrect", "uncertain"],
+   "meaning": "Does the image show an instrument of the KB type it is filed under? suspicious = probably not, but not certain; uncertain = cannot judge from the image."
+  },
+  "image_scope": {
+   "values": ["whole_instrument", "working_end_detail", "handle_detail", "composite", "other"],
+   "meaning": "What the image shows: the whole instrument, a close-up of the working end (jaws, tips, blades), a close-up of the handle / ratchet, a composite (whole instrument plus inset details or several drawings), or something else."
+  },
+  "instrument_count": {
+   "values": ["single", "multiple", "uncertain"],
+   "meaning": "Number of instruments in the image (several drawings of the same instrument count as multiple)."
+  },
+  "articulation_state": {
+   "values": ["open", "closed", "not_applicable", "uncertain"],
+   "meaning": "Jaws / blades open or closed; not_applicable for instruments without articulation (e.g. thumb forceps at rest, scalpel handles, retractors)."
+  },
+  "viewpoint": {
+   "values": ["frontal", "lateral", "oblique", "uncertain"],
+   "meaning": "frontal = the flat face of the instrument (the view a tray camera from above usually sees); lateral = edge-on / side profile; oblique = in between."
+  },
+  "image_type": {
+   "values": ["photo", "illustration", "composite"],
+   "meaning": "Photograph, drawing / rendering, or a mix of both."
+  },
+  "key_structure_visibility": {
+   "values": ["clear", "partial", "invisible", "uncertain"],
+   "meaning": "Are the type-defining structures (e.g. jaw teeth / serrations, tips, ratchet) visible at the image's original resolution?"
+  },
+  "retrieval_usage": {
+   "values": ["whole_image", "detail_only", "review_required", "exclude"],
+   "meaning": "Recommended use in a future reference index: whole-image matching, detail matching only, needs a second review, or exclude. A recommendation only: no reference is removed in Phase 10B.9."
+  },
+  "notes": {"values": "free text", "meaning": "Anything else, e.g. the type the image probably shows."}
+ },
+ "rules": [
+  "The KB (KB v1, FineG KB v1) is never modified; a new reference index is written to a new file only after all 373 entries are done.",
+  "A reference is never removed because it caused retrieval errors on test_v2; only these human labels decide.",
+  "Index rule (configs/phase10b9.yaml reference_index): whole-image index = correct + whole_image; detail index = correct + detail_only; suspicious / uncertain / review_required are held for a second review; incorrect / exclude are left out. The per-type and per-evaluation-type coverage before and after filtering is recorded."
+ ],
+ "visual_audit_export": {
+  "schema": "phase10b9-visual-audit/v1",
+  "description": "Stage D blind A/B page (phase10b9_visual_audit.html). Items keyed by item id; the answer key is kept in a separate local file, never in the page.",
+  "fields": {
+   "choice": ["A", "B", "both_possible", "neither", "uncertain"],
+   "whole_form_distinguishable": ["yes", "no", "uncertain"],
+   "local_structure_distinguishable": ["yes", "no", "uncertain"],
+   "needs_higher_resolution": ["yes", "no", "uncertain"],
+   "needs_other_view": ["yes", "no", "uncertain"],
+   "missing_correct_reference": ["yes", "no", "uncertain"],
+   "needs_expert_knowledge": ["yes", "no", "uncertain"],
+   "notes": "free text",
+   "sideview_opened": "set by the page when the side view was shown"
+  },
+  "limitation": "The query images were shown with their GT in the Phase 10B.8 retrospective pages; results are discriminability diagnostics, not an independent blind accuracy."
+ }
+}

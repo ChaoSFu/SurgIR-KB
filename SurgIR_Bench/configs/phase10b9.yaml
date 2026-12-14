@@ -1,0 +1,58 @@
+# Phase 10B.9 reference quality and visual discriminability audit (docs/phase10b9_protocol.md). AUDIT / RETROSPECTIVE DIAGNOSTIC.
+# Frozen before any audit statistic is computed. No training, no new Qwen inference, no HOSPI, no new fusion / recognition experiment,
+# no KB change, no reference deletion; dev_v2 and test_v2 reported separately; all test_v2 numbers are retrospective.
+splits:
+  dev: {path: benchmark/splits/dev_v2_seed42.json, name: dev_v2, n: 124}
+  test: {path: benchmark/splits/test_v2_seed42.json, name: test_v2, sha256: 177712d3478b53079eaf93405dfe54ff49e19faf4f18ce422a3449ee24db7c7f, n: 516}
+inputs:                                                # sha256 prefixes checked before use (read only)
+  representatives: {path: knowledge/fineg_kb_v1/representatives.jsonl, sha256: e0cf0f45b58ca7de}           # FineG KB v1, 373 references
+  images_manifest: {path: ../data/manifests/images.jsonl, sha256: ca73902dad082d11}                         # KB v1 image provenance
+  product_cards: {path: ../data/knowledge_cards/product_cards.jsonl, sha256: 3b468a7f0f3dff8a}              # KB v1 products (names, mapping)
+  taxonomy: {path: ../configs/taxonomy.yaml, sha256: 994ce17ea33e3431}                                      # KB v1 type naming rules
+  reference_grounding_manifest: {path: retrieval/phase10b6_dev_v2/grounding_refs/reference_manifest.json, sha256: f4fa1223ed7f20b5}
+  reference_grounding_parsed: {path: retrieval/phase10b6_dev_v2/grounding_refs/pilot_parsed_a2.json, sha256: 3108646d9a3cb516}
+  reference_boxes: {path: retrieval/phase10b6_dev_v2/trackA/references_manifest.json, sha256: 8ebbd42617f37c06}   # Qwen crop boxes (+ fallback)
+  reference_qwen_features: {path: retrieval/phase10b6_dev_v2/trackA/type_scores_refs.npz, sha256: a729194aab6b608a, key: ref_pooled}
+  query_grounding_parsed:
+    dev: {path: retrieval/phase10b6_dev_v2/grounding/pilot_parsed_a2.json, sha256: 65bce6a399093773}
+    test: {path: retrieval/phase10b7_test_v2/grounding/pilot_parsed_a2.json, sha256: 20ec593f15d5783f}
+  frozen_10b7:
+    dev: {dir: retrieval/phase10b7_test_v2/dev, features_manifest: 11de59117b833b23, query_features: 3ace43f5ed8d8dd9, type_scores: 22b9f9d2723beff4}
+    test: {dir: retrieval/phase10b7_test_v2/test, features_manifest: 52ea864575ac31df, query_features: 8f371bae6c58f095, type_scores: d25264382c9e93b6}
+  human_part_boxes: {path: retrieval/phase10b4_dev_v2/annotations/phase10b4_annotations_reviewed.json, sha256: e5c3f687bcd9d1ae,
+                     manifest: retrieval/phase10b4_dev_v2/pilot/manifest.json, manifest_sha256: 1701132f369ed0d1}
+  phase10b8:                                           # local 10B.8 outputs (focus pairs, per-record predictions)
+    knowledge: {path: reports/phase10b8_knowledge.json, sha256: 9f0dfdc2b712503f}
+    dev: {path: reports/phase10b8_dev.json, sha256: e3e64179e66127ab}
+    test: {path: reports/phase10b8_test.json, sha256: 3919d98fb0a91167}
+  dataset_audit: {path: benchmark/dataset_audit.json, sha256: c3acc7d2cae0d8da}
+  major_class_mapping: {path: FGVC12_CVPR2025_Datasets/major_class_name_mapping.json, sha256: a04ffae4311fcf5d}
+stage_a:
+  priority_types: [type:standard_dressing_forceps, type:adson_forceps, type:babcock_tissue_forceps, type:kocher_hemostatic_forceps,
+                   type:allis_tissue_forceps, type:debakey_atraumatic_forceps]   # review order only; no label is pre-judged
+  generic_types: [type:standard_dressing_forceps, type:standard_tissue_forceps_toothed]
+  global_roles: [global_photo, global_illustration]
+  extreme_aspect: 4.0
+  low_resolution_short_side: 128
+  near_duplicate: {dhash_bits: 64, max_hamming: 6, siglip2_cosine: 0.97, rotations: [0, 90, 180, 270]}
+stage_b:
+  branches: {A00: {query: raw, refs: raw}, A04: {query: qwen, refs: qwen}}   # = 10B.7 A00 / A04 (max over rotations and references)
+  provisional_detail_roles: [part_photo, part_illustration, technical_drawing, dimension_diagram]   # KB heuristic proxy before annotation
+  top_error_refs: 20
+  dominance_share: 0.8
+  min_refs_for_dominance: 2
+stage_c:
+  sample_dev_queries: 24
+  sample_extreme_refs: 12
+  seed: 0
+stage_d:
+  per_pair_per_split_max: 4                            # = the 10B.8 local pages (GT-side error images)
+  controls: same_number_from_confuser_gt               # GT = confuser type, same split, seed 0
+  seed: 0
+stage_e:
+  near_duplicate: {dhash_max_hamming: 6, siglip2_cosine: 0.97}
+reference_index:                                       # built only after the 373-reference human review (not in this phase)
+  include_whole: {category_validity: [correct], retrieval_usage: [whole_image]}
+  include_detail: {category_validity: [correct], retrieval_usage: [detail_only]}
+  hold: {category_validity: [suspicious, uncertain], retrieval_usage: [review_required]}
+  exclude: {category_validity: [incorrect], retrieval_usage: [exclude]}
