@@ -71,7 +71,7 @@ def trackA_section(c5) -> list[str]:
     qm = read_json(resolve_path("retrieval/phase10b6_dev_v2/trackA/qwen_manifest.json"))
     r03 = {r["image_id"]: r for r in read_json(resolve_path("retrieval/phase10b1_dev_v2/loc/R03_queries.json"))["results"]}
     _, c3 = c5.r3()
-    meth = ("A00", "A01", "A03", "A06", "F-T02", "F-R03", "F-Qwen", "T10-Qwen")
+    meth = ("A00", "A01", "A03", "A06", "F-T02", "F-R03", "F-Qwen", "T10-Qwen") + (("A04", "A07") if "step3" in E else ())
     rows = []
     for s, v in E["per_image"].items():
         j = c3.cache_rows.index(v["topcam_row"])

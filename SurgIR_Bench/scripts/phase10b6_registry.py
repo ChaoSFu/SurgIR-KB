@@ -78,7 +78,11 @@ def main() -> int:
            "F-Qwen-S00": ("RRF(A06, T02), k = 60", "Qwen instrument box", "raw", "S00"),
            "T10-R03": ("F-T02 Top-10 re-ranked with A01 scores (secondary)", "R03 ROI", "raw", "pooled"),
            "T10-Qwen": ("F-T02 Top-10 re-ranked with A03 scores (secondary)", "Qwen instrument box", "raw", "pooled")}
+    if "step3" in TA:                                   # step 3: Qwen boxes on all 373 references
+        ARM.update({"A04": ("Qwen query box + Qwen reference boxes, pooled (step 3)", "Qwen instrument box", "Qwen instrument box", "pooled"),
+                    "A07": ("Qwen query box + Qwen reference boxes, S00 (step 3)", "Qwen instrument box", "Qwen instrument box", "S00")})
     prim = {c.split("-vs-")[0]: (c, v) for c, v in TA["primary"].items()}
+    prim.update({c.split("-vs-")[0]: (c, {**v, "holm_p": v["holm_p_over_2"]}) for c, v in (TA.get("step3") or {}).get("comparisons", {}).items()})
     for n, (desc, qroi, rroi, score) in ARM.items():
         m = TA["methods"][n]
         qwen = "Qwen" in qroi
@@ -109,17 +113,25 @@ def main() -> int:
             rec["extra_metrics"].update({"dL2": v["dL2"]["diff"], "dL2_unique": v["dL2_unique"], "dMRR": v["dMRR"]["diff"], "verdict": v["verdict"]})
         recs.append(rec)
     gate = TA["reference_gate"]
+    s3 = "step3" in TA
+    rm = read_json(resolve_path(cfg["out_dir"]) / "trackA" / "references_manifest.json") if s3 else None
     recs.append({**base, "original_method_id": "TRACKA-STEP3-REFERENCE-GROUNDING", "canonical_method_name": "Phase 10B.6 Track A reference grounding (A04 / A07)",
-                 "method_family": "zero-shot VLM grounding + global visual retrieval", "status": "NOT_EXECUTED", "verification_status": "NOT_AVAILABLE",
+                 "method_family": "zero-shot VLM grounding + global visual retrieval", "experiment_role": "ENGINEERING_TEST" if s3 else "DIAGNOSTIC",
+                 "status": "COMPLETED" if s3 else "NOT_EXECUTED", "verification_status": "VERIFIED_ARTIFACT" if s3 else "NOT_AVAILABLE",
+                 "llm_api_calls": rm["latency"]["qwen_new_calls"] if s3 else 0, "vlm_latency_ms_per_call": rm["latency"]["qwen_ms_median"] if s3 else None,
+                 "hardware": "NVIDIA A100 (GPU server) + Mac MPS" if s3 else "Mac MPS",
                  "method_description": "Qwen instrument box on the remaining 343 references; A04 / A07", "uses_vlm": True, "training_regime": "ZERO_SHOT",
                  "vlm_model": "Qwen3.5-9B (local snapshot)", "candidate_space": "KB94", "n_candidate_types": 94, "n_reference_images": 373, "n_records": 124,
                  "n_unique_images": 94, "metric_level": "RECORD", "evaluation_protocol": "protocol section 1.6 reference gate",
                  "evaluation_file": WT + "reports/phase10b6_trackA_eval.json", "source_file": WT + "reports/phase10b6_trackA_eval.json",
-                 "source_sha256": sha256_file(fta), "source_line_or_json_key": "reference_gate", "extra_metrics": {f"gate_{k}": v for k, v in gate.items()},
-                 "leaderboard_exclusion_reason": "not executed",
-                 "notes": "frozen gate passed (G1 on a point estimate; P1 interval includes 0); step 3 awaits the owner's server run"})
+                 "source_sha256": sha256_file(fta), "source_line_or_json_key": "reference_gate",
+                 "extra_metrics": {f"gate_{k}": v for k, v in gate.items()} | ({"reference_fallback_rate": rm["fallback_rate"], "reference_box_area_share_median": rm["box_area_share"]["median"],
+                                                                                 "reference_box_area_below_0.90": rm["box_area_share"]["below_0.90"], "cache_hits": rm["latency"]["cache_hits"]} if s3 else {}),
+                 "leaderboard_exclusion_reason": "grounding run record (metrics in the A04 / A07 records)" if s3 else "not executed",
+                 "notes": ("reference grounding run after the frozen gate passed (G1 on a point estimate); 343 new calls, 15 / 373 full-image fallbacks"
+                           if s3 else "frozen gate passed (G1 on a point estimate; P1 interval includes 0); step 3 awaits the owner's server run")})
     out = {"schema": "surgir-experiment-result/v1",
-           "phase": {"code": "P10B6", "order": 39, "label": "Phase 10B.6 semantic global grounding and region-aware visual retrieval (steps 1-2)",
+           "phase": {"code": "P10B6", "order": 39, "label": "Phase 10B.6 semantic global grounding and region-aware visual retrieval (steps 1-3)",
                      "branch": "research/phase10b6-semantic-visual-retrieval", "results_commit": a.results_commit, "date": "2026-12-13",
                      "protocol": "SurgIR_Bench/docs/phase10b6_protocol.md", "report": "reports/phase10b6_final_summary.md", "config": "SurgIR_Bench/configs/phase10b6.yaml",
                      "hypothesis": "H1 Qwen whole-instrument grounding improves visual retrieval; H2 region tokens inside the whole ROI beat working-end crops",
@@ -130,8 +142,10 @@ def main() -> int:
                                  f"{win['gt_vs_other']['B06-h']['win']}) and do not complement the whole ROI (B07 {win['gt_vs_other']['B07-q']['win']} / "
                                  f"{win['gt_vs_other']['B07-h']['win']} vs B00 {win['gt_vs_other']['B00']['win']}); Track A: A03 - A01 L2 "
                                  f"{TA['primary']['A03-vs-A01']['dL2']['diff']} (positive trend, not established), F-Qwen - F-T02 "
-                                 f"{TA['primary']['F-Qwen-vs-F-T02']['dL2']['diff']}; reference gate passed"),
-                     "decision": "Track B: no extra discrimination shown (descriptive) -> stop knowledge-guided part localization and local token selection; Track A: positive trend for Qwen query grounding (not established), no gain for the F-T02 integration; step 3 (reference grounding) allowed by the frozen gate, not run",
+                                 f"{TA['primary']['F-Qwen-vs-F-T02']['dL2']['diff']}; reference gate passed; step 3 A04 - A03 "
+                                 f"{(TA.get('step3') or {}).get('comparisons', {}).get('A04-vs-A03', {}).get('dL2', {}).get('diff')} (A04 L2 "
+                                 f"{TA['methods'].get('A04', {}).get('L2_acc')})"),
+                     "decision": "Track B: no extra discrimination shown (descriptive) -> stop knowledge-guided part localization and local token selection; Track A: positive trend for Qwen whole-instrument grounding (query +3.2 pp, query + reference +7.3 pp over query only; not established), no gain for the F-T02 integration (P4); next: pre-register RRF(A04, T02) / A04 Top-10 re-ranking on independent data",
                      "kept": "whole-ROI evidence; Qwen query-grounding visual branch (exploratory)", "dropped": "working-end token selection (descriptive)"},
            "records": recs}
     p = Path(__file__).resolve().parents[2] / "reports" / "phase10b6_registry_summary.json"
