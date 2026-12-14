@@ -1,0 +1,37 @@
+# Phase 10B.8 hierarchical discrimination bottleneck analysis (docs/phase10b8_protocol.md). RETROSPECTIVE DIAGNOSTIC.
+# Frozen before any new metric is computed. Reuses saved rankings / scores / GT only: no model inference, no Qwen call, no training,
+# no fusion-weight search, no KB change; dev_v2 and test_v2 reported separately; TopCam-only; no HOSPI, no SideView.
+splits:
+  dev: {path: benchmark/splits/dev_v2_seed42.json, name: dev_v2, n: 124}
+  test: {path: benchmark/splits/test_v2_seed42.json, name: test_v2, sha256: 177712d3478b53079eaf93405dfe54ff49e19faf4f18ce422a3449ee24db7c7f, n: 516}
+frozen_10b7:                                           # Phase 10B.7 outputs (sha256 prefixes checked before use)
+  dev: {dir: retrieval/phase10b7_test_v2/dev, rank_manifest: a5dc588a2099fd91, type_scores: 22b9f9d2723beff4, query_features: 3ace43f5ed8d8dd9}
+  test: {dir: retrieval/phase10b7_test_v2/test, rank_manifest: 82b785b806d9d966, type_scores: d25264382c9e93b6, query_features: 8f371bae6c58f095}
+knowledge:
+  attribute_index: {path: retrieval/phase10b3_dev_v2/knowledge/attribute_index.jsonl, sha256: aef9bc543c2a35b5}    # 10B.3 KB v1 attribute index
+  type_pairs: {path: retrieval/phase10b3_dev_v2/knowledge/pairs.json, sha256: 8b0dc5029f5c5651}                 # 10B.3 type-pair differences
+  discriminative_cards: {path: ../data/knowledge_cards/discriminative_cards.jsonl, sha256: e161c2b5f703887d}    # KB v1 type_vs_type cards
+phase8: {dir: retrieval/phase8_dev_v2, texts_sha256: ba29092fee992026, text_cache_key: d853e66a8737d8ff}       # cached text embeddings
+methods_d01: [C00, C01, C02, C04, C05, C06, C07, C10, C11]          # 10B.7 ids; C09 / C11 also inside the F-T02 Top-10 scope
+candidate_scope_methods: [C09, C11]                                 # re-rank only the F-T02 Top-10
+branches_d02:                                                       # score branch -> source; rank branches use -rank
+  raw_i2i: {score: A00}
+  qwen_i2i_query: {score: A03}
+  qwen_i2i_both: {score: A04}
+  name_only_i2t: {score: K00}
+  name_alias_i2t: {score: T02}
+  discriminative_i2t: {text_arm: T06}                               # Phase 8 T06: names + aliases + discriminative attributes only (cached)
+  contrastive_i2t: {text_arm: T07}                                  # Phase 8 T07: + contrastive same-family text (cached)
+  f_t02: {rank: C07}
+  r14: {rank: C06}
+d03_probe: {family_from: C10, rank_of: C07, unknown_family: no_filter}   # exploratory hierarchical probe; no gate / threshold search
+focus_pairs:                                                        # evaluation types (GT -> confuser); the observed top pairs are added
+  - [type:mayo_hegar_needle_holder, type:webster_needle_holder]
+  - [type:debakey_atraumatic_forceps, merged:standard_dressing_forceps+standard_tissue_forceps_toothed]
+  - [type:kelly_hemostatic_forceps, type:crile_hemostatic_forceps]
+observed_top_pairs: {per_split: 8, methods: [C07, C05, C10]}        # by combined error count
+thresholds:
+  effective_within_family_top1: 0.70                                # "existing representation separates within family" (decision 7 / 8)
+  practical_gain_pp: 3.0
+  min_pair_queries: 3                                               # pair-level branch statistics need >= 3 GT queries
+evaluation: {n_resamples: 10000, seed: 0, cluster_primary: unique_topcam_image, cluster_sensitivity: duplicate_group}
