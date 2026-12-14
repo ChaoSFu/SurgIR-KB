@@ -97,14 +97,14 @@ header{position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc;paddin
 <div id="modal"><div class="bar"><button data-z="fit">适应窗口</button><button data-z="1">1×（原始像素）</button><button data-z="2">2×</button><button data-z="4">4×</button><button id="close">关闭 (Esc)</button><span id="mcap"></span></div><div class="view"><img id="mimg"></div></div>
 <script>
 const D=__DATA__;const KEY="p10b9_ref_review_"+D.manifest.slice(0,16);
-let S=JSON.parse(localStorage.getItem(KEY)||"{}");
+let LS=null;try{LS=window.localStorage;LS.getItem("x")}catch(e){LS=null}let S=JSON.parse((LS&&LS.getItem(KEY))||"{}");
 const LBL={category_validity:"类别是否正确",image_scope:"图像范围",instrument_count:"器械数量",articulation_state:"张合状态",viewpoint:"视角",image_type:"图像类型",key_structure_visibility:"关键结构可见性",retrieval_usage:"检索用途建议"};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function save(){localStorage.setItem(KEY,JSON.stringify(S));prog()}
+function save(){if(LS){try{LS.setItem(KEY,JSON.stringify(S))}catch(e){}}else{document.getElementById("prog").title="本地存储不可用：请定期导出 JSON"}prog()}
 function prog(){const n=D.rows.filter(r=>(S[r.rid]||{}).done).length;document.getElementById("prog").textContent=`已完成 ${n} / ${D.rows.length}`}
 function card(r){const a=S[r.rid]||{};const d=document.createElement("div");d.className="card"+(a.done?" done":"")+(r.priority?" pri":"");d.id=r.rid;
  const prods=r.products.map(p=>`<div>${esc(p.manufacturer)} ${esc(p.sku)}：<b>${esc(p.original_name)}</b><br><span class="small">名称规则 ${esc(p.matched_pattern)}（${esc(p.matched_on)}，置信度 ${esc(p.mapping_confidence)}，${esc(p.mapping_status)}）${p.product_url?` · <a href="${esc(p.product_url)}" target="_blank" rel="noreferrer">产品页</a>`:""}</span></div>`).join("");
- const dups=r.duplicates.length?r.duplicates.map(x=>`<span class="tag">${x.exact?"完全重复":"近重复"}：<a href="#${x.other}">${x.other}</a>（${esc(x.other_type.replace("type:",""))}；dHash ${x.dhash_min_hamming}，cos ${x.siglip2_max_cosine}）</span>`).join(" "):"无";
+ const dups=r.duplicates.length?r.duplicates.map(x=>`<span class="tag">${({exact:"完全重复",near_identical:"近乎相同",possible_same_source:"可能同源（需核验）"})[x.tier]||x.tier}：<a href="#${x.other}">${x.other}</a>（${esc(x.other_type.replace("type:",""))}；像素相关 ${x.pixel_corr}，SigLIP2 cos ${x.siglip2_max_cosine}）</span>`).join(" "):"无";
  let f="";for(const k in D.fields){f+=`<div class="row" title="${esc(D.meaning[k])}"><b>${LBL[k]}</b>`+D.fields[k].map(v=>`<label><input type="radio" name="${r.rid}_${k}" value="${v}" ${a[k]===v?"checked":""}>${v}</label>`).join("")+"</div>"}
  d.innerHTML=`<div class="imgs"><img src="${esc(r.src)}" data-cap="${r.rid} 原图 ${r.size[0]}×${r.size[1]}" loading="lazy"><div class="crop small">Qwen 器械框裁剪 ${r.crop_size[0]}×${r.crop_size[1]}${r.crop_fallback?"（回退为整图："+esc(r.crop_fallback)+"）":""}<img src="${esc(r.crop)}" data-cap="${r.rid} Qwen 裁剪" loading="lazy"></div></div>
  <div class="meta"><table><tr><td>Reference ID</td><td><b>${r.rid}</b>　<span class="small">${esc(r.image_id)}</span></td></tr>

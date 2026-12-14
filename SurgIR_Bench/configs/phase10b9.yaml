@@ -34,7 +34,12 @@ stage_a:
   global_roles: [global_photo, global_illustration]
   extreme_aspect: 4.0
   low_resolution_short_side: 128
-  near_duplicate: {dhash_bits: 64, max_hamming: 6, siglip2_cosine: 0.97, rotations: [0, 90, 180, 270]}
+  near_duplicate: {dhash_bits: 64, max_hamming: 6, siglip2_cosine: 0.97, rotations: [0, 90, 180, 270]}   # candidate filter (frozen)
+  duplicate_confirmation:                              # revision R1 (protocol section 8): the frozen filter alone is not specific
+    pixel_size: 128                                    # grayscale, both images resized to 128 x 128, best of the 4 rotations
+    max_aspect_ratio_change: 1.10
+    near_identical_corr: 0.95
+    possible_same_source_corr: 0.80
 stage_b:
   branches: {A00: {query: raw, refs: raw}, A04: {query: qwen, refs: qwen}}   # = 10B.7 A00 / A04 (max over rotations and references)
   provisional_detail_roles: [part_photo, part_illustration, technical_drawing, dimension_diagram]   # KB heuristic proxy before annotation

@@ -27,6 +27,17 @@ def test_dhash_rotation_invariance_and_distance():
     assert K.hamming(0b1011, 0b0001) == 2
 
 
+def test_pixel_corr_and_aspect_change_r1():
+    from PIL import Image
+    rng = np.random.default_rng(2)
+    a = Image.fromarray((rng.random((40, 120, 3)) * 255).astype(np.uint8))
+    assert K.pixel_corr(a.transpose(Image.Transpose.ROTATE_90), a) == pytest.approx(1.0, abs=1e-6)   # rotated copy
+    b = Image.fromarray((rng.random((40, 120, 3)) * 255).astype(np.uint8))
+    assert K.pixel_corr(a, b) < 0.5
+    assert K.aspect_change((120, 40), (40, 120)) == pytest.approx(1.0)
+    assert K.aspect_change((100, 100), (200, 100)) == pytest.approx(2.0)
+
+
 def test_stretch_and_box_mapping():
     s = K.stretch(800, 100)
     assert s["anisotropy"] == pytest.approx(8.0)

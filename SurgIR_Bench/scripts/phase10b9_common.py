@@ -98,6 +98,26 @@ def dhash_rotations(im, bits: int = 64) -> list[int]:
     return [dhash(im if o is None else im.transpose(o), bits) for o in ops]
 
 
+def pixel_corr(ia, ib, size: int = 128) -> float:
+    """Grayscale pixel correlation of two images resized to size x size, best of the 4 rotations of ia (revision R1)."""
+    from PIL import Image
+    ops = [None, Image.Transpose.ROTATE_90, Image.Transpose.ROTATE_180, Image.Transpose.ROTATE_270]
+    b = np.asarray(ib.convert("L").resize((size, size), Image.BILINEAR), dtype=float).ravel()
+    best = -1.0
+    for o in ops:
+        x = ia.convert("L") if o is None else ia.convert("L").transpose(o)
+        x = np.asarray(x.resize((size, size), Image.BILINEAR), dtype=float).ravel()
+        if x.std() > 0 and b.std() > 0:
+            best = max(best, float(np.corrcoef(x, b)[0, 1]))
+    return best
+
+
+def aspect_change(sa, sb) -> float:
+    """Ratio of the two images' long / short side ratios (>= 1; rotation-invariant)."""
+    xa, xb = max(sa) / min(sa), max(sb) / min(sb)
+    return max(xa, xb) / min(xa, xb)
+
+
 def hamming(a: int, b: int) -> int:
     return bin(a ^ b).count("1")
 

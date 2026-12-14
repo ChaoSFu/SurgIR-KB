@@ -88,6 +88,7 @@ def main() -> int:
     M = np.max(np.einsum("akd,bd->abk", R, R[:, 0, :]), axis=2)
     M = np.maximum(M, M.T)
     nd = c["stage_a"]["near_duplicate"]
+    dc = c["stage_a"]["duplicate_confirmation"]
     pairs = []
     for i in range(len(refs)):
         for j in range(i + 1, len(refs)):
@@ -98,10 +99,17 @@ def main() -> int:
                 continue
             exact = same_sha or (pix[i].size == pix[j].size and np.array_equal(np.asarray(pix[i]), np.asarray(pix[j])))
             ti, tj = refs[i]["type_id"], refs[j]["type_id"]
+            ac = K.aspect_change(refs[i]["size"], refs[j]["size"])
+            pc = K.pixel_corr(pix[i], pix[j], dc["pixel_size"])
+            tier = ("exact" if exact else "near_identical" if (ac <= dc["max_aspect_ratio_change"] and pc >= dc["near_identical_corr"])
+                    else "possible_same_source" if (ac <= dc["max_aspect_ratio_change"] and pc >= dc["possible_same_source_corr"])
+                    else "similar_appearance" if cos >= nd["siglip2_cosine"] else "hash_only")
             pairs.append({"a": refs[i]["rid"], "b": refs[j]["rid"], "type_a": ti, "type_b": tj, "same_type": ti == tj,
                           "same_eval_type": ev.get(ti, ti) == ev.get(tj, tj), "exact": bool(exact), "dhash_min_hamming": hd,
-                          "siglip2_max_cosine": round(cos, 4), "by_dhash": hd <= nd["max_hamming"], "by_siglip2": cos >= nd["siglip2_cosine"]})
-    cross = {p[k] for p in pairs if not p["same_type"] for k in ("a", "b")}
+                          "siglip2_max_cosine": round(cos, 4), "by_dhash": hd <= nd["max_hamming"], "by_siglip2": cos >= nd["siglip2_cosine"],
+                          "aspect_change": round(ac, 4), "pixel_corr": round(pc, 4), "tier": tier})
+    CONFIRMED = ("exact", "near_identical", "possible_same_source")
+    cross = {p[k] for p in pairs if not p["same_type"] and p["tier"] in CONFIRMED for k in ("a", "b")}
     # ---- rule matches, flags
     for r in refs:
         hits = name_rule_matches([p["original_name"] for p in r["products"]])
@@ -110,8 +118,11 @@ def main() -> int:
         r["family"] = l1.get(r["eval_type"])
         r["aspect"] = round(max(r["size"]) / max(1, min(r["size"])), 3)
         r["flags"] = flags_for(r, c, merged, hits, r["rid"] in cross)
-        r["duplicates"] = [{"other": p["b"] if p["a"] == r["rid"] else p["a"], **{k: p[k] for k in ("same_type", "exact", "dhash_min_hamming", "siglip2_max_cosine")}}
-                           for p in pairs if r["rid"] in (p["a"], p["b"])]
+        r["duplicates"] = [{"other": p["b"] if p["a"] == r["rid"] else p["a"],
+                            **{k: p[k] for k in ("same_type", "exact", "tier", "pixel_corr", "dhash_min_hamming", "siglip2_max_cosine")}}
+                           for p in pairs if r["rid"] in (p["a"], p["b"]) and p["tier"] in CONFIRMED]
+        r["similar_appearance"] = sorted((p["b"] if p["a"] == r["rid"] else p["a"]) for p in pairs
+                                         if r["rid"] in (p["a"], p["b"]) and p["tier"] == "similar_appearance")
     by_type = collections.defaultdict(list)
     for r in refs:
         by_type[r["type_id"]].append(r)
@@ -119,7 +130,7 @@ def main() -> int:
     pri = c["stage_a"]["priority_types"]
     out = {"stage": "p10b9_reference_audit", "created_at": utc_now(), "n_references": len(refs), "n_types": len(by_type),
            "ground_truth_read": False, "retrieval_results_read": False,
-           "near_duplicate_rule": nd, "duplicate_pairs": pairs,
+           "near_duplicate_rule": nd, "duplicate_confirmation": dc, "duplicate_pairs": [p for p in pairs if p["tier"] != "hash_only"],
            "summary": {"flag_counts": dict(flag_counts),
                        "source_type": dict(collections.Counter(r["source_type"] for r in refs)),
                        "modality": dict(collections.Counter(r["modality"] for r in refs)),
@@ -129,13 +140,16 @@ def main() -> int:
                        "mapping_status": dict(collections.Counter(p["mapping_status"] for r in refs for p in r["products"])),
                        "refs_per_type": dict(collections.Counter(len(v) for v in by_type.values())),
                        "aspect": K.summary([r["aspect"] for r in refs]), "short_side": K.summary([min(r["size"]) for r in refs]),
-                       "exact_duplicate_pairs": sum(p["exact"] for p in pairs), "cross_type_pairs": sum(not p["same_type"] for p in pairs),
-                       "cross_eval_type_pairs": sum(not p["same_eval_type"] for p in pairs)},
+                       "candidate_pairs_frozen_rule": len(pairs), "candidates_by_dhash": sum(p["by_dhash"] for p in pairs),
+                       "candidates_by_siglip2": sum(p["by_siglip2"] for p in pairs),
+                       "tiers": {t: {"pairs": sum(p["tier"] == t for p in pairs), "cross_type": sum(p["tier"] == t and not p["same_type"] for p in pairs),
+                                     "cross_eval_type": sum(p["tier"] == t and not p["same_eval_type"] for p in pairs)}
+                                 for t in ("exact", "near_identical", "possible_same_source", "similar_appearance", "hash_only")}},
            "priority_types": {t: {"n": len(by_type[t]), "rids": [r["rid"] for r in by_type[t]],
                                   "flag_counts": dict(collections.Counter(f for r in by_type[t] for f in r["flags"]))} for t in pri},
            "references": refs}
     K.write(resolve_path("reports/phase10b9_reference_audit.json"), out)
-    print(len(refs), "references;", len(pairs), "duplicate pairs (", sum(p["exact"] for p in pairs), "exact,", len(cross), "refs in cross-type pairs )")
+    print(len(refs), "references;", len(pairs), "candidate pairs;", out["summary"]["tiers"], ";", len(cross), "refs in confirmed cross-type pairs")
     print(dict(flag_counts))
     return 0
 

@@ -124,14 +124,14 @@ header{position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc;paddin
 <label><input type="checkbox" id="todo"> 只看未完成</label><button id="exp">导出 JSON</button><label>导入 <input type="file" id="imp" accept=".json"></label>
 <input id="who" placeholder="标注人（可选）" size="12"><span class="small">不显示 GT 和模型预测；A/B 顺序随机。这些图像曾在 10B.8 回顾性页面中带 GT 出现，结果只作判别性诊断，不是独立盲测准确率。生成于 __GENERATED__</span></header>
 <div id="L"></div><div id="modal"><div class="bar"><button data-z="fit">适应窗口</button><button data-z="1">1×（原始像素）</button><button data-z="2">2×</button><button data-z="4">4×</button><button id="close">关闭 (Esc)</button> <span id="mcap"></span></div><div class="view"><img id="mimg"></div></div>
-<script>const D=__DATA__;const KEY="p10b9_visual_"+D.manifest.slice(0,16);let S=JSON.parse(localStorage.getItem(KEY)||"{}");
+<script>const D=__DATA__;const KEY="p10b9_visual_"+D.manifest.slice(0,16);let LS=null;try{LS=window.localStorage;LS.getItem("x")}catch(e){LS=null}let S=JSON.parse((LS&&LS.getItem(KEY))||"{}");
 const F={choice:["A","B","both_possible","neither","uncertain"],whole_form_distinguishable:["yes","no","uncertain"],local_structure_distinguishable:["yes","no","uncertain"],
 needs_higher_resolution:["yes","no","uncertain"],needs_other_view:["yes","no","uncertain"],missing_correct_reference:["yes","no","uncertain"],needs_expert_knowledge:["yes","no","uncertain"]};
 const LB={choice:"查询图属于",whole_form_distinguishable:"能否从整体形态区分",local_structure_distinguishable:"能否从局部结构区分",needs_higher_resolution:"是否需要更高分辨率",
 needs_other_view:"是否需要另一视角",missing_correct_reference:"是否缺少正确参考图",needs_expert_knowledge:"是否需要专业判别知识"};
 const VL={A:"A",B:"B",both_possible:"两者都可能",neither:"都不是",uncertain:"不确定",yes:"是",no:"否"};
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function save(){localStorage.setItem(KEY,JSON.stringify(S));prog()}function prog(){document.getElementById("prog").textContent=`已完成 ${D.items.filter(i=>(S[i.id]||{}).done).length} / ${D.items.length}`}
+function save(){if(LS){try{LS.setItem(KEY,JSON.stringify(S))}catch(e){}}else{document.getElementById("prog").title="本地存储不可用：请定期导出 JSON"}prog()}function prog(){document.getElementById("prog").textContent=`已完成 ${D.items.filter(i=>(S[i.id]||{}).done).length} / ${D.items.length}`}
 function cand(k,c){return `<div class="cand"><h4>候选 ${k}：${c.names.map(esc).join(" / ")}</h4>${c.refs.map(r=>`<img src="${esc(r.src)}" data-cap="候选 ${k} · ${r.rid} · ${r.size[0]}×${r.size[1]}" loading="lazy">`).join("")}</div>`}
 function card(it){const a=S[it.id]||{};const d=document.createElement("div");d.className="it"+(a.done?" done":"");
 let f="";for(const k in F)f+=`<div class="row"><b>${LB[k]}</b>${F[k].map(v=>`<label><input type="radio" name="${it.id}_${k}" value="${v}" ${a[k]===v?"checked":""}>${VL[v]}</label>`).join("")}</div>`;

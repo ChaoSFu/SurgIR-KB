@@ -221,7 +221,8 @@ def page(c, ip, qdev, refs, rrows, boxes, rp) -> None:
     def item(key, label, path, crop, we, info):
         im = Image.open(path).convert("RGB")
         roi = im.crop(tuple(int(round(v)) for v in crop))
-        cells = {"raw": os.path.relpath(path, out_dir), "roi": save(roi, f"{key}_roi.png"), "in_raw": save(model_input(ip, im), f"{key}_in_raw.png"),
+        raw = K.opaque_link(path, A / f"{key}_raw{Path(path).suffix}")     # no class folder in any link
+        cells = {"raw": os.path.relpath(raw, out_dir), "roi": save(roi, f"{key}_roi.png"), "in_raw": save(model_input(ip, im), f"{key}_in_raw.png"),
                  "in_roi": save(model_input(ip, roi), f"{key}_in_roi.png"), "pad_roi": save(pad_square(roi), f"{key}_pad_roi.png")}
         if we:
             wb = [int(round(v)) for v in we]
