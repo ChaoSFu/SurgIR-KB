@@ -1968,6 +1968,50 @@ analysis code and tests: 6c36f31, before any new metric.
 * Reports: `reports/phase10b8_final_summary.md` (with `_integrity_audit`, `_family_oracle`, `_intrafamily_discrimination`,
   `_complementarity`, `_confusable_instruments`); registry summary `reports/phase10b8_registry_summary.json`.
 
+## 10zf. Phase 10B.9: reference quality and visual discriminability audit (audit / retrospective diagnostic)
+
+Branch `research/phase10b9-reference-quality-audit` (own worktree, from c83ec57). Protocol `docs/phase10b9_protocol.md`, config, annotation
+schema, code and tests: 0f4c8af, before any audit statistic; revision R1 (duplicate confirmation) before any report.
+* **Not done.** No training, new Qwen call, HOSPI, new fusion or recognition experiment, KB change, reference deletion or new test
+  evaluation. All test_v2 numbers are retrospective.
+
+```bash
+../.venv/bin/python scripts/phase10b9_reference_audit.py         # Stage A: provenance, check items, duplicates (R1)
+../.venv/bin/python scripts/phase10b9_reference_html.py          # local blind review page for the 373 references (never committed)
+../.venv/bin/python scripts/phase10b9_matching.py --split dev    # Stage B (also --split test; --annotations after the human review)
+../.venv/bin/python scripts/phase10b9_preprocess.py              # Stage C: processor audit, geometry, local page
+../.venv/bin/python scripts/phase10b9_visual_audit_html.py       # Stage D: original-resolution blind A/B page + local key
+../.venv/bin/python scripts/phase10b9_data_audit.py              # Stage E: data feasibility
+../.venv/bin/python scripts/phase10b9_reference_index.py --annotations <export.json>   # new index, only after the full human review
+```
+
+* **Stage A.**
+  * KB role heuristics call all 373 references "global", and none of the 696 product-to-type mappings is human-reviewed.
+  * Several priority-type references carry product names of other instruments (to be confirmed on the page): Adson-Baby
+    ligature forceps under Adson; Kocher goitre forceps and Ochsner thread forceps under Kocher; Collin / Lister / Waugh under
+    standard dressing.
+  * Duplicates (R1): 2 near-identical cross-type catalogue drawings (F098 / F164, F190 / F353).
+* **Stage B.**
+  * Raw-image I2I (A00) errors come from a few hub references: on test the top 10 references give 97% of the errors, and F095
+    (Crile) alone gives 157 / 297.
+  * 85% of A00 winners are square, against 20% of the pool. Square references are Sklar web images, so aspect and source are
+    confounded.
+  * One reference usually decides a type score; Adson's score is mostly F006 (the Adson-Baby product).
+* **Stage C.** The SigLIP2 processor resizes to 384 x 384 without keeping the aspect ratio.
+  * 67% of the references are stretched at least 2x; TopCam queries are not stretched.
+  * The working end covers about 20 of 576 tokens in the raw query input.
+* **Stage D.** 117 blind A/B items (104 unique query images) for the 11 confusion pairs, at original resolution. The answer key is
+  kept in a separate file. The images are retrospective, so the page is no independent blind test.
+* **Stage E.**
+  * dev_v2 and test_v2 were split within class folders: all 47 folders are in both splits, and 322 / 382 test images have a dev
+    image with SigLIP2 cos >= 0.97.
+  * 9 / 23 types have a single folder. Instance-disjoint metric learning is not possible on UFG-SIC; new instance-level
+    evaluation images are needed.
+* **Next step (owner).** Annotate the 373 references and the A/B page; then build the new reference index. No KB change.
+* Reports: `reports/phase10b9_reference_provenance_audit.md`, `_reference_matching_diagnosis.md`, `_preprocessing_audit.md`,
+  `_training_data_audit.md`; schema `reports/phase10b9_reference_annotation_schema.json`; registry summary
+  `reports/phase10b9_registry_summary.json`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -2005,6 +2049,7 @@ analysis code and tests: 6c36f31, before any new metric.
 | Phase 10B.6, semantic global grounding and region-aware retrieval, step 1 (§10zc) | protocol frozen; Track B run on the 60 pilot images (Mac MPS, 2026-12-13), descriptive: working-end tokens inside the whole ROI beat crops (B04 0.644 / 0.674 vs B02 0.485 / 0.510) but not size-matched random tokens and do not complement the whole ROI (B07 < B00); Track A query grounding run (64 Qwen calls on one A100, 2026-12-13): Qwen query box vs R03 L2 +3.2 pp (positive trend, not established; L1 0.871 vs 0.758), F-Qwen not above F-T02 in L2 (0.395 vs 0.419), secondary Top-10 re-ranking 0.460; reference gate passed; step 3 (343 reference calls): Qwen boxes on both sides A04 L2 0.379 (+7.3 pp over query-only, not established). No test_v2 / HOSPI / SideView |
 | Phase 10B.7, semantic grounding-enhanced multimodal retrieval (§10zd) | frozen methods run once on test_v2 TopCam-only (378 Qwen calls on one A100, 2026-12-14; test_v2 used before): C10 RRF(A04, T02) vs F-T02 L2 -5.2 pp [-10.4, 0.0], C11 Top-10 + A04 -0.4 pp: no improvement; A04 vs raw I2I +12.0 pp (established); C10 / C11 not adopted. No HOSPI / SideView |
 | Phase 10B.8, hierarchical discrimination bottleneck analysis (§10ze) | retrospective diagnostic on the frozen 10B.7 dev / test rankings (no model inference, 2026-12-14): bottleneck is within-family discrimination (F-T02 0.382 -> 0.434 under the GT family; best within-family top-1 0.434 < 0.70; recall 0.911 / union 0.986); KB covers 1 / 11 frequent confusions; recommendation: new fine-grained visual representation, not more RRF branches. No HOSPI / SideView |
+| Phase 10B.9, reference quality and visual discriminability audit (§10zf) | audit pages and reports (no model inference, 2026-12-14): A00 errors driven by a few square hub references (top 10 = 97% of test errors); SigLIP2 resize stretches 67% of references >= 2x; dev / test share all 47 class folders; several priority-type references named after other instruments; **human review of the 373 references and the A/B page pending**; no KB change, no training |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
