@@ -1,0 +1,63 @@
+# Phase 10B.7 semantic grounding-enhanced multimodal retrieval (docs/phase10b7_protocol.md).
+# Frozen before any Stage-0 audit output, any test_v2 Qwen call, any test_v2 method output and any test_v2 GT read.
+# Everything below is copied from Phase 10B.2 / 10B.6; nothing is tuned on test_v2. TopCam-only; no HOSPI, no SideView.
+encoder_settings: configs/retrieval_stage3.yaml        # SigLIP2 base-patch16-384 @ f775b65a (frozen)
+localization_config: configs/phase10b1_localization.yaml   # R03 (gfg_v2) parameters, unchanged
+splits:
+  test: {path: benchmark/splits/test_v2_seed42.json, name: test_v2, sha256: 177712d3478b53079eaf93405dfe54ff49e19faf4f18ce422a3449ee24db7c7f, n: 516}
+  dev: {path: benchmark/splits/dev_v2_seed42.json, name: dev_v2, n: 124}           # Stage-1 engineering verification only
+view: topCam
+out_dir: retrieval/phase10b7_test_v2
+expected: {kb_v1_sha256_prefix: 7ffc2306, fineg_content_hash_prefix: 51316b15, references: 373, types: 94}
+
+query_features:                                        # frozen pooled original-image features (topCam key only)
+  dev: retrieval/diag_dev_v2/_cache/stage3
+  test: retrieval/confirm_test_v2/_cache
+phase8: {dir: retrieval/phase8_dev_v2, text_arm: T02, zero_shot_arm: K00, text_cache_key: d853e66a8737d8ff, rrf_k: 60}
+reference_features:
+  raw: R12b rotated-reference cache (frozen_r14.load_assets R)          # = P00 pooled (max diff 1.2e-6, 10B.6 audit)
+  raw_p00: retrieval/phase10a_dev_v2/native/pairs.npz                  # ref_pooled: used by C03 (as A01 / 10B.2 G_rot)
+  qwen: {path: retrieval/phase10b6_dev_v2/trackA/type_scores_refs.npz, sha256: a729194aab6b608a, key: ref_pooled}   # 10B.6 step 3
+reference_grounding:                                   # 10B.6 step 3, reused (no new reference call)
+  manifest: {path: retrieval/phase10b6_dev_v2/grounding_refs/reference_manifest.json, sha256: f4fa1223ed7f20b5}
+  pilot: {path: retrieval/phase10b6_dev_v2/grounding_refs/pilot.json, sha256: 4c0cdd41ca42e26f}
+  parsed: {path: retrieval/phase10b6_dev_v2/grounding_refs/pilot_parsed_a2.json, sha256: 3108646d9a3cb516}
+  references_manifest: {path: retrieval/phase10b6_dev_v2/trackA/references_manifest.json, sha256: 8ebbd42617f37c06}
+query_grounding:
+  dev: {pilot: retrieval/phase10b6_dev_v2/grounding/pilot.json, parsed: retrieval/phase10b6_dev_v2/grounding/pilot_parsed_a2.json,
+        manifest: retrieval/phase10b6_dev_v2/grounding/query_manifest.json}
+  test: {pilot: retrieval/phase10b7_test_v2/grounding/pilot.json, parsed: retrieval/phase10b7_test_v2/grounding/pilot_parsed_a2.json,
+         manifest: retrieval/phase10b7_test_v2/grounding/query_manifest.json}
+  runner: scripts/run_phase10b4_grounding.py           # unchanged: A1 letterbox, frozen prompt / decoding, shared call cache
+  shared_cache: retrieval/phase10b4_dev_v2/grounding/cache
+  parser: P2                                           # scripts/phase10b4_reparse.py
+  region: instrument
+  fallback: full_image                                 # run_phase10b6_trackA.qwen_box (P2 status OK and non-empty after clipping)
+dev_frozen:                                            # Stage-1 regression targets (dev_v2, GT-free ranking equality)
+  rankings_10b2: retrieval/phase10b2_dev_v2/baselines/rankings   # B00 = K00, B03 = R14 TopCam, B04 = F-T02, T02
+  rankings_10b6: retrieval/phase10b6_dev_v2/trackA/rankings      # A00, A01, A03, A04, F-Qwen, T10-Qwen
+test_frozen:                                           # Stage-3 GT-free regression targets (Phase 10B.0 TopCam-only test rankings)
+  rankings_10b0: retrieval/phase10b0_test_v2/test/rankings       # T01__top = R12b (C02), T03__top = R14 (C06), T04__top = T02 (C01), T05__top = F-T02 (C07)
+methods:
+  C00: {name: SigLIP2 name-only zero-shot, rule: K00}
+  C01: {name: T02 name + alias I2T, rule: T02}
+  C02: {name: A00 raw I2I, rule: "raw query x raw references, pooled"}
+  C03: {name: A01 R03 query + raw reference, rule: "R03 ROI query x raw references (P00 pooled), pooled"}
+  C04: {name: A03 Qwen query + raw reference, rule: "Qwen box query x raw references, pooled"}
+  C05: {name: A04 Qwen query + Qwen reference, rule: "Qwen box query x Qwen box references (10B.6), pooled"}
+  C06: {name: R14 SurgIR-R (TopCam), rule: "views.r14_rows(R12b, R13)"}
+  C07: {name: F-T02, rule: "RRF(C02, C01, k = 60)"}
+  C08: {name: F-Qwen, rule: "RRF(C04, C01, k = 60)"}
+  C09: {name: T10-Qwen, rule: "candidates.rrf_topk(F-T02, C04 scores, top_k = 10, c = 60)"}
+  C10: {name: F-Qwen-QR, rule: "RRF(C05, C01, k = 60)", new: true}
+  C11: {name: T10-Qwen-QR, rule: "candidates.rrf_topk(F-T02, C05 scores, top_k = 10, c = 60)", new: true}
+reference_angles: [0, 90, 180, 270]
+type_score: rotation_max_then_type_max
+evaluation:
+  n_resamples: 10000
+  seed: 0
+  cluster_primary: unique_topcam_image                 # sha256 of the TopCam image
+  cluster_sensitivity: [duplicate_group, class, near_duplicate_group]
+  primary: [C10-vs-C07, C11-vs-C07]                    # L2 accuracy; Holm over the 2
+  practical_target_pp: 3.0                             # registered before any test result
+  secondary: [C04-vs-C03, C05-vs-C04, C10-vs-C08, C11-vs-C09, C05-vs-C02]
