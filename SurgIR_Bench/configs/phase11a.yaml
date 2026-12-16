@@ -1,0 +1,40 @@
+# Phase 11A contrastive knowledge construction (docs/phase11a_protocol.md). Frozen before the contrastive KB and any coverage
+# statistic. No training, no new Qwen / VLM / LLM inference, no KB change, no reference deletion, no benchmark rerun.
+pairs:                                   # Phase 10B.8 confusion pairs (evaluation types); order = pair_id
+  P01: {a: type:mayo_hegar_needle_holder, b: type:webster_needle_holder}
+  P02: {a: type:debakey_atraumatic_forceps, b: "merged:standard_dressing_forceps+standard_tissue_forceps_toothed", merged_b: true}
+  P03: {a: type:kelly_hemostatic_forceps, b: type:crile_hemostatic_forceps, priority: true}
+  P04: {a: type:mayo_scissors, b: type:kelly_scissors, flag: ONE_SIDED_DIAGNOSTIC}   # Kelly Scissors: KB only, no UFG-SIC query
+  P05: {a: type:babcock_tissue_forceps, b: type:allis_tissue_forceps, priority: true}
+  P06: {a: type:kocher_hemostatic_forceps, b: type:kelly_hemostatic_forceps, priority: true}
+  P07: {a: type:kelly_hemostatic_forceps, b: type:allis_tissue_forceps, priority: true}
+  P08: {a: type:tonsil_hemostatic_forceps, b: type:kelly_hemostatic_forceps}
+  P09: {a: type:sponge_holding_forceps, b: type:allis_tissue_forceps}
+  P10: {a: type:adson_forceps, b: type:debakey_atraumatic_forceps}
+  P11: {a: type:ferris_smith_forceps, b: type:debakey_atraumatic_forceps}
+sources:
+  kb_v3_releases: [kb_v3_rules_baseline, kb_v3_qwen4max]          # ../data/kb_v3/releases/<name>/{educational_facts,contrastive_cards}.jsonl
+  kb_v3_registry: ../data/kb_v3/manifests/source_registry.jsonl
+  segments: [../data/kb_v3/derived/web/segments.jsonl, ../data/kb_v2/derived/segments.jsonl]
+  kb_v1_facts: ../data/processed/facts.jsonl
+  kb_v1_products: ../data/knowledge_cards/product_cards.jsonl
+  kb_v1_discriminative: ../data/knowledge_cards/discriminative_cards.jsonl
+  kb_v1_type_cards: ../data/knowledge_cards/instrument_type_cards.jsonl
+  attribute_index_10b3: retrieval/phase10b3_dev_v2/knowledge/attribute_index.jsonl
+  g3_facts: ../data/kb_extension_g3/semantic/facts_g3.jsonl
+  g3_supplemental: ../data/kb_extension_g3/semantic/supplemental_attributes_g3.jsonl
+  phase8_texts: retrieval/phase8_dev_v2/texts.json
+  taxonomy: ../configs/taxonomy.yaml                                  # KB v1 naming rules (keyword search uses `match` only)
+  allowed_local_extraction: [allowed, unclear_local_only]            # S06 / S07 / S14 / T10 (not_allowed) are never read
+items:                                                               # Phase 10B.9 frozen A/B items (read only; the key is not read by the pages)
+  key: {path: reports/phase10b9_visual_audit_key.json, sha256: null}  # sha256 recorded at run time (local file)
+  assets_dir: reports/phase10b9_assets/visual
+evidence:
+  normalise: lowercase, unicode NFKC, hyphenated line breaks joined, whitespace collapsed, quotes unified
+  min_quote_chars: 12
+  textbook_keyword_window: sentence                                  # keyword hits are split into sentences on . ; : and line breaks
+statuses: [VERIFIED, NEEDS_HUMAN_REVIEW, CONFLICTING_EVIDENCE, VARIANT_DEPENDENT, NON_VISUAL, NO_VALID_KNOWLEDGE]
+type_level_kinds: [edu_fact, edu_contrast, kb1_type_statement, text_mention]   # kb1 product facts / disc cards / attribute index: product level
+portable:
+  pairs: [P05, P03, P06, P07]
+  reference_closeups: {source: retrieval/phase10b6_dev_v2/grounding_refs/pilot_parsed_a2.json, region: working_end, margin: 0.25}

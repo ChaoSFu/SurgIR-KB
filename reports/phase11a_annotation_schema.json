@@ -1,0 +1,44 @@
+{
+ "schemas": {
+  "phase11a-visual-review/v1": {
+   "produced_by": "phase11a_visual_discrimination_review.html (mode local) and phase11a_priority_pair_review_portable_<pair>.html (mode portable:<pair>)",
+   "items": "the frozen Phase 10B.9 item ids (V001-V117) with the same A / B order; the answer key is never in a page",
+   "fields": {
+    "mode": "local | portable:P03 | portable:P05 | portable:P06 | portable:P07",
+    "page_manifest_sha256": "sha256 of item ids, query sha256, candidate order and attribute ids",
+    "annotator": "required before a stage can be locked",
+    "locks": {"A|B|C|D|E": "ISO time the stage was locked for all items of the page"},
+    "skipped": {"D|E": "ISO time an optional stage was skipped"},
+    "log": "stage lock / skip events in order (stage order effect is part of the record)",
+    "items": {
+     "<item id>": {
+      "A": {"choice": "A | B | UNKNOWN | NEITHER (query + candidate names only)", "note": "free text", "updated_at": "ISO time"},
+      "B": {"obs": {"<attribute_id>": {"value": "one of the attribute's allowed_observed_values (incl. unknown)", "visibility": "clear | partial | not_visible",
+                                         "region": "tip | jaw | shank | joint | handle | whole | other", "reason": "uncertainty reason"}},
+            "choice": "only for pairs without observable attributes (UNKNOWN expected)"},
+      "C": {"choice": "A | B | UNKNOWN | NEITHER after the contrastive knowledge (value-to-candidate mapping) is shown"},
+      "D": {"choice": "A | B | UNKNOWN | NEITHER with candidate reference images and working-end close-ups (optional)"},
+      "E": {"choice": "A | B | UNKNOWN | NEITHER with the side view (optional; local page only)"}
+     }
+    }
+   },
+   "rules": ["Stages are globally gated: a stage opens only after the previous one is complete and locked for every item of the page.",
+             "Locked stages cannot be edited; import only accepts an export of the same page manifest.",
+             "UNKNOWN never means that a feature is absent.",
+             "GT, model predictions and similarities are never shown.",
+             "The items were exposed with GT in the Phase 10B.8 retrospective pages: results are mechanism diagnostics, not an independent blind accuracy."]
+  },
+  "phase11a-knowledge-review/v1": {
+   "produced_by": "phase11a_knowledge_review.html",
+   "fields": {
+    "kb_sha256": "sha256 of the local full contrastive KB the page was built from",
+    "reviewer": "required for export",
+    "reviews": {"<attribute_id or pair_id>": {"decision": "confirm | modify | reject | uncertain", "method": "重读原文 | 专业知识判断 | 查阅新资料 | 其他",
+                                             "revised": "only the edited fields (expected values, verification question, allowed values, visual region, new source)",
+                                             "note": "free text", "reviewer": "name", "reviewed_at": "ISO time"}}
+   },
+   "rules": ["The automatic card content is never overwritten; revisions are stored separately.",
+             "An attribute becomes VERIFIED only through decision = confirm with a method and a reviewer, and only if its automatic status was NEEDS_HUMAN_REVIEW."]
+  }
+ }
+}

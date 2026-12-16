@@ -1,0 +1,51 @@
+{
+ "schema": "phase11a-contrastive-card/v1",
+ "description": "One contrastive knowledge card per Phase 10B.8 confusion pair (reports/phase11a_contrastive_kb.jsonl). Built by SurgIR_Bench/scripts/phase11a_build_kb.py from the assistant draft (SurgIR_Bench/configs/phase11a_contrastive_draft.yaml) and the local evidence pool; the committed file holds no third-party text (source ids, locators and quote sha256 only).",
+ "card_fields": {
+  "pair_id": "P01-P11",
+  "candidate_a / candidate_b": "evaluation types (bp1_taxonomy_v1); a merged evaluation type is listed with its KB member types in candidate_*_kb_types",
+  "flag": "ONE_SIDED_DIAGNOSTIC for P04 (Kelly Scissors has no UFG-SIC query), else null",
+  "priority": "true for P03, P05, P06, P07 (study design priority, not a statement about the knowledge)",
+  "candidate_definitions": "KB type names plus an optional definition text with supporting evidence",
+  "evaluation_type_mapping": "KB type -> evaluation type, incl. the merged dressing / toothed class",
+  "taxonomy_notes": "named variants and mapping issues (Phase 10B.9 provenance audit)",
+  "shared_attributes": "attributes both candidates share (never used as discriminative)",
+  "discriminative_attributes": "see attribute_fields",
+  "non_visual_attributes / variant_dependent_attributes / unknown_or_conflicting_attributes": "documented but not usable as discriminative visual evidence",
+  "source_gaps": "sources that would be needed (no web search in Phase 11A)",
+  "pair_status": "NEEDS_HUMAN_REVIEW when at least one attribute passed the automatic checks, else NO_VALID_KNOWLEDGE",
+  "review_status / reviewer": "set by the human knowledge review only"
+ },
+ "attribute_fields": {
+  "attribute_id": "<pair_id>.<attribute_name>",
+  "attribute_name / label": "machine name / display label",
+  "candidate_a_expected_value / candidate_b_expected_value": "expected value per candidate, as stated by the cited sources",
+  "source_ids": "independent sources behind the attribute (KBv1:<manufacturer> counts as one source)",
+  "supporting_evidence": {"a": "evidence for candidate A", "b": "evidence for candidate B", "contrastive": "sentences naming both candidates",
+                          "evidence_item": "ev_id, kind, source_id, source_type, method (rule / llm / keyword), locator (pdf page / html element / product record), url, level (type_level / contrastive / variant_dependent / product_level), quote_verified, verified_by, quote_sha256, quote_chars; quote text only in the local full file"},
+  "source_location": "the locator of each evidence item",
+  "type_level_validity": "assistant note on whether the sources speak about the whole type",
+  "variant_exceptions": "known products / variants that contradict the expected value",
+  "visual_region": "where to look (e.g. jaw inner surfaces, tips)",
+  "required_viewpoint": "view in which the attribute is observable",
+  "observability_conditions": "conditions under which the attribute can be judged",
+  "verification_question": "question for the name-blind observation stage",
+  "allowed_observed_values": "closed list incl. other / unknown; UNKNOWN never means absent",
+  "value_to_candidate": "observed value -> a / b (used only after the observation stage)",
+  "unknown_conditions": "when the observer must answer unknown",
+  "evidence_gap": "none | absence_not_stated (one candidate's value relies on descriptions that do not mention the feature) | one_sided",
+  "checks": "automatic checks per side: cited, supporting, rejected (quote not verified or type not named / mapped), levels, independent_sources, llm_only",
+  "auto_status / auto_status_reasons": "rule-based status (protocol 3.5)",
+  "review_status": "VERIFIED | NEEDS_HUMAN_REVIEW | CONFLICTING_EVIDENCE | VARIANT_DEPENDENT | NON_VISUAL | NO_VALID_KNOWLEDGE",
+  "reviewer / review_method": "human reviewer and verification method (only the human review can set VERIFIED)"
+ },
+ "status_rules": {
+  "NON_VISUAL": "draft marks the attribute non_visual",
+  "CONFLICTING_EVIDENCE": "draft marks conflicting evidence on a side",
+  "NO_VALID_KNOWLEDGE": "a side has no supporting evidence and there is no supporting contrastive sentence",
+  "VARIANT_DEPENDENT": "a side has product-level evidence only, the draft declares a variant dependency, a merged-type member is unsupported, or no type-level / contrastive evidence exists",
+  "NEEDS_HUMAN_REVIEW": "all automatic checks passed",
+  "VERIFIED": "human review only: confirm + verification method + reviewer, both values backed by verified type-level or contrastive evidence, no conflict, no variant dependency"
+ },
+ "evidence_support_rule": "an evidence item supports a candidate only if its quote is verified in the stored source and the candidate type is mapped by the extraction or named in the quote (KB v1 records are typed by product)"
+}
