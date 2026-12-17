@@ -2046,6 +2046,44 @@ code and tests: 51cba6e, before the KB and any coverage statistic.
 * Reports: `reports/phase11a_final_summary.md` (with `_existing_asset_audit`, `_knowledge_provenance`, `_taxonomy_validity_audit`,
   `_knowledge_coverage`, `_pilot_protocol`, `_independent_evaluation_plan`); KB `reports/phase11a_contrastive_kb.jsonl`.
 
+## 10zh. Phase 11A.1: focused knowledge and visual evidence review (no inference)
+
+Same branch as Phase 11A; protocol, configs, code and tests c791cfd. Protocol `docs/phase11a1_protocol.md` (revision R1: diagnostic `jaw_curvature`), config
+`configs/phase11a1.yaml`, revision overlay `configs/phase11a1_revision.yaml`. Trigger: the researcher's AI-assisted review of the 11A
+pages (not an expert gold standard). No Qwen / VLM / LLM inference, no training, no KB change, no HOSPI; nothing is VERIFIED.
+
+```bash
+../.venv/bin/python scripts/phase11a1_build_kb.py        # KB v1.1 = 11A draft + overlay -> knowledge_version_hash, attribute hashes
+../.venv/bin/python scripts/phase11a1_whitelist.py init  # bind the whitelist (all pending); later: apply --review <export.json>
+../.venv/bin/python scripts/phase11a1_ai_draft.py        # AI-assisted visual review saved as a draft (never a human annotation)
+../.venv/bin/python scripts/phase11a1_composition.py     # P03 + P05 composition (local per item; committed aggregates), power, cost
+../.venv/bin/python scripts/phase11a1_knowledge_html.py  # local knowledge review page bound to the KB version
+../.venv/bin/python scripts/phase11a1_visual_html.py     # local staged page (28 items); --portable: P03 / P05 self-contained pages
+```
+
+* **Knowledge (KB v1.1).** 15 attributes: 9 NEEDS_HUMAN_REVIEW (1 deferred), 6 VARIANT_DEPENDENT, 0 VERIFIED; other 9 pairs unchanged.
+  * P03 serration extent kept as primary (S08 / S09 / Sklar per side, S08 contrast). It now asks about the whole effective gripping
+    surface, has a 4-way serration visibility and rules: partial view -> unknown only. The S05 citation (Kelly vs Rochester) was removed.
+    The jaw / shank ratio is deferred (one vendor source).
+  * P05 jaw_state added. Closure shape reduced to what T02 states and used only when closed. Tip teeth keep the Beasley-Babcock exception
+    (teeth support Allis but do not exclude Babcock; no_teeth vs unknown). Grasping-end geometry is a new exploratory attribute: Babcock
+    side supported, Allis side not described, S01 calls both "slightly rounded".
+  * Six T01 page-13 facts (sponge holding section) were mislabelled as Babcock by the KB v3 rules extraction. 11A did not cite them;
+    11A.1 excludes them; KB v3 untouched.
+* **Whitelist.** 8 attributes, all pending, bound to `knowledge_version_hash` and per-attribute hashes. Changed only from the
+  researcher's review export; stage C and the 11B knowledge conditions use approved attributes only.
+* **Pages (local).** Version-bound knowledge review; staged visual review of the 28 P03 / P05 items. Stage B records jaw_state,
+  jaw_curvature, per-attribute visibility / value / UNKNOWN reason with consistency rules and an optional Oracle ROI. Stage C stays
+  closed until an attribute is approved. Import refuses AI-assisted files and other KB versions.
+* **Composition.** 28 items / 28 images, 6-8 per class, dev 12 / test 16. P03 has one independent folder per class (likely two
+  physical instruments; the Crile folder is curved). P05 has 3 Babcock vs 2 Allis folders. Exact McNemar floor 21.4 pp (P03 alone 50,
+  P05 alone 37.5).
+* **Phase 11B minimal pilot (designed, not run).** Round 1 names / general knowledge / contrastive knowledge / name-blind observation +
+  rule; round 2 full image + cached Qwen ROI. 352-368 main calls plus at most 172 Oracle-ROI calls, about 1.2-2.6 A100 hours, no new
+  grounding calls.
+* Reports: `reports/phase11a1_summary.md` (with `_knowledge_revision`, `_pilot_composition`, `_minimal_pilot_protocol`); KB
+  `reports/phase11a1_contrastive_kb.jsonl`; draft `reports/phase11a1_ai_assisted_visual_review_draft.json`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -2085,6 +2123,7 @@ code and tests: 51cba6e, before the KB and any coverage statistic.
 | Phase 10B.8, hierarchical discrimination bottleneck analysis (§10ze) | retrospective diagnostic on the frozen 10B.7 dev / test rankings (no model inference, 2026-12-14): bottleneck is within-family discrimination (F-T02 0.382 -> 0.434 under the GT family; best within-family top-1 0.434 < 0.70; recall 0.911 / union 0.986); KB covers 1 / 11 frequent confusions; recommendation: new fine-grained visual representation, not more RRF branches. No HOSPI / SideView |
 | Phase 10B.9, reference quality and visual discriminability audit (§10zf) | audit pages and reports (no model inference, 2026-12-14): A00 errors driven by a few square hub references (top 10 = 97% of test errors); SigLIP2 resize stretches 67% of references >= 2x; dev / test share all 47 class folders; several priority-type references named after other instruments; **human review of the 373 references and the A/B page pending**; no KB change, no training |
 | Phase 11A, contrastive knowledge construction (§10zg) | knowledge build and review preparation (no inference, 2026-12-17): evidence pool with quote verification; 11 contrastive cards, 8 candidate attributes in 5 pairs (0 VERIFIED); 64 / 117 items knowledge-supported; local knowledge review, staged visual review and 4 portable pages; Phase 11B pilot (704 Qwen calls) designed, not run; **human knowledge and visual review pending** |
+| Phase 11A.1, focused knowledge and visual evidence review (§10zh) | knowledge revision and review tooling (no inference, 2026-12-17): KB v1.1 with version and attribute hashes (0 VERIFIED); P03 serration extent with visibility rules, ratio deferred; P05 jaw_state, closure shape only when closed, tip teeth with Beasley-Babcock exception, exploratory grasping-end geometry; 6 mislabelled KB v3 facts excluded; whitelist (8, all pending); AI-assisted draft kept apart; version-bound review pages; 28-item P03 / P05 pilot designed (P03 = likely two instruments), not run; **knowledge approval and human visual review pending** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

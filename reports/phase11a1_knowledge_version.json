@@ -1,0 +1,161 @@
+{
+ "schema": "phase11a1-knowledge-version/v1",
+ "version": "11A.1",
+ "label": "KB v1.1 (11A draft + 11A.1 revision overlay)",
+ "created_at": "2026-12-17T12:10:51+00:00",
+ "knowledge_version_hash": "cdc5babc5eacf3599cfc710cf894661a49a3b0a740d04939a501e79683bcdbaf",
+ "hash_method": "sha256 over the canonical JSON (sorted keys) of the public cards in pair order, built_at and knowledge_version_hash removed; attribute_sha256 = sha256 of the public attribute without review fields",
+ "inputs": {
+  "base_draft_sha256": "e3002173fcb7037903d60129b9a77b237c7fe100d4944d9f1e395f46f81d6ecb",
+  "revision_sha256": "7fe9ee2aacaffdcc79d9e33fec7dc33d8d874f09054355ca1e70dfa562b6dc73",
+  "evidence_pool_sha256": "491b747d5cee85bcab0d7fe2738207e12a211f3ceb93f95ac3bb0ff741672d92",
+  "base_config_sha256": "e8b37e2ffb3cb8257a860c54d0a6ed709b3fb3bcc297d63301e7ef7b744fc6a5"
+ },
+ "attribute_status": {
+  "VARIANT_DEPENDENT": 6,
+  "NEEDS_HUMAN_REVIEW": 9
+ },
+ "pair_status": {
+  "P01": "NO_VALID_KNOWLEDGE",
+  "P02": "NO_VALID_KNOWLEDGE",
+  "P03": "NEEDS_HUMAN_REVIEW",
+  "P04": "NO_VALID_KNOWLEDGE",
+  "P05": "NEEDS_HUMAN_REVIEW",
+  "P06": "NEEDS_HUMAN_REVIEW",
+  "P07": "NEEDS_HUMAN_REVIEW",
+  "P08": "NO_VALID_KNOWLEDGE",
+  "P09": "NEEDS_HUMAN_REVIEW",
+  "P10": "NO_VALID_KNOWLEDGE",
+  "P11": "NO_VALID_KNOWLEDGE"
+ },
+ "excluded_evidence": {
+  "ev:8ee10666ad7d": "T01 第 13 页属于 SPONGE HOLDING FORCEP 一节；KB v3 规则抽取沿用了上一节标题，把它标成 Babcock",
+  "ev:6135534afc5d": "同上（T01 第 13 页，海绵钳的钳尖描述）",
+  "ev:3d17fcfa2f89": "同上（T01 第 13 页，海绵钳的钳尖横纹）",
+  "ev:b630f2fae255": "同上（T01 第 13 页，海绵钳的钳叶弯直）",
+  "ev:8d8a3683de60": "同上（T01 第 13 页，海绵钳的钳叶弯直）",
+  "ev:883c9bac0315": "同上（T01 第 13 页，海绵钳的棘轮）"
+ },
+ "attributes": {
+  "P01.jaw_surface": {
+   "attribute_sha256": "06f44b8f17d10544d885c0f83eb24e4c8b1e935e861456701f63e490be8d74ae",
+   "review_status": "VARIANT_DEPENDENT",
+   "auto_status": "VARIANT_DEPENDENT",
+   "proposed_role": "not_in_pilot",
+   "deferred": false,
+   "pair_id": "P01"
+  },
+  "P01.locking_mechanism": {
+   "attribute_sha256": "92b075208ab0b677e970af4a2df355da4ec2dc836aac2a5e6f8299480635b09d",
+   "review_status": "VARIANT_DEPENDENT",
+   "auto_status": "VARIANT_DEPENDENT",
+   "proposed_role": "not_in_pilot",
+   "deferred": false,
+   "pair_id": "P01"
+  },
+  "P02.gripping_surface_pattern": {
+   "attribute_sha256": "7c94fc5bc9549fe4ace584681ae6847b25ad1228a2cbe30f075fd17cef33ca06",
+   "review_status": "VARIANT_DEPENDENT",
+   "auto_status": "VARIANT_DEPENDENT",
+   "proposed_role": "not_in_pilot",
+   "deferred": false,
+   "pair_id": "P02"
+  },
+  "P03.serration_extent": {
+   "attribute_sha256": "315d6a0e6d8978a69f132c7c2f8a1e8af62ae2394d591809479533a8ff2da6b5",
+   "review_status": "NEEDS_HUMAN_REVIEW",
+   "auto_status": "NEEDS_HUMAN_REVIEW",
+   "proposed_role": "primary",
+   "deferred": false,
+   "pair_id": "P03"
+  },
+  "P03.jaw_to_shank_length_ratio": {
+   "attribute_sha256": "155a0cb3bd8edddd21f31f5f90f2f70a8584e69163a0dd2277646e369f9c99c8",
+   "review_status": "NEEDS_HUMAN_REVIEW",
+   "auto_status": "NEEDS_HUMAN_REVIEW",
+   "proposed_role": "excluded",
+   "deferred": true,
+   "pair_id": "P03"
+  },
+  "P04.tip_profile": {
+   "attribute_sha256": "ac2ca2c1b324e22c7872d139f31075f79ad4c61deb5e42b0f813953ff71715be",
+   "review_status": "VARIANT_DEPENDENT",
+   "auto_status": "VARIANT_DEPENDENT",
+   "proposed_role": "not_in_pilot",
+   "deferred": false,
+   "pair_id": "P04"
+  },
+  "P05.jaw_closure_shape": {
+   "attribute_sha256": "163cb5bfd829166f5d2e54f8975961325d8544057c2d66a49b2c4b3265a09998",
+   "review_status": "NEEDS_HUMAN_REVIEW",
+   "auto_status": "NEEDS_HUMAN_REVIEW",
+   "proposed_role": "primary",
+   "deferred": false,
+   "pair_id": "P05"
+  },
+  "P05.tip_teeth": {
+   "attribute_sha256": "4a5ec0ef7cc3ebb84d769ea9cc38a2940ee6fe6f2efeeabb6f406de255b7a91e",
+   "review_status": "NEEDS_HUMAN_REVIEW",
+   "auto_status": "NEEDS_HUMAN_REVIEW",
+   "proposed_role": "primary",
+   "deferred": false,
+   "pair_id": "P05"
+  },
+  "P05.grasping_end_geometry": {
+   "attribute_sha256": "120c5d2ce0dd68b2a782e94b59684f4707ba8fcc6a68772b14690df068a2b1d8",
+   "review_status": "NEEDS_HUMAN_REVIEW",
+   "auto_status": "NEEDS_HUMAN_REVIEW",
+   "proposed_role": "exploratory",
+   "deferred": false,
+   "pair_id": "P05"
+  },
+  "P06.tip_teeth": {
+   "attribute_sha256": "054c223a7c0cad96f1e36b7644b9f005467d4b83c4a2d4f532684cf92b004ca7",
+   "review_status": "NEEDS_HUMAN_REVIEW",
+   "auto_status": "NEEDS_HUMAN_REVIEW",
+   "proposed_role": "not_in_pilot",
+   "deferred": false,
+   "pair_id": "P06"
+  },
+  "P06.serration_extent": {
+   "attribute_sha256": "224059a1e77158ab3615bd1bde351e4a4731044454ab065c72c8c38f8fa0a4cb",
+   "review_status": "NEEDS_HUMAN_REVIEW",
+   "auto_status": "NEEDS_HUMAN_REVIEW",
+   "proposed_role": "not_in_pilot",
+   "deferred": false,
+   "pair_id": "P06"
+  },
+  "P07.gripping_structure": {
+   "attribute_sha256": "090732b31c25c024b678d504f45cab599a461b64c0e45a4db96f9f686a8da539",
+   "review_status": "NEEDS_HUMAN_REVIEW",
+   "auto_status": "NEEDS_HUMAN_REVIEW",
+   "proposed_role": "not_in_pilot",
+   "deferred": false,
+   "pair_id": "P07"
+  },
+  "P09.working_end_form": {
+   "attribute_sha256": "00a306cad56a3e8682852e8aac975099f13894c20b0617bdaa8b16a054e4a851",
+   "review_status": "NEEDS_HUMAN_REVIEW",
+   "auto_status": "NEEDS_HUMAN_REVIEW",
+   "proposed_role": "not_in_pilot",
+   "deferred": false,
+   "pair_id": "P09"
+  },
+  "P10.tooth_presence": {
+   "attribute_sha256": "83cb905f05913aaff6e2991ffdca2976bb74e69dfc25336e1df409f5a28f2a70",
+   "review_status": "VARIANT_DEPENDENT",
+   "auto_status": "VARIANT_DEPENDENT",
+   "proposed_role": "not_in_pilot",
+   "deferred": false,
+   "pair_id": "P10"
+  },
+  "P11.tooth_presence": {
+   "attribute_sha256": "3a550094d697e3edd01868bee211a4154069972997a9a2f681c3606c54867600",
+   "review_status": "VARIANT_DEPENDENT",
+   "auto_status": "VARIANT_DEPENDENT",
+   "proposed_role": "not_in_pilot",
+   "deferred": false,
+   "pair_id": "P11"
+  }
+ }
+}

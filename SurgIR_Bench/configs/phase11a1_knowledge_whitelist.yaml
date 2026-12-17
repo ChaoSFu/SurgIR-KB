@@ -1,0 +1,49 @@
+# Phase 11A.1 knowledge whitelist (docs/phase11a1_protocol.md 2.4). Bound to one knowledge version and to each attribute hash.
+# Written only by scripts/phase11a1_whitelist.py (init / apply). approval: pending | approved | needs_revision | rejected.
+# approved = the researcher confirmed the attribute (decision, method and reviewer from the knowledge review export).
+# Stage C of the visual review pages and the Phase 11B knowledge conditions use approved entries only.
+schema: phase11a1-knowledge-whitelist/v1
+knowledge_version: 11A.1
+knowledge_version_hash: cdc5babc5eacf3599cfc710cf894661a49a3b0a740d04939a501e79683bcdbaf
+bound_at: '2026-12-17T12:10:51+00:00'
+entries:
+- attribute_id: P03.serration_extent
+  attribute_sha256: 315d6a0e6d8978a69f132c7c2f8a1e8af62ae2394d591809479533a8ff2da6b5
+  proposed_role: primary
+  approval: pending
+  review: null
+- attribute_id: P05.grasping_end_geometry
+  attribute_sha256: 120c5d2ce0dd68b2a782e94b59684f4707ba8fcc6a68772b14690df068a2b1d8
+  proposed_role: exploratory
+  approval: pending
+  review: null
+- attribute_id: P05.jaw_closure_shape
+  attribute_sha256: 163cb5bfd829166f5d2e54f8975961325d8544057c2d66a49b2c4b3265a09998
+  proposed_role: primary
+  approval: pending
+  review: null
+- attribute_id: P05.tip_teeth
+  attribute_sha256: 4a5ec0ef7cc3ebb84d769ea9cc38a2940ee6fe6f2efeeabb6f406de255b7a91e
+  proposed_role: primary
+  approval: pending
+  review: null
+- attribute_id: P06.serration_extent
+  attribute_sha256: 224059a1e77158ab3615bd1bde351e4a4731044454ab065c72c8c38f8fa0a4cb
+  proposed_role: not_in_pilot
+  approval: pending
+  review: null
+- attribute_id: P06.tip_teeth
+  attribute_sha256: 054c223a7c0cad96f1e36b7644b9f005467d4b83c4a2d4f532684cf92b004ca7
+  proposed_role: not_in_pilot
+  approval: pending
+  review: null
+- attribute_id: P07.gripping_structure
+  attribute_sha256: 090732b31c25c024b678d504f45cab599a461b64c0e45a4db96f9f686a8da539
+  proposed_role: not_in_pilot
+  approval: pending
+  review: null
+- attribute_id: P09.working_end_form
+  attribute_sha256: 00a306cad56a3e8682852e8aac975099f13894c20b0617bdaa8b16a054e4a851
+  proposed_role: not_in_pilot
+  approval: pending
+  review: null

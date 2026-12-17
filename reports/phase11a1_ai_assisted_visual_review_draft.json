@@ -1,0 +1,385 @@
+{
+ "schema": "phase11a1-ai-assisted-visual-draft/v1",
+ "status": "DRAFT_NOT_HUMAN_ANNOTATION",
+ "annotation_source": "ai_assisted",
+ "reviewer": null,
+ "locked": false,
+ "verified": false,
+ "created_at": "2026-12-17T12:10:51+00:00",
+ "source_note": "研究者在 Phase 11A.1 要求中转来的 AI 辅助审查意见（第 3 节），逐条转录，未改写",
+ "reviewed_against": {
+  "knowledge": "Phase 11A KB (reports/phase11a_contrastive_kb.jsonl)",
+  "pages": {
+   "P03": {
+    "page": "reports/phase11a_priority_pair_review_portable_P03.html",
+    "page_manifest_sha256": "2caaac8b1caa86804370a56b5e6b2d59d11608c300d166fd97faf0f29922e560"
+   },
+   "P05": {
+    "page": "reports/phase11a_priority_pair_review_portable_P05.html",
+    "page_manifest_sha256": "e2aeea07c5ba028f1640d95771ab29e868e729ce09c3bb374888061714b4cb49"
+   }
+  }
+ },
+ "current_knowledge_version_hash": "cdc5babc5eacf3599cfc710cf894661a49a3b0a740d04939a501e79683bcdbaf",
+ "rules": [
+  "annotation_source = ai_assisted: this is not a human annotation and not an expert gold standard",
+  "no reviewer, no lock record and no VERIFIED status may be added to this draft",
+  "the visual review pages refuse to import it; it is not embedded in any page",
+  "human reviewers annotate independently (preferably before reading this draft); the draft is an auxiliary diagnostic only",
+  "categories are suggestions of what to check; they are not mapped to observed values or candidates"
+ ],
+ "counts": {
+  "P03": {
+   "items_in_pair": 12,
+   "items_with_specific_note": 12
+  },
+  "P05": {
+   "items_in_pair": 16,
+   "items_with_specific_note": 5
+  }
+ },
+ "items": {
+  "V005": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": "P05.tip_teeth",
+     "category": "short_teeth_like_structure",
+     "ai_text": "存在较明显的短齿样结构",
+     "to_check": "钳尖末端是否清楚可见，短齿样结构是否确实是咬合齿；看到齿只支持 Allis，不排除 Beasley-Babcock 类变体"
+    }
+   ]
+  },
+  "V007": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "extent_uncertain",
+     "ai_text": "横纹覆盖范围不确定",
+     "to_check": "确认可见性类别和 UNKNOWN 原因；不要因为 AI 意见不确定就跳过人工观察"
+    }
+   ]
+  },
+  "V016": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "extent_uncertain",
+     "ai_text": "横纹覆盖范围不确定",
+     "to_check": "确认可见性类别和 UNKNOWN 原因；不要因为 AI 意见不确定就跳过人工观察"
+    }
+   ]
+  },
+  "V022": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": [
+      "jaw_state",
+      "P05.tip_teeth"
+     ],
+     "category": "check_jaw_state_and_tip_visibility",
+     "ai_text": "其余样本：重点检查张开状态和末端结构可见性",
+     "to_check": "逐题记录 jaw_state 与钳尖末端可见性"
+    }
+   ]
+  },
+  "V024": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "extent_uncertain",
+     "ai_text": "横纹覆盖范围不确定",
+     "to_check": "确认可见性类别和 UNKNOWN 原因；不要因为 AI 意见不确定就跳过人工观察"
+    }
+   ]
+  },
+  "V026": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": [
+      "jaw_state",
+      "P05.tip_teeth"
+     ],
+     "category": "check_jaw_state_and_tip_visibility",
+     "ai_text": "其余样本：重点检查张开状态和末端结构可见性",
+     "to_check": "逐题记录 jaw_state 与钳尖末端可见性"
+    }
+   ]
+  },
+  "V027": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": [
+      "jaw_state",
+      "P05.tip_teeth"
+     ],
+     "category": "check_jaw_state_and_tip_visibility",
+     "ai_text": "其余样本：重点检查张开状态和末端结构可见性",
+     "to_check": "逐题记录 jaw_state 与钳尖末端可见性"
+    }
+   ]
+  },
+  "V039": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": [
+      "jaw_state",
+      "P05.tip_teeth"
+     ],
+     "category": "check_jaw_state_and_tip_visibility",
+     "ai_text": "其余样本：重点检查张开状态和末端结构可见性",
+     "to_check": "逐题记录 jaw_state 与钳尖末端可见性"
+    }
+   ]
+  },
+  "V040": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": [
+      "jaw_state",
+      "P05.tip_teeth"
+     ],
+     "category": "check_jaw_state_and_tip_visibility",
+     "ai_text": "其余样本：重点检查张开状态和末端结构可见性",
+     "to_check": "逐题记录 jaw_state 与钳尖末端可见性"
+    }
+   ]
+  },
+  "V054": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "clear_serration_evidence",
+     "ai_text": "可观察到较明显的横纹证据",
+     "to_check": "横纹的完整覆盖范围是否可见（complete_extent_visible），以及覆盖整个有效夹持面还是只在远端；AI 意见没有给出覆盖范围"
+    }
+   ]
+  },
+  "V055": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "clear_serration_evidence",
+     "ai_text": "可观察到较明显的横纹证据",
+     "to_check": "横纹的完整覆盖范围是否可见（complete_extent_visible），以及覆盖整个有效夹持面还是只在远端；AI 意见没有给出覆盖范围"
+    }
+   ]
+  },
+  "V056": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "partial_serrations_distal_truncated",
+     "ai_text": "部分横纹可见，但远端截断",
+     "to_check": "可见性应为 partial_visible 或 truncated_or_occluded；按一致性规则，观察值只能是 unknown"
+    }
+   ]
+  },
+  "V058": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": [
+      "jaw_state",
+      "P05.tip_teeth"
+     ],
+     "category": "check_jaw_state_and_tip_visibility",
+     "ai_text": "其余样本：重点检查张开状态和末端结构可见性",
+     "to_check": "逐题记录 jaw_state 与钳尖末端可见性"
+    }
+   ]
+  },
+  "V060": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": [
+      "jaw_state",
+      "P05.tip_teeth"
+     ],
+     "category": "check_jaw_state_and_tip_visibility",
+     "ai_text": "其余样本：重点检查张开状态和末端结构可见性",
+     "to_check": "逐题记录 jaw_state 与钳尖末端可见性"
+    }
+   ]
+  },
+  "V061": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": "P05.tip_teeth",
+     "category": "short_teeth_like_structure",
+     "ai_text": "存在较明显的短齿样结构",
+     "to_check": "钳尖末端是否清楚可见，短齿样结构是否确实是咬合齿；看到齿只支持 Allis，不排除 Beasley-Babcock 类变体"
+    }
+   ]
+  },
+  "V074": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "clear_serration_evidence",
+     "ai_text": "可观察到较明显的横纹证据",
+     "to_check": "横纹的完整覆盖范围是否可见（complete_extent_visible），以及覆盖整个有效夹持面还是只在远端；AI 意见没有给出覆盖范围"
+    }
+   ]
+  },
+  "V077": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "extent_uncertain",
+     "ai_text": "横纹覆盖范围不确定",
+     "to_check": "确认可见性类别和 UNKNOWN 原因；不要因为 AI 意见不确定就跳过人工观察"
+    }
+   ]
+  },
+  "V079": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": "jaw_state",
+     "category": "tips_nearly_closed",
+     "ai_text": "钳尖接近闭合",
+     "to_check": "jaw_state 是否为 closed（闭合或基本闭合）；如果是，再判断闭合时两片钳口之间是否有弓形间隙"
+    }
+   ]
+  },
+  "V080": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": "jaw_state",
+     "category": "slightly_open",
+     "ai_text": "轻度张开",
+     "to_check": "jaw_state 是否为 partially_open；若是，闭合形态必须为 unknown（器械状态不适用）"
+    }
+   ]
+  },
+  "V084": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "extent_uncertain",
+     "ai_text": "横纹覆盖范围不确定",
+     "to_check": "确认可见性类别和 UNKNOWN 原因；不要因为 AI 意见不确定就跳过人工观察"
+    }
+   ]
+  },
+  "V086": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": [
+      "jaw_state",
+      "P05.tip_teeth"
+     ],
+     "category": "check_jaw_state_and_tip_visibility",
+     "ai_text": "其余样本：重点检查张开状态和末端结构可见性",
+     "to_check": "逐题记录 jaw_state 与钳尖末端可见性"
+    }
+   ]
+  },
+  "V089": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": [
+      "jaw_state",
+      "P05.tip_teeth"
+     ],
+     "category": "check_jaw_state_and_tip_visibility",
+     "ai_text": "其余样本：重点检查张开状态和末端结构可见性",
+     "to_check": "逐题记录 jaw_state 与钳尖末端可见性"
+    }
+   ]
+  },
+  "V091": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": "jaw_state",
+     "category": "tips_nearly_closed",
+     "ai_text": "钳尖接近闭合",
+     "to_check": "jaw_state 是否为 closed（闭合或基本闭合）；如果是，再判断闭合时两片钳口之间是否有弓形间隙"
+    }
+   ]
+  },
+  "V093": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "clear_serration_evidence",
+     "ai_text": "可观察到较明显的横纹证据",
+     "to_check": "横纹的完整覆盖范围是否可见（complete_extent_visible），以及覆盖整个有效夹持面还是只在远端；AI 意见没有给出覆盖范围"
+    }
+   ]
+  },
+  "V095": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": [
+      "jaw_state",
+      "P05.tip_teeth"
+     ],
+     "category": "check_jaw_state_and_tip_visibility",
+     "ai_text": "其余样本：重点检查张开状态和末端结构可见性",
+     "to_check": "逐题记录 jaw_state 与钳尖末端可见性"
+    }
+   ]
+  },
+  "V100": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "extent_uncertain",
+     "ai_text": "横纹覆盖范围不确定",
+     "to_check": "确认可见性类别和 UNKNOWN 原因；不要因为 AI 意见不确定就跳过人工观察"
+    }
+   ]
+  },
+  "V106": {
+   "pair": "P05",
+   "ai_notes": [
+    {
+     "attribute": [
+      "jaw_state",
+      "P05.tip_teeth"
+     ],
+     "category": "check_jaw_state_and_tip_visibility",
+     "ai_text": "其余样本：重点检查张开状态和末端结构可见性",
+     "to_check": "逐题记录 jaw_state 与钳尖末端可见性"
+    }
+   ]
+  },
+  "V110": {
+   "pair": "P03",
+   "ai_notes": [
+    {
+     "attribute": "P03.serration_extent",
+     "category": "clear_serration_evidence",
+     "ai_text": "可观察到较明显的横纹证据",
+     "to_check": "横纹的完整覆盖范围是否可见（complete_extent_visible），以及覆盖整个有效夹持面还是只在远端；AI 意见没有给出覆盖范围"
+    }
+   ]
+  }
+ },
+ "input_sha256": "fa2aff575af12e30dc57bae7a2cf45a447da73b9425ed728cc8c6c27bb134d37"
+}

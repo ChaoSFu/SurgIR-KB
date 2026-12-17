@@ -1,0 +1,463 @@
+{
+ "schema": "phase11a1-pilot-composition/v1",
+ "created_at": "2026-12-17T12:10:52+00:00",
+ "inference": "none",
+ "answer_key_read": true,
+ "note": "aggregates only; the per-item list (item id, class, folder) stays local",
+ "inputs": {
+  "answer_key_sha256": "d320d5b815d8d776d59274d89c005013c0336537d807d868fc6b1b00901bee16",
+  "kb_version_hash": "cdc5babc5eacf3599cfc710cf894661a49a3b0a740d04939a501e79683bcdbaf"
+ },
+ "pairs": {
+  "P03": {
+   "candidates": [
+    "type:crile_hemostatic_forceps",
+    "type:kelly_hemostatic_forceps"
+   ],
+   "items": 12,
+   "unique_query_images": 12,
+   "unique_samples": 12,
+   "splits": {
+    "test": 8,
+    "dev": 4
+   },
+   "kinds": {
+    "control": 6,
+    "gt": 6
+   },
+   "answer_position": {
+    "B": 6,
+    "A": 6
+   },
+   "test_items_whose_folder_also_has_dev_items": 8,
+   "roi_cache_working_end_box": 12,
+   "per_class": {
+    "type:crile_hemostatic_forceps": {
+     "items": 6,
+     "splits": {
+      "test": 4,
+      "dev": 2
+     },
+     "kinds": {
+      "control": 6
+     },
+     "raw_folders": 1,
+     "independent_folders": 1,
+     "items_per_independent_folder": [
+      6
+     ],
+     "folder_names": [
+      "CLAMP CRILE CURVED 5 12"
+     ]
+    },
+    "type:kelly_hemostatic_forceps": {
+     "items": 6,
+     "splits": {
+      "test": 4,
+      "dev": 2
+     },
+     "kinds": {
+      "gt": 6
+     },
+     "raw_folders": 1,
+     "independent_folders": 1,
+     "items_per_independent_folder": [
+      6
+     ],
+     "folder_names": [
+      "CLAMP KELLY 12"
+     ]
+    }
+   }
+  },
+  "P05": {
+   "candidates": [
+    "type:allis_tissue_forceps",
+    "type:babcock_tissue_forceps"
+   ],
+   "items": 16,
+   "unique_query_images": 16,
+   "unique_samples": 16,
+   "splits": {
+    "dev": 8,
+    "test": 8
+   },
+   "kinds": {
+    "control": 8,
+    "gt": 8
+   },
+   "answer_position": {
+    "B": 9,
+    "A": 7
+   },
+   "test_items_whose_folder_also_has_dev_items": 8,
+   "roi_cache_working_end_box": 16,
+   "per_class": {
+    "type:allis_tissue_forceps": {
+     "items": 8,
+     "splits": {
+      "dev": 4,
+      "test": 4
+     },
+     "kinds": {
+      "control": 8
+     },
+     "raw_folders": 2,
+     "independent_folders": 2,
+     "items_per_independent_folder": [
+      4,
+      4
+     ],
+     "folder_names": [
+      "CLAMP ALLIS 11",
+      "CLAMP ALLIS 6"
+     ]
+    },
+    "type:babcock_tissue_forceps": {
+     "items": 8,
+     "splits": {
+      "dev": 4,
+      "test": 4
+     },
+     "kinds": {
+      "gt": 8
+     },
+     "raw_folders": 3,
+     "independent_folders": 3,
+     "items_per_independent_folder": [
+      5,
+      2,
+      1
+     ],
+     "folder_names": [
+      "CLAMP BABCOCK 12",
+      "CLAMP BABCOCK 6",
+      "CLAMP BABCOCK 95"
+     ]
+    }
+   }
+  }
+ },
+ "total_items": 28,
+ "attributes": {
+  "P03": [
+   {
+    "id": "P03.serration_extent",
+    "role": "primary",
+    "deferred": false,
+    "status": "NEEDS_HUMAN_REVIEW"
+   },
+   {
+    "id": "P03.jaw_to_shank_length_ratio",
+    "role": "excluded",
+    "deferred": true,
+    "status": "NEEDS_HUMAN_REVIEW"
+   }
+  ],
+  "P05": [
+   {
+    "id": "P05.jaw_closure_shape",
+    "role": "primary",
+    "deferred": false,
+    "status": "NEEDS_HUMAN_REVIEW"
+   },
+   {
+    "id": "P05.tip_teeth",
+    "role": "primary",
+    "deferred": false,
+    "status": "NEEDS_HUMAN_REVIEW"
+   },
+   {
+    "id": "P05.grasping_end_geometry",
+    "role": "exploratory",
+    "deferred": false,
+    "status": "NEEDS_HUMAN_REVIEW"
+   }
+  ]
+ },
+ "power": {
+  "all": {
+   "n": 28,
+   "alpha": 0.05,
+   "floor_net_pp": 21.4,
+   "floor_case": {
+    "discordant": 6,
+    "b": 6,
+    "c": 0,
+    "p": 0.0312,
+    "net_pp": 21.4
+   },
+   "table": [
+    {
+     "discordant": 6,
+     "b": 6,
+     "c": 0,
+     "p": 0.0312,
+     "net_pp": 21.4
+    },
+    {
+     "discordant": 8,
+     "b": 8,
+     "c": 0,
+     "p": 0.0078,
+     "net_pp": 28.6
+    },
+    {
+     "discordant": 10,
+     "b": 9,
+     "c": 1,
+     "p": 0.0215,
+     "net_pp": 28.6
+    },
+    {
+     "discordant": 12,
+     "b": 10,
+     "c": 2,
+     "p": 0.0386,
+     "net_pp": 28.6
+    },
+    {
+     "discordant": 16,
+     "b": 13,
+     "c": 3,
+     "p": 0.0213,
+     "net_pp": 35.7
+    },
+    {
+     "discordant": 20,
+     "b": 15,
+     "c": 5,
+     "p": 0.0414,
+     "net_pp": 35.7
+    },
+    {
+     "discordant": 24,
+     "b": 18,
+     "c": 6,
+     "p": 0.0227,
+     "net_pp": 42.9
+    },
+    {
+     "discordant": 28,
+     "b": 20,
+     "c": 8,
+     "p": 0.0357,
+     "net_pp": 42.9
+    }
+   ]
+  },
+  "P03": {
+   "n": 12,
+   "alpha": 0.05,
+   "floor_net_pp": 50.0,
+   "floor_case": {
+    "discordant": 6,
+    "b": 6,
+    "c": 0,
+    "p": 0.0312,
+    "net_pp": 50.0
+   },
+   "table": [
+    {
+     "discordant": 6,
+     "b": 6,
+     "c": 0,
+     "p": 0.0312,
+     "net_pp": 50.0
+    },
+    {
+     "discordant": 8,
+     "b": 8,
+     "c": 0,
+     "p": 0.0078,
+     "net_pp": 66.7
+    },
+    {
+     "discordant": 10,
+     "b": 9,
+     "c": 1,
+     "p": 0.0215,
+     "net_pp": 66.7
+    },
+    {
+     "discordant": 12,
+     "b": 10,
+     "c": 2,
+     "p": 0.0386,
+     "net_pp": 66.7
+    }
+   ]
+  },
+  "P05": {
+   "n": 16,
+   "alpha": 0.05,
+   "floor_net_pp": 37.5,
+   "floor_case": {
+    "discordant": 6,
+    "b": 6,
+    "c": 0,
+    "p": 0.0312,
+    "net_pp": 37.5
+   },
+   "table": [
+    {
+     "discordant": 6,
+     "b": 6,
+     "c": 0,
+     "p": 0.0312,
+     "net_pp": 37.5
+    },
+    {
+     "discordant": 8,
+     "b": 8,
+     "c": 0,
+     "p": 0.0078,
+     "net_pp": 50.0
+    },
+    {
+     "discordant": 10,
+     "b": 9,
+     "c": 1,
+     "p": 0.0215,
+     "net_pp": 50.0
+    },
+    {
+     "discordant": 12,
+     "b": 10,
+     "c": 2,
+     "p": 0.0386,
+     "net_pp": 50.0
+    },
+    {
+     "discordant": 16,
+     "b": 13,
+     "c": 3,
+     "p": 0.0213,
+     "net_pp": 62.5
+    }
+   ]
+  }
+ },
+ "cost": {
+  "assumptions": {
+   "seconds_low": 6.0,
+   "seconds_high": 13.3,
+   "two_image_factor": 1.5,
+   "orders": 2,
+   "m07_calls_if_only_primary_approved": 44,
+   "m07_calls_if_all_proposed_approved": 60,
+   "new_grounding_calls": 0
+  },
+  "main": [
+   {
+    "method": "M01",
+    "round": "round1",
+    "condition": "full image + candidate names",
+    "calls": 56,
+    "images_per_call": 1,
+    "minutes_low": 5.6,
+    "minutes_high": 12.4
+   },
+   {
+    "method": "M02",
+    "round": "round1",
+    "condition": "full image + names + general (type-level, non-contrastive) definitions",
+    "calls": 56,
+    "images_per_call": 1,
+    "minutes_low": 5.6,
+    "minutes_high": 12.4
+   },
+   {
+    "method": "M03",
+    "round": "round1",
+    "condition": "full image + names + approved contrastive knowledge",
+    "calls": 56,
+    "images_per_call": 1,
+    "minutes_low": 5.6,
+    "minutes_high": 12.4
+   },
+   {
+    "method": "M04",
+    "round": "round1",
+    "condition": "full image, name-blind attribute observation (one call per item) + deterministic mapping",
+    "calls": 28,
+    "images_per_call": 1,
+    "minutes_low": 2.8,
+    "minutes_high": 6.2
+   },
+   {
+    "method": "M05",
+    "round": "round2",
+    "condition": "full image + automatic ROI (cached Qwen working-end box) + names, no knowledge",
+    "calls": 56,
+    "images_per_call": 2,
+    "minutes_low": 8.4,
+    "minutes_high": 18.6
+   },
+   {
+    "method": "M06",
+    "round": "round2",
+    "condition": "full image + automatic ROI + names + approved contrastive knowledge",
+    "calls": 56,
+    "images_per_call": 2,
+    "minutes_low": 8.4,
+    "minutes_high": 18.6
+   },
+   {
+    "method": "M07",
+    "round": "round2",
+    "condition": "full image + automatic ROI, attribute verification (one call per approved attribute) + deterministic mapping",
+    "calls": 60,
+    "images_per_call": 2,
+    "minutes_low": 9.0,
+    "minutes_high": 19.9
+   }
+  ],
+  "oracle": [
+   {
+    "method": "M05o",
+    "round": "oracle",
+    "condition": "as M05 with the human Oracle ROI (diagnostic only)",
+    "calls": 56,
+    "images_per_call": 2,
+    "minutes_low": 8.4,
+    "minutes_high": 18.6
+   },
+   {
+    "method": "M06o",
+    "round": "oracle",
+    "condition": "as M06 with the human Oracle ROI (diagnostic only)",
+    "calls": 56,
+    "images_per_call": 2,
+    "minutes_low": 8.4,
+    "minutes_high": 18.6
+   },
+   {
+    "method": "M07o",
+    "round": "oracle",
+    "condition": "as M07 with the human Oracle ROI (diagnostic only)",
+    "calls": 60,
+    "images_per_call": 2,
+    "minutes_low": 9.0,
+    "minutes_high": 19.9
+   }
+  ],
+  "totals": {
+   "main_calls": 368,
+   "main_minutes": [
+    45.4,
+    100.5
+   ],
+   "oracle_calls": 172,
+   "oracle_minutes": [
+    25.8,
+    57.1
+   ],
+   "all_calls": 540,
+   "all_hours": [
+    1.19,
+    2.63
+   ]
+  }
+ }
+}
