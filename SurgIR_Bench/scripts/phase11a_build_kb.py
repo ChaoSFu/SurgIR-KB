@@ -52,6 +52,17 @@ def side_check(ids: list[str], types: list[str], pool: dict, pats: dict) -> dict
             "llm_only": bool(ok) and all(e.get("method") == "llm" for e in ok)}
 
 
+def merged_member_problem(members: dict) -> str | None:
+    """A merged evaluation type is supported only if every KB member has its own non-product-level evidence (protocol 3.6)."""
+    bad = [t for t, m in members.items() if not m["supporting"]]
+    if bad:
+        return "merged evaluation type: no supporting evidence for " + ", ".join(bad)
+    weak = [t for t, m in members.items() if set(m["levels"]) <= {"product_level"}]
+    if weak:
+        return "merged evaluation type: product-level evidence only for " + ", ".join(weak)
+    return None
+
+
 def attr_status(d: dict, sa: dict, sb: dict, contrast: dict) -> tuple[str, list[str]]:
     """Protocol 3.5 rules (automatic part)."""
     why = []
@@ -79,6 +90,9 @@ def evidence_view(e: dict, full: bool) -> dict:
     keep["quote_chars"] = len(e.get("quote") or "")
     if full:
         keep["quote"] = e.get("quote")
+    elif e["kind"] in ("edu_fact", "edu_contrast", "text_mention"):
+        keep["value"] = None                       # extracted free-text values can repeat the source wording
+        keep["value_withheld"] = True
     return keep
 
 
@@ -104,8 +118,9 @@ def build(draft: dict, pool: dict, c: dict, pats: dict, full: bool) -> list[dict
                       "levels": sorted({lv for m in members.values() for lv in m["levels"]}),
                       "independent_sources": sorted({s for m in members.values() for s in m["independent_sources"]}),
                       "llm_only": all(m["llm_only"] for m in members.values()), "members": members}
-                if any(not m["supporting"] for m in members.values()):
-                    d = {**d, "variant_dependent": True, "variant_note": "merged evaluation type: not supported for every member"}
+                weak = merged_member_problem(members)
+                if weak:
+                    d = {**d, "variant_dependent": True, "variant_note": weak}
                 eb_ids = [x for ids in eb.values() for x in ids]
             else:
                 sb = side_check(eb, pt[pid]["b"], pool, pats)

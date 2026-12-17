@@ -2012,6 +2012,40 @@ schema, code and tests: 0f4c8af, before any audit statistic; revision R1 (duplic
   `_training_data_audit.md`; schema `reports/phase10b9_reference_annotation_schema.json`; registry summary
   `reports/phase10b9_registry_summary.json`.
 
+## 10zg. Phase 11A: contrastive knowledge construction (knowledge build + review preparation)
+
+Branch `research/phase11a-contrastive-knowledge` (own worktree, from 802d009). Protocol `docs/phase11a_protocol.md`, config, schemas,
+code and tests: 51cba6e, before the KB and any coverage statistic.
+* **Research goal (re-stated).** External expert knowledge to help VLMs discriminate visually similar instruments, with cross-domain
+  and novel-class generalisation. Retrieval tuning is no longer the innovation; SigLIP2 / F-T02 / R14 / A04 stay as candidate
+  generators and baselines.
+* **Not done.** No training, new Qwen / VLM / LLM inference, KB change, reference deletion or benchmark rerun.
+
+```bash
+../.venv/bin/python scripts/phase11a_evidence.py          # Stage A: evidence pool with quote verification (local, holds source text)
+../.venv/bin/python scripts/phase11a_build_kb.py          # Stage B: cards from configs/phase11a_contrastive_draft.yaml, rule-based statuses
+../.venv/bin/python scripts/phase11a_coverage.py          # Stage C: coverage, 117-item support, taxonomy checks
+../.venv/bin/python scripts/phase11a_knowledge_html.py    # Stage D: local knowledge review page
+../.venv/bin/python scripts/phase11a_visual_html.py       # Stage E: staged visual review (also --portable: 4 self-contained pages)
+```
+
+* **Assets.**
+  * Useful knowledge comes from the KB v3 education facts and contrast sentences (textbooks T01-T09, education sites) and the KB v1
+    manufacturer type statements. KB v1 product specs and derived texts help little; HOSPI G3 has no overlap with these types.
+  * ADR (Phase 4) already did name-blind attribute verification, with KB v1 product-level knowledge.
+* **Evidence.** 1,629 items; 563 / 606 education facts and 18 / 20 contrast sentences verified in the stored sources.
+* **KB.** 11 cards, 14 attributes: 8 NEEDS_HUMAN_REVIEW, 6 VARIANT_DEPENDENT, 0 VERIFIED.
+  * Candidate knowledge for 5 pairs: Kelly / Crile serration extent (3+ sources per side, S08 contrast), Babcock / Allis, Kocher /
+    Kelly, Kelly / Allis, sponge / Allis.
+  * No valid knowledge for Mayo-Hegar / Webster, DeBakey / merged dressing class, Mayo / Kelly scissors, Tonsil / Kelly, Adson /
+    DeBakey, Ferris-Smith / DeBakey.
+* **Coverage.** 64 / 117 items (54 / 104 unique images) are knowledge-supported (upper bound; visibility not yet assessed).
+* **Phase 11B design.** M01-M09 + H01 on the 64 items: 704 Qwen calls, about 1.2-2.7 A100 hours; detects about 20 pp (mechanism
+  pilot only).
+* **Next step (owner).** Review the knowledge and the staged visual pages; add the missing sources; then pre-register Phase 11B.
+* Reports: `reports/phase11a_final_summary.md` (with `_existing_asset_audit`, `_knowledge_provenance`, `_taxonomy_validity_audit`,
+  `_knowledge_coverage`, `_pilot_protocol`, `_independent_evaluation_plan`); KB `reports/phase11a_contrastive_kb.jsonl`.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -2050,6 +2084,7 @@ schema, code and tests: 0f4c8af, before any audit statistic; revision R1 (duplic
 | Phase 10B.7, semantic grounding-enhanced multimodal retrieval (§10zd) | frozen methods run once on test_v2 TopCam-only (378 Qwen calls on one A100, 2026-12-14; test_v2 used before): C10 RRF(A04, T02) vs F-T02 L2 -5.2 pp [-10.4, 0.0], C11 Top-10 + A04 -0.4 pp: no improvement; A04 vs raw I2I +12.0 pp (established); C10 / C11 not adopted. No HOSPI / SideView |
 | Phase 10B.8, hierarchical discrimination bottleneck analysis (§10ze) | retrospective diagnostic on the frozen 10B.7 dev / test rankings (no model inference, 2026-12-14): bottleneck is within-family discrimination (F-T02 0.382 -> 0.434 under the GT family; best within-family top-1 0.434 < 0.70; recall 0.911 / union 0.986); KB covers 1 / 11 frequent confusions; recommendation: new fine-grained visual representation, not more RRF branches. No HOSPI / SideView |
 | Phase 10B.9, reference quality and visual discriminability audit (§10zf) | audit pages and reports (no model inference, 2026-12-14): A00 errors driven by a few square hub references (top 10 = 97% of test errors); SigLIP2 resize stretches 67% of references >= 2x; dev / test share all 47 class folders; several priority-type references named after other instruments; **human review of the 373 references and the A/B page pending**; no KB change, no training |
+| Phase 11A, contrastive knowledge construction (§10zg) | knowledge build and review preparation (no inference, 2026-12-17): evidence pool with quote verification; 11 contrastive cards, 8 candidate attributes in 5 pairs (0 VERIFIED); 64 / 117 items knowledge-supported; local knowledge review, staged visual review and 4 portable pages; Phase 11B pilot (704 Qwen calls) designed, not run; **human knowledge and visual review pending** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

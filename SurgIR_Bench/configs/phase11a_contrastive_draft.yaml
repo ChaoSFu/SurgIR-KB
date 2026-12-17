@@ -1,0 +1,322 @@
+# Phase 11A contrastive knowledge draft (docs/phase11a_protocol.md 3.7). Written by the assistant after reading the local evidence
+# pool (reports/phase11a_evidence_pool.json); every claim cites pool evidence ids, no fact is added here. NOT expert-verified:
+# statuses are assigned by scripts/phase11a_build_kb.py and only the human review can make an attribute VERIFIED.
+# All text below is the assistant's paraphrase (no third-party wording); the source text stays in the local evidence pool.
+# No value comes from a query image, a GT label or a model error.
+pairs:
+  P01:   # Mayo-Hegar vs Webster needle holders
+    definitions:
+      a: {text: "较重型持针器，钳口短而结实（S08、S09 的描述）", evidence: [ev:748abc509799, ev:b0012541f445]}
+      b: {text: "持针器；S05 把 Webster 列为最常见的光滑钳口型", evidence: [ev:6cd81d7dfd31]}
+    shared: []
+    discriminative:
+      - attribute: jaw_surface
+        label: 钳口夹持面（光滑 / 有齿纹）
+        a_value: 有齿纹（仅产品事实）
+        b_value: 光滑（S05 的类型说法），但也有带齿纹的 Webster 产品
+        evidence_a: [ev:596bfc32bf31]
+        evidence_b: [ev:6cd81d7dfd31, ev:2148c65b4bb1, ev:e920aa774d70]
+        variant_dependent: true
+        variant_note: "Webster 在 KB v1 中 5/11 个产品为光滑、2/11 为有齿纹；Mayo-Hegar 一侧只有产品级证据（7/25）"
+        variant_exceptions: ["有齿纹的 Webster 产品（KB v1，11 个中 2 个）", "两种器械都有碳化钨镶片钳口的型号"]
+        visual_region: 钳口内侧
+        required_viewpoint: 钳口张开，或在高分辨率下能看到钳口面
+        observability_conditions: [能看到钳口内侧, 分辨率足以看到 0.4-0.5 mm 的齿纹间距]
+        verification_question: "钳口内侧夹持面是光滑的，还是有交叉 / 横向齿纹？"
+        allowed_observed_values: [smooth, serrated, other, unknown]
+        value_to_candidate: {smooth: b, serrated: a}
+        unknown_conditions: [钳口闭合看不到内侧, 反光, 分辨率不足]
+      - attribute: locking_mechanism
+        label: 锁止结构
+        a_value: 多齿棘轮（KB v1，25 个产品中 2 个）
+        b_value: 卡扣 / 推入式锁（KB v1，11 个产品中 1 个）
+        evidence_a: [ev:3114b57a7b87]
+        evidence_b: [ev:077db3b4c1be]
+        visual_region: 两个指环之间的锁止部位
+        required_viewpoint: 正面
+        observability_conditions: [锁止部位可见]
+        verification_question: "两个指环之间的锁止部位是多齿棘轮，还是单个卡扣 / 推入式锁？"
+        allowed_observed_values: [ratchet, single_catch, none, unknown]
+        value_to_candidate: {ratchet: a, single_catch: b}
+        unknown_conditions: [锁止部位在画面外或被遮挡]
+    non_visual_attributes:
+      - {attribute: overall_length, note: "Mayo-Hegar 145-360 mm，Webster 120-133 mm（KB v1 产品）；绝对尺寸需要标定比例尺", evidence: [ev:f2bf68c4a2c9]}
+    unknown_or_conflicting_attributes:
+      - {attribute: jaw_width_and_length, note: "只有 Mayo-Hegar 一侧有钳口短、宽、结实的描述（S08、Sklar）；没有来源描述 Webster 的钳口形状（单侧）", evidence: [ev:748abc509799, ev:826c214f5043]}
+    source_gaps: ["教材或器械图谱中对 Webster 持针器钳口形状 / 宽度的类型级描述", "Mayo-Hegar 与 Webster 的直接对比句"]
+  P02:   # DeBakey vs merged standard dressing / toothed tissue forceps
+    evaluation_type_mapping: {a: type:debakey_atraumatic_forceps, b: "merged:standard_dressing_forceps+standard_tissue_forceps_toothed（一个评价类型，同时包含无齿敷料镊和有齿组织镊）"}
+    taxonomy_notes: ["standard_dressing_forceps 的 KB 参考图含 Collin / Lister / Waugh 命名变体（10B.9）", "合并类包含无齿和有齿两种成员，判别属性必须对两种成员都成立"]
+    definitions:
+      a: {text: "较长的无齿、无创镊（S03、T04 的描述）", evidence: [ev:d86f09c64cb4, ev:a5bf6c5cf219]}
+      b: {text: "敷料镊为光滑无齿（T03）；组织镊带齿（S02）", evidence: [ev:aaef983878ef, ev:317e83564431]}
+    discriminative:
+      - attribute: gripping_surface_pattern
+        label: 钳口夹持面纹路
+        a_value: DeBakey 式无创纹路（S08 描述为纵横交织的细槽）
+        b_value: 敷料镊成员为有齿纹（仅产品级）；组织镊成员为鼠齿
+        evidence_a: [ev:b5f40ab4120e, ev:a5bf6c5cf219]
+        evidence_b: {type:standard_dressing_forceps: [ev:fe105ba418a0], type:standard_tissue_forceps_toothed: [ev:317e83564431, ev:51c6bf1fd677]}
+        visual_region: 镊尖内侧
+        required_viewpoint: 镊尖张开，或在高分辨率下能看到镊尖面
+        observability_conditions: [镊尖内侧可见, 分辨率足以看到细槽]
+        verification_question: "镊尖内侧是纵向成排的细纹（DeBakey 式），还是横向齿纹，或是明显的鼠齿？"
+        allowed_observed_values: [fine_longitudinal_rows, transverse_serrations, teeth, smooth, other, unknown]
+        value_to_candidate: {fine_longitudinal_rows: a, transverse_serrations: b, teeth: b}
+        unknown_conditions: [镊尖闭合, 分辨率不足, 反光]
+    unknown_or_conflicting_attributes:
+      - {attribute: tooth_presence, note: "DeBakey 无齿；合并类既有无齿成员（敷料镊）又有有齿成员，所以有无齿不能区分 DeBakey 与合并类", evidence: [ev:d86f09c64cb4, ev:aaef983878ef, ev:317e83564431]}
+    non_visual_attributes:
+      - {attribute: overall_length, note: "S03 记载 DeBakey 较长（18 cm）；绝对尺寸需要标定比例尺", evidence: [ev:a2ffa992ccc1]}
+    source_gaps: ["对普通敷料镊夹持面纹路的类型级描述", "DeBakey 与普通镊的直接对比句"]
+  P03:   # Kelly vs Crile hemostatic forceps (priority)
+    definitions:
+      a: {text: "止血钳；钳口横纹只分布在靠近钳尖的一半（S08 的描述）", evidence: [ev:9982ad1c2977]}
+      b: {text: "止血钳；钳口横纹分布在整个钳口（S09 的描述）", evidence: [ev:eeea7b61b1a2]}
+    shared:
+      - {attribute: serration_pattern, value: 横向齿纹, evidence_a: [ev:245501c3d060], evidence_b: [ev:9d76fc8bba41]}
+      - {attribute: locking_mechanism, value: 指环柄带棘轮, evidence_a: [ev:911484c5a2f1], evidence_b: [ev:9de75dc307f2]}
+      - {attribute: jaw_curvature, value: 两者都有直型和弯型, evidence_a: [ev:961abd9830af], evidence_b: [ev:d8047ccab76a]}
+    discriminative:
+      - attribute: serration_extent
+        label: 钳口横纹覆盖范围
+        a_value: 只在远端一半（靠近钳尖）
+        b_value: 钳口全长
+        evidence_a: [ev:9982ad1c2977, ev:cdbb544f6e4e, ev:ac7c8d50c700, ev:ac56e7ba0648]
+        evidence_b: [ev:0ebf047cb282, ev:eeea7b61b1a2, ev:a4f67159b310]
+        contrastive_evidence: [ev:a8ba84ed41ff]
+        type_level_validity: "每侧都有两个教育来源（S08、S09）和一个厂商类型陈述（Sklar）；S08 直接对比了两者"
+        visual_region: 钳口内侧，从关节到钳尖
+        required_viewpoint: 钳口张开（正面），或能看到钳口边缘的全长
+        observability_conditions: [能看到钳口全长, 齿纹可辨, 钳口没有被托盘或另一片钳口完全挡住]
+        verification_question: "钳口内侧的横向齿纹从关节一直延伸到钳尖（全长），还是只在靠近钳尖的远端一半？"
+        allowed_observed_values: [full_jaw_length, distal_half_only, other, unknown]
+        value_to_candidate: {full_jaw_length: b, distal_half_only: a}
+        unknown_conditions: [钳口闭合看不到齿纹, 钳口部分被遮挡, 分辨率不足]
+        variant_exceptions: []
+      - attribute: jaw_to_shank_length_ratio
+        label: 钳口与钳杆的长度比
+        a_value: 钳口约为钳杆长度的 1/3
+        b_value: 钳口约为钳杆长度的 1/2
+        evidence_a: [ev:64e9a96bf09f]
+        evidence_b: [ev:e3e573669333]
+        type_level_validity: "每侧只有一条厂商（Sklar）类型陈述，没有教育来源佐证"
+        notes: "每侧只有一个来源组：审查者应查找另一家厂商或教材"
+        visual_region: 钳口与钳杆（关节到指环）
+        required_viewpoint: 正面，整把器械可见
+        observability_conditions: [关节、钳尖和指环都可见]
+        verification_question: "以关节为界，钳口长度大约是钳杆长度的 1/3 还是 1/2？"
+        allowed_observed_values: [about_one_third, about_one_half, other, unknown]
+        value_to_candidate: {about_one_third: a, about_one_half: b}
+        unknown_conditions: [器械被图像边缘截断, 透视变形明显]
+    non_visual_attributes:
+      - {attribute: overall_length, note: "两者都有 5.5 英寸的型号（T05 目录）", evidence: [ev:365c70790c96, ev:c1045bf566bf]}
+    source_gaps: ["第二家厂商或教材对钳口 / 钳杆长度比的描述"]
+  P04:   # Mayo vs Kelly scissors (ONE_SIDED_DIAGNOSTIC)
+    taxonomy_notes: ["Kelly Scissors 在 UFG-SIC 中没有查询样本，只存在于 KB；关键词 'kelly' 无法区分 Kelly 剪刀与 Kelly 止血钳，教育来源中没有能确认属于 Kelly 剪刀的句子"]
+    definitions:
+      a: {text: "较短而粗壮的剪刀，有直型和弯型（S03）；尖端为半钝（T04）", evidence: [ev:764c2b4ccf44, ev:3c7dd5060c71]}
+      b: {text: "Kelly 解剖剪（只有 KB v1 的产品记录）", evidence: [ev:e1034ae2eb86]}
+    discriminative:
+      - attribute: tip_profile
+        label: 剪刀尖端形状
+        a_value: 钝 / 半钝
+        b_value: 两尖都锐（KB v1，7 个产品中 2 个）
+        evidence_a: [ev:3c7dd5060c71, ev:4c43fea22ae7]
+        evidence_b: [ev:e1034ae2eb86]
+        visual_region: 剪刀刃尖端
+        required_viewpoint: 正面，能看到两片刃
+        observability_conditions: [两片刃的尖端都可见]
+        verification_question: "两片剪刀刃的尖端是钝圆的，还是尖的？"
+        allowed_observed_values: [blunt, sharp, one_blunt_one_sharp, unknown]
+        value_to_candidate: {blunt: a, sharp: b}
+        unknown_conditions: [尖端被遮挡或在画面外]
+    unknown_or_conflicting_attributes:
+      - {attribute: blade_build, note: "只有 Mayo 一侧有短而粗、较重的描述（S03）；没有 Kelly 剪刀的类型级描述（单侧）", evidence: [ev:764c2b4ccf44]}
+    source_gaps: ["Kelly 剪刀的类型级描述（教材 / 厂商）", "只有当 Kelly 剪刀有真实查询样本时，这一对才能做双向判别"]
+  P05:   # Babcock vs Allis tissue forceps (priority)
+    definitions:
+      a: {text: "组织钳；钳口闭合时动作轻柔、不损伤组织（T02 的描述）", evidence: [ev:a65adbd00d31]}
+      b: {text: "组织钳；相对的钳尖带齿纹和短齿（S02 的描述）", evidence: [ev:df218658718f]}
+    shared:
+      - {attribute: joint, value: 箱式关节, evidence_a: [ev:6c71fa6c40a9], evidence_b: [ev:df6cef565d17]}
+      - {attribute: handle, value: 指环柄带棘轮, evidence_a: [ev:130024e36cd2], evidence_b: [ev:5ca5e94eb632], note: "Babcock 的棘轮来自 Sklar 类型陈述，需核对"}
+    discriminative:
+      - attribute: jaw_closure_shape
+        label: 钳口闭合形态
+        a_value: 钳口向外弓起，两片之间留有空隙（只有尖端接触）
+        b_value: 两片钳口相互贴合
+        evidence_a: [ev:183ca0282122, ev:b60f043737d8]
+        evidence_b: [ev:d889c4dbabbd]
+        contrastive_evidence: [ev:1a60adeea7e6]
+        type_level_validity: "一本教材（T02）直接对比了两者；S02 描述了 Babcock 中空的三角形钳臂"
+        visual_region: 从关节到钳尖的钳口
+        required_viewpoint: 正面（平面朝上），钳口闭合或接近闭合
+        observability_conditions: [钳口闭合或接近闭合, 整段钳口可见]
+        verification_question: "钳口闭合时，两片钳口是向外弓起、中间留有空隙（只有尖端接触），还是沿长度贴合？"
+        allowed_observed_values: [bowed_with_gap, meet_along_length, other, unknown]
+        value_to_candidate: {bowed_with_gap: a, meet_along_length: b}
+        unknown_conditions: [钳口大幅张开, 钳口被遮挡或在画面外]
+      - attribute: tip_teeth
+        label: 钳尖是否有齿
+        a_value: 无齿（Babcock）
+        b_value: 钳尖有一排短的咬合齿（Allis）
+        evidence_a: [ev:7ed4d3f4ab1b]
+        evidence_b: [ev:5c187b934ffb, ev:7d23d3131734, ev:5837fbbf27df, ev:b69ef7e36f62]
+        contrastive_evidence: [ev:74d473be5f69]
+        variant_exceptions: ["Beasley-Babcock 有细齿（Sklar 类型陈述；KB v1 中 19 个 Babcock 产品有 2 个为 5x5 齿）"]
+        type_level_validity: "Allis 有齿：四个独立的教育 / 教材来源；Babcock 无齿：只有一本教材（T02）"
+        visual_region: 钳尖
+        required_viewpoint: 能看到钳尖，最好是张开的
+        observability_conditions: [原始分辨率下钳尖可见]
+        verification_question: "钳尖上能否看到一排短小的互相咬合的齿？"
+        allowed_observed_values: [teeth_present, no_teeth, unknown]
+        value_to_candidate: {teeth_present: b, no_teeth: a}
+        unknown_conditions: [钳尖闭合且只能从侧面看, 分辨率不足]
+    unknown_or_conflicting_attributes:
+      - {attribute: serration_orientation, note: "Babcock 的齿纹方向有两种说法：纵向（S08、S09、Sklar）与横向（另一条 Sklar 陈述、T01），互相冲突；Allis 的齿纹方向没有记载", evidence: [ev:ffe3947adbe0, ev:d384126369f2, ev:f63a7cb18ebe]}
+      - {attribute: fenestrated_triangular_tips, note: "只有 Babcock 一侧有三角形开窗钳尖的描述（Sklar 类型陈述、S02）；没有来源用同样的方式描述 Allis（单侧）", evidence: [ev:f63a7cb18ebe, ev:b60f043737d8]}
+    non_visual_attributes:
+      - {attribute: tissue_trauma, note: "Babcock 损伤更小但夹持不如 Allis 牢（S08、S09、T02）：属于功能，不是视觉证据", evidence: [ev:34b5eb1d9795, ev:fca274838624]}
+    source_gaps: ["Allis 钳尖开窗 / 三角形结构的明确描述", "Babcock 齿纹方向的权威来源（目前来源冲突）"]
+  P06:   # Kocher vs Kelly hemostatic forceps (priority)
+    taxonomy_notes: ["kocher_hemostatic_forceps 的 KB 参考图含甲状腺抓钳（F184）和 Ochsner 持线钳（F186），10B.9 待人工核验"]
+    definitions:
+      a: {text: "带齿、损伤性较大的止血钳；钳口全长有短横纹，钳尖有尖齿（S01、S02 的描述）", evidence: [ev:1e4452528b7b, ev:8d08dfc5479f]}
+      b: {text: "止血钳；钳口横纹只分布在靠近钳尖的一半（S08 的描述）", evidence: [ev:9982ad1c2977]}
+    shared:
+      - {attribute: serration_pattern, value: 横向齿纹, evidence_a: [ev:211efabdead7], evidence_b: [ev:245501c3d060]}
+    discriminative:
+      - attribute: tip_teeth
+        label: 钳尖是否有齿（Kocher 1×2 齿）
+        a_value: 钳尖有齿
+        b_value: 来源只描述了横纹，没有提到钳尖齿
+        evidence_a: [ev:1e4452528b7b, ev:646901c08a91, ev:29769dffb523, ev:c80802ff9047]
+        evidence_b: [ev:757d52001244, ev:245501c3d060]
+        evidence_gap: absence_not_stated
+        notes: "没有可用来源明确写出 Kelly 无齿；Kelly 一侧依据的是只提到横纹的描述"
+        visual_region: 钳尖
+        required_viewpoint: 能看到钳尖，最好是张开的
+        observability_conditions: [原始分辨率下钳尖可见]
+        verification_question: "钳尖末端是否有咬合的尖齿（例如一侧 1 个、另一侧 2 个）？"
+        allowed_observed_values: [tip_teeth_present, no_tip_teeth, unknown]
+        value_to_candidate: {tip_teeth_present: a, no_tip_teeth: b}
+        unknown_conditions: [钳尖被遮挡, 闭合的钳尖只能从边缘看, 分辨率不足]
+      - attribute: serration_extent
+        label: 钳口横纹覆盖范围
+        a_value: 钳口全长
+        b_value: 只在远端一半
+        evidence_a: [ev:a6c23feb401d, ev:f5e5809afcb0]
+        evidence_b: [ev:9982ad1c2977, ev:cdbb544f6e4e, ev:ac7c8d50c700]
+        type_level_validity: "Kocher：一个教育来源（S02）；Kelly：S08、S09、Sklar"
+        visual_region: 钳口内侧
+        required_viewpoint: 钳口张开，或能看到钳口边缘的全长
+        observability_conditions: [能看到钳口全长, 齿纹可辨]
+        verification_question: "钳口内侧的横纹是沿整段钳口分布，还是只在靠近钳尖的一半？"
+        allowed_observed_values: [full_jaw_length, distal_half_only, other, unknown]
+        value_to_candidate: {full_jaw_length: a, distal_half_only: b}
+        unknown_conditions: [钳口闭合看不到齿纹, 钳口部分被遮挡]
+    source_gaps: ["明确说明 Kelly 钳尖无齿的类型级来源", "第二个描述 Kocher 横纹全长分布的来源"]
+  P07:   # Kelly hemostatic vs Allis tissue forceps (priority)
+    definitions:
+      a: {text: "止血钳；钳口远端一半有横纹（S09 的描述）", evidence: [ev:cdbb544f6e4e]}
+      b: {text: "组织钳；相对的钳尖带齿纹和短齿（S02 的描述）", evidence: [ev:df218658718f]}
+    shared:
+      - {attribute: handle, value: 指环柄带棘轮, evidence_a: [ev:911484c5a2f1], evidence_b: [ev:5ca5e94eb632]}
+    discriminative:
+      - attribute: gripping_structure
+        label: 工作端夹持结构
+        a_value: 较长钳口的远端一半有横向细纹
+        b_value: 钳尖有一排短的咬合齿
+        evidence_a: [ev:757d52001244, ev:245501c3d060, ev:9982ad1c2977]
+        evidence_b: [ev:5c187b934ffb, ev:cacf34222ed8, ev:7d23d3131734, ev:b69ef7e36f62]
+        evidence_gap: absence_not_stated
+        notes: "Kelly 一侧没有来源明确写出无齿；Allis 有齿有四个独立来源"
+        visual_region: 钳口与钳尖
+        required_viewpoint: 正面，钳尖可见
+        observability_conditions: [原始分辨率下钳口和钳尖可见]
+        verification_question: "工作端的夹持结构是钳口上的横向细纹，还是钳尖上的一排短齿？"
+        allowed_observed_values: [transverse_ridges_on_jaws, short_teeth_at_tips, both, unknown]
+        value_to_candidate: {transverse_ridges_on_jaws: a, short_teeth_at_tips: b}
+        unknown_conditions: [钳尖被遮挡, 分辨率不足]
+    source_gaps: ["Kelly 与 Allis 的直接对比句（目前没有）", "Allis 钳口整体形态（窄长 / 开口）的类型级描述"]
+  P08:   # Tonsil vs Kelly hemostatic forceps
+    taxonomy_notes: ["tonsil_hemostatic_forceps 的匹配规则为 'tonsil|schnidt'；可用的教育来源中没有 Tonsil / Schnidt 钳的类型级描述"]
+    definitions:
+      a: {text: "可用来源中没有类型级描述（只有 KB v1 产品事实）", evidence: [ev:639dfe28cce7]}
+      b: {text: "止血钳；钳口横纹只分布在靠近钳尖的一半（S08 的描述）", evidence: [ev:9982ad1c2977]}
+    discriminative: []
+    variant_dependent_attributes:
+      - {attribute: jaw_curvature, note: "Tonsil 为弯型（KB v1，11 个产品中 5 个）；Kelly 直型、弯型都有：不能区分", evidence: [ev:639dfe28cce7, ev:961abd9830af]}
+    source_gaps: ["Schnidt / tonsil 止血钳的教材或图谱描述（钳口长度、弧度、齿纹）", "Tonsil 与 Kelly 的直接对比"]
+  P09:   # Sponge holding vs Allis
+    definitions:
+      a: {text: "环钳：末端是两个环形钳头，环面有齿纹（T03、S02 的描述）", evidence: [ev:d65e0c533334, ev:ca8a516e0e9f]}
+      b: {text: "组织钳；相对的钳尖带齿纹和短齿（S02 的描述）", evidence: [ev:df218658718f]}
+    discriminative:
+      - attribute: working_end_form
+        label: 工作端形状
+        a_value: 两个环形（椭圆圈）钳头，环面有齿纹
+        b_value: 两个带短齿的窄钳尖
+        evidence_a: [ev:d65e0c533334, ev:53e226ed1e41, ev:ca8a516e0e9f, ev:5d30a35c0b0e]
+        evidence_b: [ev:cacf34222ed8, ev:79d703aa10e7, ev:5c187b934ffb]
+        evidence_gap: absence_not_stated
+        notes: "海绵钳一侧没有来源明确写出无齿；环形钳头本身有 T03 和 S02 记载"
+        visual_region: 工作端
+        required_viewpoint: 正面
+        observability_conditions: [工作端可见]
+        verification_question: "工作端是两个环形（椭圆形圈）钳头，还是两个带短齿的窄钳尖？"
+        allowed_observed_values: [ring_loops, narrow_toothed_tips, other, unknown]
+        value_to_candidate: {ring_loops: a, narrow_toothed_tips: b}
+        unknown_conditions: [工作端在画面外或被遮挡]
+    unknown_or_conflicting_attributes:
+      - {attribute: ratchet, note: "T02 记载海绵钳没有棘轮，而 KB v1 的 Aesculap 产品有棘轮：冲突或依赖变体", evidence: [ev:81af705e18ae, ev:3edaac27f76b]}
+    source_gaps: []
+  P10:   # Adson vs DeBakey thumb forceps
+    taxonomy_notes: ["adson_forceps 的 KB 产品含 Adson-DeBakey（DeBakey 式无创细齿，Sklar）与 Adson-Baby（KLS PDF，名称为分离 / 结扎钳），10B.9 待核验"]
+    definitions:
+      a: {text: "镊柄宽、镊尖细（S08）；有齿和无齿两种变体都有记载（S03）", evidence: [ev:87aea2645b32, ev:fa2951cf7149, ev:8d1aaebf4ad1]}
+      b: {text: "较长的无齿、无创镊（S03、T04 的描述）", evidence: [ev:d86f09c64cb4, ev:a5bf6c5cf219]}
+    discriminative:
+      - attribute: tooth_presence
+        label: 镊尖是否有齿
+        a_value: 有齿或无齿（两种变体都有记载）
+        b_value: 无齿
+        evidence_a: [ev:930897183aa5, ev:fa2951cf7149, ev:8d1aaebf4ad1]
+        evidence_b: [ev:d86f09c64cb4, ev:833c1e3a1253]
+        variant_dependent: true
+        variant_note: "Adson 有齿和无齿两种变体（S03 同时列出）"
+        variant_exceptions: ["无齿的 Adson", "带 DeBakey 式无创齿的 Adson-DeBakey（Sklar 产品）"]
+        visual_region: 镊尖
+        required_viewpoint: 镊尖可见
+        observability_conditions: [原始分辨率下镊尖可见]
+        verification_question: "镊尖是否有咬合齿？"
+        allowed_observed_values: [teeth_present, no_teeth, unknown]
+        value_to_candidate: {teeth_present: a}
+        unknown_conditions: [镊尖被遮挡, 分辨率不足]
+    unknown_or_conflicting_attributes:
+      - {attribute: handle_to_tip_shape, note: "只有 Adson 一侧有宽柄细尖的描述（S08、T02）；没有来源描述 DeBakey 的镊柄形状（单侧）", evidence: [ev:87aea2645b32, ev:822dac5949d0]}
+    non_visual_attributes:
+      - {attribute: overall_length, note: "S03 记载 Adson 较短（12.5 cm）、DeBakey 较长（18 cm）；绝对尺寸需要标定比例尺", evidence: [ev:fa2951cf7149, ev:a2ffa992ccc1]}
+    source_gaps: ["DeBakey 镊柄 / 镊尖形状的类型级描述", "Adson 与 DeBakey 的直接对比句"]
+  P11:   # Ferris-Smith vs DeBakey thumb forceps
+    definitions:
+      a: {text: "可用来源中没有类型级描述（只有 KB v1 产品事实）", evidence: [ev:f3d6496ae1c3]}
+      b: {text: "较长的无齿、无创镊（S03、T04 的描述）", evidence: [ev:d86f09c64cb4, ev:a5bf6c5cf219]}
+    discriminative:
+      - attribute: tooth_presence
+        label: 镊尖是否有齿
+        a_value: "有齿（KB v1，Aesculap 3 个产品全部有齿，1x2 或 2x3）"
+        b_value: 无齿
+        evidence_a: [ev:f3d6496ae1c3]
+        evidence_b: [ev:d86f09c64cb4, ev:833c1e3a1253]
+        visual_region: 镊尖
+        required_viewpoint: 镊尖可见
+        observability_conditions: [原始分辨率下镊尖可见]
+        verification_question: "镊尖是否有咬合齿？"
+        allowed_observed_values: [teeth_present, no_teeth, unknown]
+        value_to_candidate: {teeth_present: a, no_teeth: b}
+        unknown_conditions: [镊尖被遮挡, 分辨率不足]
+    non_visual_attributes:
+      - {attribute: jaw_width, note: "Ferris-Smith 3.5-3.8 mm，DeBakey 2.0-2.7 mm（KB v1 产品）", evidence: [ev:c1230b40e9b9, ev:549ad303adf1]}
+    source_gaps: ["Ferris-Smith 镊的教材 / 图谱类型级描述（目前只有一个厂商的 3 个产品）"]

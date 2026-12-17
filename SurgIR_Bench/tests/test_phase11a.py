@@ -51,6 +51,13 @@ def test_attribute_status_rules():
     assert BK.attr_status({}, _side(["variant_dependent"]), _side(["variant_dependent"]), none)[0] == "VARIANT_DEPENDENT"
 
 
+def test_merged_type_needs_every_member_beyond_product_level():
+    ok = {"supporting": ["x"], "levels": ["type_level"]}
+    assert BK.merged_member_problem({"type:d": ok, "type:t": ok}) is None
+    assert "product-level" in BK.merged_member_problem({"type:d": {"supporting": ["y"], "levels": ["product_level"]}, "type:t": ok})
+    assert "no supporting" in BK.merged_member_problem({"type:d": {"supporting": [], "levels": []}, "type:t": ok})
+
+
 def test_level_and_public_view_have_no_text():
     assert BK.level(ev("a", kind="edu_contrast")) == "contrastive"
     assert BK.level(ev("b", scope="product_specific")) == "product_level"

@@ -80,7 +80,13 @@ def build(c: dict, portable_pair: str | None) -> tuple[dict, list[str]]:
     out_dir = C.resolve_path("reports")
     assets = C.resolve_path(c["items"]["assets_dir"])
     cl_dir = out_dir / "phase11a_assets" / "closeups"
-    items = []
+    items, store = [], {}
+
+    def keep(key: str, uri_fn):
+        if key not in store:
+            store[key] = uri_fn()
+        return key
+
     for iid in sorted(K):
         k = K[iid]
         card = by_pair.get(frozenset(k["candidates"].values()))
@@ -91,7 +97,7 @@ def build(c: dict, portable_pair: str | None) -> tuple[dict, list[str]]:
         it = {"id": iid, "pair": card["pair_id"], "obs": obs, "know": know, "cands": {}}
         qp, sp = assets / f"{iid}_q.png", assets / f"{iid}_side.png"
         if portable_pair:
-            it["query"] = data_uri(qp.read_bytes(), ".png")
+            it["query"] = keep(f"q:{iid}", lambda: data_uri(qp.read_bytes(), ".png"))
         else:
             it["query"], it["side"] = os.path.relpath(qp, out_dir), os.path.relpath(sp, out_dir)
         for slot, e in (("A", A), ("B", B)):
@@ -103,7 +109,9 @@ def build(c: dict, portable_pair: str | None) -> tuple[dict, list[str]]:
                 p = C.resolve_path("knowledge/fineg_kb_v1") / r["file"]
                 cu = closeup(r, rp, c["portable"]["reference_closeups"]["margin"])
                 if portable_pair:
-                    rr.append({"rid": r["rid"], "size": r["size"], "src": data_uri(p.read_bytes(), p.suffix), "close": data_uri(cu, ".png") if cu else None})
+                    src = keep(f"r:{r['rid']}", lambda: data_uri(p.read_bytes(), p.suffix))
+                    close = keep(f"c:{r['rid']}", lambda: data_uri(cu, ".png")) if cu else None
+                    rr.append({"rid": r["rid"], "size": r["size"], "src": src, "close": close})
                 else:
                     cpath = None
                     if cu:
@@ -116,7 +124,7 @@ def build(c: dict, portable_pair: str | None) -> tuple[dict, list[str]]:
     man = hashlib.sha256("\n".join(f"{i['id']}|{K[i['id']]['top_sha256']}|{K[i['id']]['candidates']['A']}|{K[i['id']]['candidates']['B']}|"
                                    + ",".join(o["id"] for o in i["obs"]) for i in items).encode()).hexdigest()
     stages = ["A", "B", "C", "D"] + ([] if portable_pair else ["E"])
-    return {"items": items, "manifest": man, "stages": stages, "mode": f"portable:{portable_pair}" if portable_pair else "local"}, [K[i["id"]]["sample_id"] for i in items]
+    return {"items": items, "assets": store, "manifest": man, "stages": stages, "mode": f"portable:{portable_pair}" if portable_pair else "local"}, [K[i["id"]]["sample_id"] for i in items]
 
 
 def write(c: dict, portable_pair: str | None) -> Path:
@@ -171,7 +179,8 @@ function complete(it,s){const r=(S.items[it.id]||{})[s]||{};if(s==="B")return it
 function hdr(){const s=cur();document.getElementById("mode").textContent=D.mode;document.getElementById("stage").innerHTML=s?`当前阶段：<b>${s}</b>`:"<b>全部阶段已完成</b>";
 document.getElementById("prog").textContent=s?`本阶段完成 ${D.items.filter(i=>complete(i,s)).length} / ${D.items.length}`:"";
 document.getElementById("skip").style.display=(s==="D"||s==="E")?"":"none";document.getElementById("lock").disabled=!s}
-function img(src,cap,cls){return `<img src="${esc(src)}" data-cap="${esc(cap)}" class="${cls||""}" loading="lazy">`}
+function U(s){return (D.assets&&D.assets[s])||s}
+function img(src,cap,cls){return `<img src="${esc(U(src))}" data-cap="${esc(cap)}" class="${cls||""}" loading="lazy">`}
 function cands(it){return ["A","B"].map(k=>`<div class="cand"><b>候选 ${k}：</b>${esc(it.cands[k].names.join(" / "))}</div>`).join("")}
 function know(it){if(!it.know.length)return `<div class="warn">该器械对没有通过自动检查的判别知识（NO_VALID_KNOWLEDGE）。</div>`;
 return `<table><tr><th>属性</th><th>候选 A 预期</th><th>候选 B 预期</th><th>来源</th><th>状态</th></tr>${it.know.map(k=>`<tr><td>${esc(k.label)}</td><td>${esc(k.A)}</td><td>${esc(k.B)}</td><td class="small">${esc(k.sources.join("; "))}${k.variants&&k.variants.length?"<br>变体："+esc(k.variants.join("；")):""}${k.gap&&k.gap!=="none"?"<br>缺口："+esc(k.gap):""}</td><td>${k.status==="VERIFIED"?"已人工核验":'<span class="warn">未经人工核验</span>'}</td></tr>`).join("")}</table>`}
@@ -179,9 +188,9 @@ function refs(it){return ["A","B"].map(k=>`<div class="refs"><b>候选 ${k} 参�
 function choice(it,s){const r=st(it,s);return `<div class="row"><b>判断：</b>${CH.map(v=>`<label><input type="radio" name="${it.id}_${s}" value="${v}" ${r.choice===v?"checked":""}>${CHL[v]}</label>`).join("")}</div><div class="row">备注 <input type="text" data-k="note" value="${esc(r.note||"")}"></div>`}
 function obs(it){const r=st(it,"B");r.obs=r.obs||{};return it.obs.length?it.obs.map(o=>{const x=r.obs[o.id]||{};return `<div class="ob" data-o="${esc(o.id)}"><b>${esc(o.label)}</b>：${esc(o.question)}<div class="row">观察值 ${o.values.map(v=>`<label><input type="radio" name="${it.id}_${o.id}_v" value="${esc(v)}" ${x.value===v?"checked":""}>${esc(v)}</label>`).join("")}</div>
 <div class="row">可见性 ${VIS.map(v=>`<label><input type="radio" name="${it.id}_${o.id}_s" value="${v}" ${x.visibility===v?"checked":""}>${VISL[v]}</label>`).join("")} · 证据区域 <select data-f="region"><option value="">（选择）</option>${REG.map(v=>`<option ${x.region===v?"selected":""}>${v}</option>`).join("")}</select></div>
-<div class="row">不确定原因 <input type="text" data-f="reason" value="${esc(x.reason||"")}"></div></div>`}).join(""):`<div class="warn">该器械对没有可观察的拟定属性；直接标记"无法判断"即可。</div>`}
+<div class="row">不确定原因 <input type="text" data-f="reason" value="${esc(x.reason||"")}"></div></div>`}).join(""):`<div class="warn">该器械对没有可观察的拟定属性，本阶段无需标注（自动视为完成）。</div>`}
 function card(it,s){const d=document.createElement("div");d.className="it"+(complete(it,s)?" done":"");
-let body=`<b>${it.id}</b>`;if(s==="A")body+=cands(it)+choice(it,s);else if(s==="B"){body+=obs(it);if(!it.obs.length)body+=choice(it,s)}
+let body=`<b>${it.id}</b>`;if(s==="A")body+=cands(it)+choice(it,s);else if(s==="B")body+=obs(it);
 else if(s==="C")body+=cands(it)+know(it)+choice(it,s);else if(s==="D")body+=cands(it)+know(it)+refs(it)+choice(it,s);else if(s==="E")body+=cands(it)+know(it)+refs(it)+choice(it,s);
 d.innerHTML=`<div class="q">${img(it.query,it.id+" 查询图 TopCam（原始分辨率）")}${s==="E"&&it.side?`<div class="side">${img(it.side,it.id+" 侧视图")}</div>`:""}</div><div class="main">${body}</div>`;
 d.addEventListener("change",e=>{const t=e.target,r=st(it,s);if(t.name===`${it.id}_${s}`)r.choice=t.value;else if(t.dataset.k==="note")r.note=t.value;
