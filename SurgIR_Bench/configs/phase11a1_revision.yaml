@@ -1,0 +1,210 @@
+# Phase 11A.1 knowledge revision overlay (docs/phase11a1_protocol.md section 2). Applied on top of the Phase 11A draft
+# (configs/phase11a_contrastive_draft.yaml, unchanged). Written by the assistant from the local source text only: no query image,
+# GT label or model output was looked at. Trigger: the researcher's AI-assisted review of the 11A pages (not an expert gold standard).
+# All text is the assistant's paraphrase; evidence is cited by pool id. NOT expert-verified.
+version: "11A.1"
+label: "KB v1.1 (11A draft + 11A.1 revision overlay)"
+
+# Pool evidence that no attribute may cite (extraction errors found while re-reading the sources).
+excluded_evidence:
+  ev:8ee10666ad7d: "T01 第 13 页属于 SPONGE HOLDING FORCEP 一节；KB v3 规则抽取沿用了上一节标题，把它标成 Babcock"
+  ev:6135534afc5d: "同上（T01 第 13 页，海绵钳的钳尖描述）"
+  ev:3d17fcfa2f89: "同上（T01 第 13 页，海绵钳的钳尖横纹）"
+  ev:b630f2fae255: "同上（T01 第 13 页，海绵钳的钳叶弯直）"
+  ev:8d8a3683de60: "同上（T01 第 13 页，海绵钳的钳叶弯直）"
+  ev:883c9bac0315: "同上（T01 第 13 页，海绵钳的棘轮）"
+
+# Default visibility scale (attributes without their own scale) and the shared UNKNOWN reasons.
+default_visibility: {field: visibility, values: [clear, partial, not_visible], labels: {clear: 清楚, partial: 部分可见, not_visible: 看不到}}
+unknown_reasons:
+  region_out_of_frame: 相关区域在画面外或被截断
+  occluded: 被遮挡（托盘、另一片钳口、其他器械或反光）
+  resolution_insufficient: 原始分辨率下仍看不清
+  partial_view: 只看到一部分，不足以判断
+  viewpoint_unsuitable: 视角不合适（例如只能看到侧缘）
+  state_not_applicable: 器械状态不适用（例如钳口张开时不能判断闭合形态）
+  ambiguous_appearance: 外观介于两种取值之间
+  other: 其他（必须写明）
+
+state_variables:
+  jaw_state:
+    label: 钳口开合状态
+    question: "钳口目前是明显张开、部分张开，还是闭合（钳尖相触或几乎相触）？"
+    values: [open, partially_open, closed, unknown]
+    labels: {open: 明显张开, partially_open: 部分张开（钳尖分开但开口较小）, closed: 闭合或基本闭合（钳尖相触或几乎相触）, unknown: 无法判断}
+    note: 状态变量，不对应任何候选；只有声明了适用状态的属性才使用它
+  jaw_curvature:
+    label: 钳口弯直（诊断）
+    question: "钳口是直型还是弯型？"
+    values: [straight, curved, unknown]
+    labels: {straight: 直型, curved: 弯型, unknown: 无法判断}
+    note: 只用于诊断（来源说明 Kelly / Crile 都有直、弯两型），不对应任何候选；用于检查弯直是否与类别混杂
+
+pairs:
+  P03:
+    discriminative:
+      - attribute: serration_extent
+        label: 钳口横纹覆盖范围
+        a_value: 横纹只在钳口远端部分（靠近钳尖，约一半）
+        b_value: 横纹覆盖整个有效夹持面
+        evidence_a: [ev:9982ad1c2977, ev:cdbb544f6e4e, ev:ac7c8d50c700]
+        evidence_b: [ev:0ebf047cb282, ev:eeea7b61b1a2, ev:a4f67159b310]
+        contrastive_evidence: [ev:a8ba84ed41ff]
+        type_level_validity: "每侧三个独立来源组：S08、S09（教育来源）和 Sklar 类型陈述；S08 直接对比了两者"
+        visual_region: 钳口内侧的整个有效夹持面（关节以远、两片钳口相对的部分）
+        required_viewpoint: 钳口张开（正面），或能看清整个夹持面的边缘
+        observability_conditions: [整个有效夹持面可见, 横纹可辨, 钳口没有被截断或遮挡]
+        verification_question: "钳口内侧的横纹是覆盖整个有效夹持面，还是只在靠近钳尖的远端部分？"
+        allowed_observed_values: [full_jaw_length, distal_half_only, other, unknown]
+        value_labels: {full_jaw_length: 覆盖整个有效夹持面, distal_half_only: 只在远端部分（约一半）, other: 其他分布, unknown: 无法判断}
+        value_to_candidate: {full_jaw_length: b, distal_half_only: a}
+        unknown_conditions: [钳口闭合看不到夹持面, 只看到部分横纹, 钳口被截断或遮挡, 分辨率不足]
+        variant_exceptions: []
+        visibility:
+          field: serration_visibility
+          values: [complete_extent_visible, partial_visible, not_reliably_identifiable, truncated_or_occluded]
+          labels: {complete_extent_visible: 完整覆盖范围可见, partial_visible: 仅部分横纹可见, not_reliably_identifiable: 横纹不可可靠辨认, truncated_or_occluded: 钳口被截断或遮挡}
+        partial_detail:
+          field: partial_location
+          values: [serrations_seen_proximally, distal_part_only_seen, unclear]
+          labels: {serrations_seen_proximally: 在靠近关节的部分也看到横纹, distal_part_only_seen: 只看到远端部分, unclear: 不清楚}
+          note: 只用于诊断，不映射到候选
+        consistency_rules:
+          - {when_value_in: [full_jaw_length, distal_half_only, other], require_visibility_in: [complete_extent_visible], message: "只有完整覆盖范围可见时，才能判为全长、仅远端或其他分布"}
+          - {when_visibility_in: [partial_visible, not_reliably_identifiable, truncated_or_occluded], require_value_in: [unknown], message: "部分可见、不可辨认或被截断 / 遮挡时，观察值必须是 unknown（只看到部分横纹不能判为 distal_half_only）"}
+        proposed_role: primary
+        revision:
+          - "视觉区域和问题中的'从关节到钳尖'改为'整个有效夹持面'"
+          - "增加横纹可见性四分类和一致性规则"
+          - "移除 ev:ac56e7ba0648（S05）：原文是 Kelly 与 Rochester 的比较，'横纹较短'不说明覆盖范围"
+      - attribute: jaw_to_shank_length_ratio
+        label: 钳口与钳杆的长度比
+        a_value: 钳口约为钳杆长度的 1/3
+        b_value: 钳口约为钳杆长度的 1/2
+        evidence_a: [ev:64e9a96bf09f]
+        evidence_b: [ev:e3e573669333]
+        type_level_validity: "每侧只有一条厂商（Sklar）类型陈述，没有教育来源佐证"
+        notes: "每侧只有一个来源组：审查者应查找另一家厂商或教材"
+        visual_region: 钳口与钳杆（关节到指环）
+        required_viewpoint: 正面，整把器械可见
+        observability_conditions: [关节、钳尖和指环都可见]
+        verification_question: "以关节为界，钳口长度大约是钳杆长度的 1/3 还是 1/2？"
+        allowed_observed_values: [about_one_third, about_one_half, other, unknown]
+        value_to_candidate: {about_one_third: a, about_one_half: b}
+        unknown_conditions: [器械被图像边缘截断, 透视变形明显]
+        deferred: true
+        deferral_reason: "只有一家厂商来源；11A.1 暂缓，不进入白名单、视觉页面和任何知识贡献条件"
+        proposed_role: excluded
+        revision: ["暂缓：单一厂商来源"]
+  P05:
+    discriminative:
+      - attribute: jaw_closure_shape
+        label: 闭合时两片钳口之间是否有弓形间隙
+        a_value: 钳口呈弓形，两片钳口之间留有间隙（T02）
+        b_value: 两片钳口合在一起（T02；来源没有说明在哪个位置接触，也没有说明是否沿全长贴合）
+        evidence_a: [ev:183ca0282122]
+        evidence_b: [ev:d889c4dbabbd]
+        contrastive_evidence: [ev:1a60adeea7e6]
+        type_level_validity: "一本教材（T02）直接对比了两者；没有第二个来源描述闭合时的间隙"
+        notes: "T02 另说明 Babcock 每片钳口上的横杆轻柔地合在一起（ev:a65adbd00d31），但没有说明横杆的位置，所以不推断接触位置"
+        visual_region: 两片钳口之间（关节以远至钳尖）
+        required_viewpoint: 正面（平面朝上），钳口闭合或基本闭合
+        observability_conditions: [jaw_state 为 closed, 两片钳口及其之间的区域可见]
+        verification_question: "钳口闭合时，两片弓形钳口之间是否可见间隙？"
+        allowed_observed_values: [gap_between_bowed_jaws, no_visible_gap, other, unknown]
+        value_labels: {gap_between_bowed_jaws: 两片钳口呈弓形、之间可见间隙, no_visible_gap: 两片钳口合在一起、看不到这种间隙, other: 其他, unknown: 无法判断}
+        value_to_candidate: {gap_between_bowed_jaws: a, no_visible_gap: b}
+        mapping_notes: {no_visible_gap: "T02 只说 Allis 钳口合在一起；Allis 钳尖后方是否也有空隙，来源没有说明。这一映射需要人工确认"}
+        evidence_gap: contact_extent_not_stated
+        unknown_conditions: [钳口张开或部分张开, 钳口被遮挡或在画面外]
+        applicable_states: {jaw_state: [closed]}
+        visibility:
+          field: region_visibility
+          values: [whole_region_visible, partial_visible, not_visible]
+          labels: {whole_region_visible: 两片钳口及其之间的区域完整可见, partial_visible: 部分可见, not_visible: 看不到}
+        consistency_rules:
+          - {when_state_not_in: {jaw_state: [closed]}, require_value_in: [unknown], require_reason: state_not_applicable, message: "只有钳口闭合或基本闭合时才判断闭合形态；其他状态下选 unknown（原因：器械状态不适用）"}
+          - {when_value_in: [gap_between_bowed_jaws, no_visible_gap, other], require_visibility_in: [whole_region_visible], message: "只有两片钳口之间的区域完整可见时才能判断"}
+          - {when_visibility_in: [partial_visible, not_visible], require_value_in: [unknown], message: "区域部分可见或看不到时，观察值必须是 unknown"}
+        proposed_role: primary
+        revision:
+          - "删除'只有尖端接触'和'沿长度贴合'：T02 不支持"
+          - "S02 的'中空三角形钳臂'（ev:b60f043737d8）移到 grasping_end_geometry：它描述钳臂形态，不描述闭合间隙"
+          - "增加 jaw_state 适用条件、可见性和一致性规则"
+      - attribute: tip_teeth
+        label: 钳尖末端是否有短咬合齿
+        a_value: 典型 Babcock 无齿（T02）；Beasley-Babcock 等变体有细齿
+        b_value: 典型 Allis 钳尖末端有一排短的咬合齿（S02、S03、S08、T03）
+        evidence_a: [ev:7ed4d3f4ab1b]
+        evidence_b: [ev:5c187b934ffb, ev:7d23d3131734, ev:5837fbbf27df, ev:b69ef7e36f62]
+        contrastive_evidence: [ev:74d473be5f69]
+        variant_exceptions: ["Beasley-Babcock 有细齿（Sklar 类型陈述 ev:5971f9ce2e06；KB v1 中 19 个 Babcock 产品有 2 个为 5×5 齿）"]
+        type_level_validity: "Allis 有齿：四个独立的教育 / 教材来源；Babcock 无齿：只有一本教材（T02）"
+        visual_region: 钳尖末端
+        required_viewpoint: 能看到钳尖末端，最好是张开的
+        observability_conditions: [原始分辨率下钳尖末端清楚可见]
+        verification_question: "钳尖末端能否看到一排短的、相互咬合的齿？"
+        allowed_observed_values: [teeth_present, no_teeth, unknown]
+        value_labels: {teeth_present: 看到短齿, no_teeth: 钳尖末端清楚可见且没有齿, unknown: 无法判断}
+        value_to_candidate: {teeth_present: b, no_teeth: a}
+        rule_strength: {teeth_present: supportive_not_exclusive, no_teeth: supportive}
+        rule_notes:
+          teeth_present: "看到齿支持 Allis，但不能据此排除 Babcock（Beasley-Babcock 变体有细齿）"
+          no_teeth: "钳尖末端清楚可见且无齿时支持典型 Babcock；看不清时必须选 unknown，不能当作无齿"
+        unknown_conditions: [钳尖闭合且只能从侧面看, 钳尖被遮挡, 分辨率不足]
+        visibility:
+          field: tip_visibility
+          values: [tip_end_clear, tip_end_partial, tip_end_not_visible]
+          labels: {tip_end_clear: 钳尖末端清楚可见, tip_end_partial: 钳尖末端部分可见, tip_end_not_visible: 看不到钳尖末端}
+        consistency_rules:
+          - {when_value_in: [no_teeth], require_visibility_in: [tip_end_clear], message: "只有钳尖末端清楚可见时才能判为无齿；看不清时选 unknown"}
+          - {when_value_in: [teeth_present], require_visibility_in: [tip_end_clear, tip_end_partial], message: "看不到钳尖末端时不能判为有齿"}
+          - {when_visibility_in: [tip_end_not_visible], require_value_in: [unknown], message: "看不到钳尖末端时，观察值必须是 unknown"}
+        proposed_role: primary
+        revision:
+          - "Babcock 无齿保留 Beasley-Babcock 变体例外；看到齿不作为排除 Babcock 的规则（rule_strength）"
+          - "区分 no_teeth（清楚可见且无齿）和 unknown（看不清）"
+      - attribute: grasping_end_geometry
+        label: 抓持端自身形态（加宽、开窗）
+        a_value: Babcock 抓持端加宽，钳臂为中空（开窗）的三角形结构（S02、S03、T01 第 11 页、Sklar）
+        b_value: 来源只把 Allis 描述为细长的钳、钳尖带短齿；没有来源说明 Allis 抓持端是否开窗或加宽
+        evidence_a: [ev:b60f043737d8, ev:3870edd43b4c, ev:d093e206cd3c, ev:f63a7cb18ebe]
+        evidence_b: [ev:4d5a2c3dc63b, ev:79d703aa10e7]
+        contrastive_evidence: [ev:130024e36cd2]
+        evidence_gap: absence_not_stated
+        type_level_validity: "Babcock 一侧四个独立来源组；Allis 一侧只有 S03 对整把器械'细长'的描述；直接比较只有一条厂商（Sklar）类型陈述"
+        notes: "S01 把 Allis 和 Babcock 一起描述为'钳口略圆'，所以'圆'不能作为区分点（见 unknown_or_conflicting_attributes）"
+        visual_region: 抓持端（钳尖及其后方的钳臂）
+        required_viewpoint: 正面，抓持端完整可见
+        observability_conditions: [抓持端完整可见, 原始分辨率下能看出钳臂是否中空]
+        verification_question: "只看抓持端本身：它是加宽的、中空（开窗）的三角形结构，还是细窄、不开窗的钳尖？"
+        allowed_observed_values: [widened_fenestrated, narrow_not_fenestrated, other, unknown]
+        value_labels: {widened_fenestrated: 加宽、中空（开窗）的三角形结构, narrow_not_fenestrated: 细窄、不开窗, other: 其他, unknown: 无法判断}
+        value_to_candidate: {widened_fenestrated: a, narrow_not_fenestrated: b}
+        mapping_notes: {narrow_not_fenestrated: "Allis 一侧依据的是 S03 对整把器械的描述和 Sklar 的比较说法；没有来源直接写出 Allis 不开窗"}
+        unknown_conditions: [抓持端被遮挡或在画面外, 分辨率不足以判断是否中空]
+        visibility:
+          field: region_visibility
+          values: [whole_region_visible, partial_visible, not_visible]
+          labels: {whole_region_visible: 抓持端完整可见, partial_visible: 部分可见, not_visible: 看不到}
+        consistency_rules:
+          - {when_value_in: [widened_fenestrated, narrow_not_fenestrated, other], require_visibility_in: [whole_region_visible], message: "只有抓持端完整可见时才能判断"}
+          - {when_visibility_in: [partial_visible, not_visible], require_value_in: [unknown], message: "抓持端部分可见或看不到时，观察值必须是 unknown"}
+        proposed_role: exploratory
+        revision:
+          - "新增：按 11A.1 要求另行核查抓持端自身形态，只检索来源文本"
+          - "排除 T01 第 13 页的'钳尖椭圆、开窗'：那一节是海绵钳（见 excluded_evidence）"
+    unknown_or_conflicting_attributes:
+      - {attribute: serration_orientation, note: "Babcock 的齿纹方向有两种说法：纵向（S08、S09、Sklar）与横向（另一条 Sklar 陈述；T01 第 11 页也写了一侧横纹，但自动原文核对因连字符空格未通过）；Allis 的齿纹方向没有记载", evidence: [ev:ffe3947adbe0, ev:d384126369f2, ev:f63a7cb18ebe]}
+      - {attribute: jaw_roundness, note: "S01 把 Allis 和 Babcock 一起描述为'钳口略圆'；Sklar 说 Babcock 的抓持面比 Allis 更宽、更圆。'圆'不能作为区分点", evidence: [ev:b29ae248fd62, ev:130024e36cd2]}
+    source_gaps:
+      - "Allis 抓持端形态（是否开窗、宽窄）的类型级描述"
+      - "第二个描述 Babcock / Allis 闭合间隙的来源，以及 Allis 钳口接触位置的说明"
+      - "Babcock 齿纹方向的权威来源（目前来源冲突）"
+
+# Pilot roles of the other candidate attributes (unchanged from 11A; not part of the 11A.1 pilot).
+roles:
+  P06.tip_teeth: not_in_pilot
+  P06.serration_extent: not_in_pilot
+  P07.gripping_structure: not_in_pilot
+  P09.working_end_form: not_in_pilot

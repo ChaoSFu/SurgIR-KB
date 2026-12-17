@@ -1,0 +1,162 @@
+{
+ "schemas": {
+  "phase11a1-visual-review/v1": {
+   "produced_by": "phase11a1_visual_review_P03_P05.html (mode local:P03+P05) and phase11a1_review_portable_<pair>.html (mode portable:<pair>)",
+   "items": "the frozen Phase 10B.9 item ids of P03 / P05 (28) with the same A / B order; the answer key, model predictions, similarities and the AI-assisted draft are never in a page",
+   "fields": {
+    "annotation_source": "human (the only accepted value; AI-assisted files are refused on import)",
+    "mode": "local:P03+P05 | portable:P03 | portable:P05",
+    "page_manifest_sha256": "sha256 of knowledge_version_hash, item ids, query sha256, candidate order, observed / shown attribute ids with their attribute_sha256 and state variables",
+    "knowledge_version_hash": "KB v1.1 version the page was built from (reports/phase11a1_knowledge_version.json)",
+    "whitelist_sha256": "sha256 of configs/phase11a1_knowledge_whitelist.yaml used for the page",
+    "approved_attributes": "attribute ids shown in stage C (whitelist approval = approved)",
+    "annotator": "required before a stage can be locked",
+    "locks": {
+     "A|B|C|D|E": "ISO time the stage was locked for all items of the page"
+    },
+    "skipped": {
+     "D|E": "ISO time an optional stage was skipped"
+    },
+    "log": "stage lock / skip / import events in order (each lock records knowledge_version_hash and the approved attributes)",
+    "stage_b_inconsistent": "item id -> remaining consistency messages at export time (empty when stage B is locked)",
+    "items": {
+     "<item id>": {
+      "A": {
+       "choice": "A | B | UNKNOWN | NEITHER (names only)",
+       "unknown_reason": "required when choice = UNKNOWN (see unknown reasons)",
+       "reason_text": "required when unknown_reason = other",
+       "note": "free text"
+      },
+      "B": {
+       "states": {
+        "jaw_state": {
+         "value": "open | partially_open | closed | unknown",
+         "unknown_reason": "required when unknown"
+        },
+        "jaw_curvature": {
+         "value": "straight | curved | unknown (diagnostic only)",
+         "unknown_reason": "required when unknown"
+        }
+       },
+       "obs": {
+        "<attribute_id>": {
+         "visibility": "the attribute's own scale (e.g. serration_visibility: complete_extent_visible | partial_visible | not_reliably_identifiable | truncated_or_occluded)",
+         "value": "one of the attribute's allowed_observed_values",
+         "unknown_reason": "required when value = unknown",
+         "reason_text": "required when unknown_reason = other",
+         "partial_location": "P03 serration_extent with partial_visible only (diagnostic)",
+         "region": "tip | jaw | shank | joint | handle | whole | other (optional)",
+         "attribute_sha256": "hash of the attribute definition the observation was made under"
+        }
+       },
+       "roi": {
+        "bbox": "[x0, y0, x1, y1] in original TopCam pixels",
+        "image_size": "[w, h]",
+        "label": "oracle_roi_working_end (diagnostic only, never an input of an automatic method)",
+        "drawn_at": "ISO time"
+       }
+      },
+      "C": {
+       "choice": "A | B | UNKNOWN | NEITHER after the approved contrastive knowledge is shown",
+       "unknown_reason": "as A"
+      },
+      "D": {
+       "choice": "+ candidate reference images and working-end close-ups (optional)"
+      },
+      "E": {
+       "choice": "+ side view (optional; local page only)"
+      }
+     }
+    }
+   },
+   "unknown_reasons": [
+    "region_out_of_frame",
+    "occluded",
+    "resolution_insufficient",
+    "partial_view",
+    "viewpoint_unsuitable",
+    "state_not_applicable",
+    "ambiguous_appearance",
+    "other"
+   ],
+   "rules": [
+    "Stages are globally gated; stage C opens only when at least one attribute of the page is approved in the whitelist.",
+    "Stage B observes whitelist attributes with approval pending or approved; deferred and rejected attributes are never shown.",
+    "Consistency rules of each attribute are enforced: an item whose stage B is inconsistent is not complete and the stage cannot be locked.",
+    "Import requires the same schema, annotation_source = human and the same knowledge_version_hash. With another page manifest only locked stages A / B are imported, and only if every imported observation has the current attribute_sha256.",
+    "UNKNOWN never means that a feature is absent.",
+    "The items were exposed with GT in Phase 10B.8 / 10B.9: results are mechanism diagnostics, not an independent blind accuracy."
+   ]
+  },
+  "phase11a1-knowledge-review/v1": {
+   "produced_by": "phase11a1_knowledge_review.html",
+   "fields": {
+    "annotation_source": "human",
+    "knowledge_version_hash": "KB v1.1 version reviewed",
+    "whitelist_sha256": "whitelist at page build time",
+    "reviewer": "required for export",
+    "reviews": {
+     "<attribute_id or pair_id>": {
+      "decision": "confirm | modify | reject | uncertain",
+      "method": "重读原文 | 专业知识判断 | 查阅新资料 | 其他",
+      "attribute_sha256": "hash of the attribute reviewed",
+      "revised": "only the edited fields",
+      "note": "free text",
+      "reviewer": "name",
+      "reviewed_at": "ISO time"
+     }
+    }
+   },
+   "rules": [
+    "scripts/phase11a1_whitelist.py apply: confirm + method + reviewer -> approved; modify -> needs_revision; reject -> rejected; otherwise pending.",
+    "Exports of another knowledge version, without reviewer, or not human are refused; a review whose attribute_sha256 differs from the whitelist entry is ignored (stale).",
+    "The KB review_status is never changed by the script; VERIFIED is never assigned automatically."
+   ]
+  },
+  "phase11a1-knowledge-whitelist/v1": {
+   "file": "SurgIR_Bench/configs/phase11a1_knowledge_whitelist.yaml",
+   "fields": {
+    "knowledge_version_hash": "bound KB version",
+    "entries": [
+     {
+      "attribute_id": "id",
+      "attribute_sha256": "bound attribute hash",
+      "proposed_role": "primary | exploratory | not_in_pilot",
+      "approval": "pending | approved | needs_revision | rejected",
+      "review": "decision, method, reviewer, reviewed_at, note, revised (from the human export) or null"
+     }
+    ]
+   },
+   "rules": [
+    "Only attributes with automatic status NEEDS_HUMAN_REVIEW that are not deferred are listed.",
+    "init keeps an approval only while the attribute hash is unchanged."
+   ]
+  },
+  "phase11a1-ai-assisted-visual-draft/v1": {
+   "file": "reports/phase11a1_ai_assisted_visual_review_draft.json",
+   "fields": {
+    "annotation_source": "ai_assisted",
+    "status": "DRAFT_NOT_HUMAN_ANNOTATION",
+    "reviewer": "null",
+    "locked": "false",
+    "verified": "false",
+    "items": {
+     "<item id>": {
+      "pair": "P03 | P05",
+      "ai_notes": [
+       {
+        "attribute": "attribute id or state variable",
+        "category": "suggestion category",
+        "ai_text": "transcribed AI-assisted note",
+        "to_check": "what the human reviewer should check"
+       }
+      ]
+     }
+    }
+   },
+   "rules": [
+    "Never imported into a page; never a human annotation; no value is converted into a formal observation."
+   ]
+  }
+ }
+}

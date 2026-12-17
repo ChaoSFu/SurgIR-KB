@@ -1,0 +1,49 @@
+# Transcription of the AI-assisted visual review the researcher passed on with the Phase 11A.1 request (section 3).
+# Source: an AI-assisted reading of the 11A portable pages (phase11a_priority_pair_review_portable_P03 / _P05.html).
+# NOT a human annotation and not an expert gold standard: no reviewer, no lock, no VERIFIED. The AI tool and its prompts are not
+# recorded here. scripts/phase11a1_ai_draft.py checks that every item id belongs to the stated pair and writes the draft report.
+source_note: "研究者在 Phase 11A.1 要求中转来的 AI 辅助审查意见（第 3 节），逐条转录，未改写"
+reviewed_pages: {P03: reports/phase11a_priority_pair_review_portable_P03.html, P05: reports/phase11a_priority_pair_review_portable_P05.html}
+groups:
+  - pair: P03
+    attribute: P03.serration_extent
+    category: clear_serration_evidence
+    text: 可观察到较明显的横纹证据
+    items: [V054, V055, V074, V093, V110]
+    to_check: "横纹的完整覆盖范围是否可见（complete_extent_visible），以及覆盖整个有效夹持面还是只在远端；AI 意见没有给出覆盖范围"
+  - pair: P03
+    attribute: P03.serration_extent
+    category: partial_serrations_distal_truncated
+    text: 部分横纹可见，但远端截断
+    items: [V056]
+    to_check: "可见性应为 partial_visible 或 truncated_or_occluded；按一致性规则，观察值只能是 unknown"
+  - pair: P03
+    attribute: P03.serration_extent
+    category: extent_uncertain
+    text: 横纹覆盖范围不确定
+    items: [V007, V016, V024, V077, V084, V100]
+    to_check: "确认可见性类别和 UNKNOWN 原因；不要因为 AI 意见不确定就跳过人工观察"
+  - pair: P05
+    attribute: P05.tip_teeth
+    category: short_teeth_like_structure
+    text: 存在较明显的短齿样结构
+    items: [V005, V061]
+    to_check: "钳尖末端是否清楚可见，短齿样结构是否确实是咬合齿；看到齿只支持 Allis，不排除 Beasley-Babcock 类变体"
+  - pair: P05
+    attribute: jaw_state
+    category: tips_nearly_closed
+    text: 钳尖接近闭合
+    items: [V079, V091]
+    to_check: "jaw_state 是否为 closed（闭合或基本闭合）；如果是，再判断闭合时两片钳口之间是否有弓形间隙"
+  - pair: P05
+    attribute: jaw_state
+    category: slightly_open
+    text: 轻度张开
+    items: [V080]
+    to_check: "jaw_state 是否为 partially_open；若是，闭合形态必须为 unknown（器械状态不适用）"
+  - pair: P05
+    attribute: [jaw_state, P05.tip_teeth]
+    category: check_jaw_state_and_tip_visibility
+    text: 其余样本：重点检查张开状态和末端结构可见性
+    items: rest_of_pair
+    to_check: "逐题记录 jaw_state 与钳尖末端可见性"

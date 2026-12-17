@@ -1,0 +1,31 @@
+# Phase 11A.1 focused knowledge and visual evidence review (docs/phase11a1_protocol.md). Frozen before the revised KB, the
+# whitelist, the pages and any composition statistic. No training, no new Qwen / VLM / LLM inference, no KB change, no HOSPI.
+base_config: configs/phase11a.yaml                 # pairs, sources and items of Phase 11A (read only)
+base_draft: configs/phase11a_contrastive_draft.yaml
+revision: configs/phase11a1_revision.yaml          # overlay: P03 / P05 revisions, excluded evidence, roles, visibility / state / consistency rules
+whitelist: configs/phase11a1_knowledge_whitelist.yaml
+ai_assisted_input: configs/phase11a1_ai_assisted_observations.yaml   # transcription of the researcher's AI-assisted review message
+outputs:
+  kb_public: ../reports/phase11a1_contrastive_kb.jsonl                # committed (no third-party text)
+  kb_full: reports/phase11a1_contrastive_kb_full.jsonl                # local (source quotes)
+  version: ../reports/phase11a1_knowledge_version.json                # committed
+  ai_draft: ../reports/phase11a1_ai_assisted_visual_review_draft.json # committed (no image, no GT)
+  composition_public: ../reports/phase11a1_pilot_composition.json     # committed (aggregates only)
+  composition_local: reports/phase11a1_pilot_items_local.json         # local (per item, reads the answer key)
+pilot:
+  pairs: [P03, P05]
+  state_variables_for: [P03, P05]       # jaw_state is recorded for every item of these pairs (rule use only where an attribute requires it)
+  grounding_cache:                      # cached Qwen working-end boxes (no new grounding inference); matched by TopCam sha256
+    dev: retrieval/phase10b6_dev_v2/grounding
+    test: retrieval/phase10b7_test_v2/grounding
+  roi_margin: 0.25
+  cost:                                 # per-call seconds (one A100); basis: 10B.7 grounding median 13.3 s (378 calls), 10B.6 references 13.4 s
+    seconds_low: 6.0
+    seconds_high: 13.3
+    two_image_factor: 1.5               # full image + ROI crop in one call (assumption: more image tokens)
+  orders: 2                             # every candidate-naming method is run with both A / B orders
+  alpha: 0.05
+pages:
+  knowledge: reports/phase11a1_knowledge_review.html
+  local: reports/phase11a1_visual_review_P03_P05.html
+  portable: reports/phase11a1_review_portable_{pair}.html
