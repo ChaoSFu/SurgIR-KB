@@ -1,0 +1,1773 @@
+{
+  "schema": "phase11a2-visibility/v1",
+  "created_at": "2026-12-18T06:35:47+00:00",
+  "knowledge_version_hash": "e4643447c45e5fd385f35ce23fef7775a20da93bb590ad99204b2b264a45a46b",
+  "review_exports_sha256": {
+    "phase11a2_multiview_review_P03_F.json": "4299e926c98ec253b3e44d14e0c0e164f3a7f262308923acb852ffe9ee624f7d",
+    "phase11a2_multiview_review_P05_F.json": "169c4fad5b07b4536ab66f27724b0bf8c65ef8a2350236f495d2359ea101c6ac"
+  },
+  "note_order": "computed before any Phase 11B inference: freezes the human-visible subsets",
+  "conditions": {
+    "E01": "TopCam original (11A.1 AI-assisted human review)",
+    "E02": "TopCam working-end crop",
+    "E03": "SideView original",
+    "E04": "TopCam + SideView"
+  },
+  "conditions_available": {
+    "E01": 28,
+    "E02": 28,
+    "E03": 28,
+    "E04": 28
+  },
+  "metrics": {
+    "all": {
+      "E01->E02.unknown_to_definitive": {
+        "k": 9,
+        "n": 56,
+        "rate": 0.1607,
+        "ci95": [
+          0.0762,
+          0.2833
+        ]
+      },
+      "E01->E03.unknown_to_definitive": {
+        "k": 32,
+        "n": 56,
+        "rate": 0.5714,
+        "ci95": [
+          0.4322,
+          0.7029
+        ]
+      },
+      "E01->E04.unknown_to_definitive": {
+        "k": 40,
+        "n": 56,
+        "rate": 0.7143,
+        "ci95": [
+          0.5779,
+          0.827
+        ]
+      },
+      "E01.observable": {
+        "k": 4,
+        "n": 60,
+        "rate": 0.0667,
+        "ci95": [
+          0.0185,
+          0.162
+        ]
+      },
+      "E01|E02.complementary": {
+        "k": 10,
+        "n": 60,
+        "rate": 0.1667,
+        "ci95": [
+          0.0829,
+          0.2852
+        ]
+      },
+      "E01|E02.conflict": {
+        "k": 0,
+        "n": 3,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.7076
+        ]
+      },
+      "E01|E02.union_observable": {
+        "k": 13,
+        "n": 60,
+        "rate": 0.2167,
+        "ci95": [
+          0.1207,
+          0.342
+        ]
+      },
+      "E01|E03.complementary": {
+        "k": 33,
+        "n": 60,
+        "rate": 0.55,
+        "ci95": [
+          0.4161,
+          0.6788
+        ]
+      },
+      "E01|E03.conflict": {
+        "k": 0,
+        "n": 3,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.7076
+        ]
+      },
+      "E01|E03.union_observable": {
+        "k": 36,
+        "n": 60,
+        "rate": 0.6,
+        "ci95": [
+          0.4654,
+          0.7244
+        ]
+      },
+      "E01|E04.complementary": {
+        "k": 40,
+        "n": 60,
+        "rate": 0.6667,
+        "ci95": [
+          0.5331,
+          0.7831
+        ]
+      },
+      "E01|E04.conflict": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "E01|E04.union_observable": {
+        "k": 44,
+        "n": 60,
+        "rate": 0.7333,
+        "ci95": [
+          0.6034,
+          0.8393
+        ]
+      },
+      "E02->E03.unknown_to_definitive": {
+        "k": 30,
+        "n": 48,
+        "rate": 0.625,
+        "ci95": [
+          0.4735,
+          0.7605
+        ]
+      },
+      "E02.observable": {
+        "k": 12,
+        "n": 60,
+        "rate": 0.2,
+        "ci95": [
+          0.1078,
+          0.3233
+        ]
+      },
+      "E02|E03.complementary": {
+        "k": 37,
+        "n": 60,
+        "rate": 0.6167,
+        "ci95": [
+          0.4821,
+          0.7393
+        ]
+      },
+      "E02|E03.conflict": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.5218
+        ]
+      },
+      "E02|E03.union_observable": {
+        "k": 42,
+        "n": 60,
+        "rate": 0.7,
+        "ci95": [
+          0.5679,
+          0.8115
+        ]
+      },
+      "E03->E04.unknown_to_definitive": {
+        "k": 9,
+        "n": 25,
+        "rate": 0.36,
+        "ci95": [
+          0.1797,
+          0.5748
+        ]
+      },
+      "E03.observable": {
+        "k": 35,
+        "n": 60,
+        "rate": 0.5833,
+        "ci95": [
+          0.4488,
+          0.7093
+        ]
+      },
+      "E03|E04.complementary": {
+        "k": 9,
+        "n": 60,
+        "rate": 0.15,
+        "ci95": [
+          0.071,
+          0.2657
+        ]
+      },
+      "E03|E04.conflict": {
+        "k": 0,
+        "n": 35,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1
+        ]
+      },
+      "E03|E04.union_observable": {
+        "k": 44,
+        "n": 60,
+        "rate": 0.7333,
+        "ci95": [
+          0.6034,
+          0.8393
+        ]
+      },
+      "E04.observable": {
+        "k": 44,
+        "n": 60,
+        "rate": 0.7333,
+        "ci95": [
+          0.6034,
+          0.8393
+        ]
+      }
+    },
+    "P03": {
+      "E01->E02.unknown_to_definitive": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01->E03.unknown_to_definitive": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01->E04.unknown_to_definitive": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "ci95": [
+          0.6152,
+          0.9979
+        ]
+      },
+      "E01.observable": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2646
+        ]
+      },
+      "E01|E02.complementary": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01|E02.union_observable": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01|E03.complementary": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01|E03.union_observable": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01|E04.complementary": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "ci95": [
+          0.6152,
+          0.9979
+        ]
+      },
+      "E01|E04.union_observable": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "ci95": [
+          0.6152,
+          0.9979
+        ]
+      },
+      "E02->E03.unknown_to_definitive": {
+        "k": 5,
+        "n": 7,
+        "rate": 0.7143,
+        "ci95": [
+          0.2904,
+          0.9633
+        ]
+      },
+      "E02.observable": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E02|E03.complementary": {
+        "k": 10,
+        "n": 12,
+        "rate": 0.8333,
+        "ci95": [
+          0.5159,
+          0.9791
+        ]
+      },
+      "E02|E03.union_observable": {
+        "k": 10,
+        "n": 12,
+        "rate": 0.8333,
+        "ci95": [
+          0.5159,
+          0.9791
+        ]
+      },
+      "E03->E04.unknown_to_definitive": {
+        "k": 6,
+        "n": 7,
+        "rate": 0.8571,
+        "ci95": [
+          0.4213,
+          0.9964
+        ]
+      },
+      "E03.observable": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E03|E04.complementary": {
+        "k": 6,
+        "n": 12,
+        "rate": 0.5,
+        "ci95": [
+          0.2109,
+          0.7891
+        ]
+      },
+      "E03|E04.conflict": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.5218
+        ]
+      },
+      "E03|E04.union_observable": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "ci95": [
+          0.6152,
+          0.9979
+        ]
+      },
+      "E04.observable": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "ci95": [
+          0.6152,
+          0.9979
+        ]
+      }
+    },
+    "P03.serration_extent": {
+      "E01->E02.unknown_to_definitive": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01->E03.unknown_to_definitive": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01->E04.unknown_to_definitive": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "ci95": [
+          0.6152,
+          0.9979
+        ]
+      },
+      "E01.observable": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2646
+        ]
+      },
+      "E01|E02.complementary": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01|E02.union_observable": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01|E03.complementary": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01|E03.union_observable": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E01|E04.complementary": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "ci95": [
+          0.6152,
+          0.9979
+        ]
+      },
+      "E01|E04.union_observable": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "ci95": [
+          0.6152,
+          0.9979
+        ]
+      },
+      "E02->E03.unknown_to_definitive": {
+        "k": 5,
+        "n": 7,
+        "rate": 0.7143,
+        "ci95": [
+          0.2904,
+          0.9633
+        ]
+      },
+      "E02.observable": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E02|E03.complementary": {
+        "k": 10,
+        "n": 12,
+        "rate": 0.8333,
+        "ci95": [
+          0.5159,
+          0.9791
+        ]
+      },
+      "E02|E03.union_observable": {
+        "k": 10,
+        "n": 12,
+        "rate": 0.8333,
+        "ci95": [
+          0.5159,
+          0.9791
+        ]
+      },
+      "E03->E04.unknown_to_definitive": {
+        "k": 6,
+        "n": 7,
+        "rate": 0.8571,
+        "ci95": [
+          0.4213,
+          0.9964
+        ]
+      },
+      "E03.observable": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "E03|E04.complementary": {
+        "k": 6,
+        "n": 12,
+        "rate": 0.5,
+        "ci95": [
+          0.2109,
+          0.7891
+        ]
+      },
+      "E03|E04.conflict": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.5218
+        ]
+      },
+      "E03|E04.union_observable": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "ci95": [
+          0.6152,
+          0.9979
+        ]
+      },
+      "E04.observable": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "ci95": [
+          0.6152,
+          0.9979
+        ]
+      }
+    },
+    "folder:major/CLAMP CRILE CURVED 5 12": {
+      "E01.observable": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      },
+      "E02.observable": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      },
+      "E03.observable": {
+        "k": 5,
+        "n": 6,
+        "rate": 0.8333,
+        "ci95": [
+          0.3588,
+          0.9958
+        ]
+      },
+      "E04.observable": {
+        "k": 5,
+        "n": 6,
+        "rate": 0.8333,
+        "ci95": [
+          0.3588,
+          0.9958
+        ]
+      }
+    },
+    "folder:major/CLAMP KELLY 12": {
+      "E01.observable": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      },
+      "E02.observable": {
+        "k": 5,
+        "n": 6,
+        "rate": 0.8333,
+        "ci95": [
+          0.3588,
+          0.9958
+        ]
+      },
+      "E03.observable": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      },
+      "E04.observable": {
+        "k": 6,
+        "n": 6,
+        "rate": 1.0,
+        "ci95": [
+          0.5407,
+          1.0
+        ]
+      }
+    },
+    "P05": {
+      "E01->E02.unknown_to_definitive": {
+        "k": 4,
+        "n": 44,
+        "rate": 0.0909,
+        "ci95": [
+          0.0253,
+          0.2167
+        ]
+      },
+      "E01->E03.unknown_to_definitive": {
+        "k": 27,
+        "n": 44,
+        "rate": 0.6136,
+        "ci95": [
+          0.455,
+          0.7564
+        ]
+      },
+      "E01->E04.unknown_to_definitive": {
+        "k": 29,
+        "n": 44,
+        "rate": 0.6591,
+        "ci95": [
+          0.5008,
+          0.7951
+        ]
+      },
+      "E01.observable": {
+        "k": 4,
+        "n": 48,
+        "rate": 0.0833,
+        "ci95": [
+          0.0232,
+          0.1998
+        ]
+      },
+      "E01|E02.complementary": {
+        "k": 5,
+        "n": 48,
+        "rate": 0.1042,
+        "ci95": [
+          0.0347,
+          0.2266
+        ]
+      },
+      "E01|E02.conflict": {
+        "k": 0,
+        "n": 3,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.7076
+        ]
+      },
+      "E01|E02.union_observable": {
+        "k": 8,
+        "n": 48,
+        "rate": 0.1667,
+        "ci95": [
+          0.0748,
+          0.3022
+        ]
+      },
+      "E01|E03.complementary": {
+        "k": 28,
+        "n": 48,
+        "rate": 0.5833,
+        "ci95": [
+          0.4321,
+          0.7239
+        ]
+      },
+      "E01|E03.conflict": {
+        "k": 0,
+        "n": 3,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.7076
+        ]
+      },
+      "E01|E03.union_observable": {
+        "k": 31,
+        "n": 48,
+        "rate": 0.6458,
+        "ci95": [
+          0.4946,
+          0.7784
+        ]
+      },
+      "E01|E04.complementary": {
+        "k": 29,
+        "n": 48,
+        "rate": 0.6042,
+        "ci95": [
+          0.4527,
+          0.7423
+        ]
+      },
+      "E01|E04.conflict": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "E01|E04.union_observable": {
+        "k": 33,
+        "n": 48,
+        "rate": 0.6875,
+        "ci95": [
+          0.5375,
+          0.8134
+        ]
+      },
+      "E02->E03.unknown_to_definitive": {
+        "k": 25,
+        "n": 41,
+        "rate": 0.6098,
+        "ci95": [
+          0.445,
+          0.758
+        ]
+      },
+      "E02.observable": {
+        "k": 7,
+        "n": 48,
+        "rate": 0.1458,
+        "ci95": [
+          0.0607,
+          0.2776
+        ]
+      },
+      "E02|E03.complementary": {
+        "k": 27,
+        "n": 48,
+        "rate": 0.5625,
+        "ci95": [
+          0.4118,
+          0.7052
+        ]
+      },
+      "E02|E03.conflict": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.5218
+        ]
+      },
+      "E02|E03.union_observable": {
+        "k": 32,
+        "n": 48,
+        "rate": 0.6667,
+        "ci95": [
+          0.5159,
+          0.796
+        ]
+      },
+      "E03->E04.unknown_to_definitive": {
+        "k": 3,
+        "n": 18,
+        "rate": 0.1667,
+        "ci95": [
+          0.0358,
+          0.4142
+        ]
+      },
+      "E03.observable": {
+        "k": 30,
+        "n": 48,
+        "rate": 0.625,
+        "ci95": [
+          0.4735,
+          0.7605
+        ]
+      },
+      "E03|E04.complementary": {
+        "k": 3,
+        "n": 48,
+        "rate": 0.0625,
+        "ci95": [
+          0.0131,
+          0.172
+        ]
+      },
+      "E03|E04.conflict": {
+        "k": 0,
+        "n": 30,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1157
+        ]
+      },
+      "E03|E04.union_observable": {
+        "k": 33,
+        "n": 48,
+        "rate": 0.6875,
+        "ci95": [
+          0.5375,
+          0.8134
+        ]
+      },
+      "E04.observable": {
+        "k": 33,
+        "n": 48,
+        "rate": 0.6875,
+        "ci95": [
+          0.5375,
+          0.8134
+        ]
+      }
+    },
+    "P05.jaw_closure_shape": {
+      "E01->E02.unknown_to_definitive": {
+        "k": 2,
+        "n": 15,
+        "rate": 0.1333,
+        "ci95": [
+          0.0166,
+          0.4046
+        ]
+      },
+      "E01->E03.unknown_to_definitive": {
+        "k": 2,
+        "n": 15,
+        "rate": 0.1333,
+        "ci95": [
+          0.0166,
+          0.4046
+        ]
+      },
+      "E01->E04.unknown_to_definitive": {
+        "k": 2,
+        "n": 15,
+        "rate": 0.1333,
+        "ci95": [
+          0.0166,
+          0.4046
+        ]
+      },
+      "E01.observable": {
+        "k": 1,
+        "n": 16,
+        "rate": 0.0625,
+        "ci95": [
+          0.0016,
+          0.3023
+        ]
+      },
+      "E01|E02.complementary": {
+        "k": 2,
+        "n": 16,
+        "rate": 0.125,
+        "ci95": [
+          0.0155,
+          0.3835
+        ]
+      },
+      "E01|E02.conflict": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "E01|E02.union_observable": {
+        "k": 3,
+        "n": 16,
+        "rate": 0.1875,
+        "ci95": [
+          0.0405,
+          0.4565
+        ]
+      },
+      "E01|E03.complementary": {
+        "k": 3,
+        "n": 16,
+        "rate": 0.1875,
+        "ci95": [
+          0.0405,
+          0.4565
+        ]
+      },
+      "E01|E03.union_observable": {
+        "k": 3,
+        "n": 16,
+        "rate": 0.1875,
+        "ci95": [
+          0.0405,
+          0.4565
+        ]
+      },
+      "E01|E04.complementary": {
+        "k": 2,
+        "n": 16,
+        "rate": 0.125,
+        "ci95": [
+          0.0155,
+          0.3835
+        ]
+      },
+      "E01|E04.conflict": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "E01|E04.union_observable": {
+        "k": 3,
+        "n": 16,
+        "rate": 0.1875,
+        "ci95": [
+          0.0405,
+          0.4565
+        ]
+      },
+      "E02->E03.unknown_to_definitive": {
+        "k": 0,
+        "n": 13,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2471
+        ]
+      },
+      "E02.observable": {
+        "k": 3,
+        "n": 16,
+        "rate": 0.1875,
+        "ci95": [
+          0.0405,
+          0.4565
+        ]
+      },
+      "E02|E03.complementary": {
+        "k": 1,
+        "n": 16,
+        "rate": 0.0625,
+        "ci95": [
+          0.0016,
+          0.3023
+        ]
+      },
+      "E02|E03.conflict": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.8419
+        ]
+      },
+      "E02|E03.union_observable": {
+        "k": 3,
+        "n": 16,
+        "rate": 0.1875,
+        "ci95": [
+          0.0405,
+          0.4565
+        ]
+      },
+      "E03->E04.unknown_to_definitive": {
+        "k": 1,
+        "n": 14,
+        "rate": 0.0714,
+        "ci95": [
+          0.0018,
+          0.3387
+        ]
+      },
+      "E03.observable": {
+        "k": 2,
+        "n": 16,
+        "rate": 0.125,
+        "ci95": [
+          0.0155,
+          0.3835
+        ]
+      },
+      "E03|E04.complementary": {
+        "k": 1,
+        "n": 16,
+        "rate": 0.0625,
+        "ci95": [
+          0.0016,
+          0.3023
+        ]
+      },
+      "E03|E04.conflict": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.8419
+        ]
+      },
+      "E03|E04.union_observable": {
+        "k": 3,
+        "n": 16,
+        "rate": 0.1875,
+        "ci95": [
+          0.0405,
+          0.4565
+        ]
+      },
+      "E04.observable": {
+        "k": 3,
+        "n": 16,
+        "rate": 0.1875,
+        "ci95": [
+          0.0405,
+          0.4565
+        ]
+      }
+    },
+    "folder:major/CLAMP ALLIS 6": {
+      "E01.observable": {
+        "k": 2,
+        "n": 12,
+        "rate": 0.1667,
+        "ci95": [
+          0.0209,
+          0.4841
+        ]
+      },
+      "E02.observable": {
+        "k": 4,
+        "n": 12,
+        "rate": 0.3333,
+        "ci95": [
+          0.0992,
+          0.6511
+        ]
+      },
+      "E03.observable": {
+        "k": 6,
+        "n": 12,
+        "rate": 0.5,
+        "ci95": [
+          0.2109,
+          0.7891
+        ]
+      },
+      "E04.observable": {
+        "k": 8,
+        "n": 12,
+        "rate": 0.6667,
+        "ci95": [
+          0.3489,
+          0.9008
+        ]
+      }
+    },
+    "P05.tip_teeth": {
+      "E01->E02.unknown_to_definitive": {
+        "k": 2,
+        "n": 14,
+        "rate": 0.1429,
+        "ci95": [
+          0.0178,
+          0.4281
+        ]
+      },
+      "E01->E03.unknown_to_definitive": {
+        "k": 11,
+        "n": 14,
+        "rate": 0.7857,
+        "ci95": [
+          0.492,
+          0.9534
+        ]
+      },
+      "E01->E04.unknown_to_definitive": {
+        "k": 12,
+        "n": 14,
+        "rate": 0.8571,
+        "ci95": [
+          0.5719,
+          0.9822
+        ]
+      },
+      "E01.observable": {
+        "k": 2,
+        "n": 16,
+        "rate": 0.125,
+        "ci95": [
+          0.0155,
+          0.3835
+        ]
+      },
+      "E01|E02.complementary": {
+        "k": 2,
+        "n": 16,
+        "rate": 0.125,
+        "ci95": [
+          0.0155,
+          0.3835
+        ]
+      },
+      "E01|E02.conflict": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.8419
+        ]
+      },
+      "E01|E02.union_observable": {
+        "k": 4,
+        "n": 16,
+        "rate": 0.25,
+        "ci95": [
+          0.0727,
+          0.5238
+        ]
+      },
+      "E01|E03.complementary": {
+        "k": 11,
+        "n": 16,
+        "rate": 0.6875,
+        "ci95": [
+          0.4134,
+          0.8898
+        ]
+      },
+      "E01|E03.conflict": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.8419
+        ]
+      },
+      "E01|E03.union_observable": {
+        "k": 13,
+        "n": 16,
+        "rate": 0.8125,
+        "ci95": [
+          0.5435,
+          0.9595
+        ]
+      },
+      "E01|E04.complementary": {
+        "k": 12,
+        "n": 16,
+        "rate": 0.75,
+        "ci95": [
+          0.4762,
+          0.9273
+        ]
+      },
+      "E01|E04.conflict": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.8419
+        ]
+      },
+      "E01|E04.union_observable": {
+        "k": 14,
+        "n": 16,
+        "rate": 0.875,
+        "ci95": [
+          0.6165,
+          0.9845
+        ]
+      },
+      "E02->E03.unknown_to_definitive": {
+        "k": 10,
+        "n": 12,
+        "rate": 0.8333,
+        "ci95": [
+          0.5159,
+          0.9791
+        ]
+      },
+      "E02.observable": {
+        "k": 4,
+        "n": 16,
+        "rate": 0.25,
+        "ci95": [
+          0.0727,
+          0.5238
+        ]
+      },
+      "E02|E03.complementary": {
+        "k": 11,
+        "n": 16,
+        "rate": 0.6875,
+        "ci95": [
+          0.4134,
+          0.8898
+        ]
+      },
+      "E02|E03.conflict": {
+        "k": 0,
+        "n": 3,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.7076
+        ]
+      },
+      "E02|E03.union_observable": {
+        "k": 14,
+        "n": 16,
+        "rate": 0.875,
+        "ci95": [
+          0.6165,
+          0.9845
+        ]
+      },
+      "E03->E04.unknown_to_definitive": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "E03.observable": {
+        "k": 13,
+        "n": 16,
+        "rate": 0.8125,
+        "ci95": [
+          0.5435,
+          0.9595
+        ]
+      },
+      "E03|E04.complementary": {
+        "k": 1,
+        "n": 16,
+        "rate": 0.0625,
+        "ci95": [
+          0.0016,
+          0.3023
+        ]
+      },
+      "E03|E04.conflict": {
+        "k": 0,
+        "n": 13,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2471
+        ]
+      },
+      "E03|E04.union_observable": {
+        "k": 14,
+        "n": 16,
+        "rate": 0.875,
+        "ci95": [
+          0.6165,
+          0.9845
+        ]
+      },
+      "E04.observable": {
+        "k": 14,
+        "n": 16,
+        "rate": 0.875,
+        "ci95": [
+          0.6165,
+          0.9845
+        ]
+      }
+    },
+    "P05.grasping_end_geometry": {
+      "E01->E02.unknown_to_definitive": {
+        "k": 0,
+        "n": 15,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.218
+        ]
+      },
+      "E01->E03.unknown_to_definitive": {
+        "k": 14,
+        "n": 15,
+        "rate": 0.9333,
+        "ci95": [
+          0.6805,
+          0.9983
+        ]
+      },
+      "E01->E04.unknown_to_definitive": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "ci95": [
+          0.782,
+          1.0
+        ]
+      },
+      "E01.observable": {
+        "k": 1,
+        "n": 16,
+        "rate": 0.0625,
+        "ci95": [
+          0.0016,
+          0.3023
+        ]
+      },
+      "E01|E02.complementary": {
+        "k": 1,
+        "n": 16,
+        "rate": 0.0625,
+        "ci95": [
+          0.0016,
+          0.3023
+        ]
+      },
+      "E01|E02.union_observable": {
+        "k": 1,
+        "n": 16,
+        "rate": 0.0625,
+        "ci95": [
+          0.0016,
+          0.3023
+        ]
+      },
+      "E01|E03.complementary": {
+        "k": 14,
+        "n": 16,
+        "rate": 0.875,
+        "ci95": [
+          0.6165,
+          0.9845
+        ]
+      },
+      "E01|E03.conflict": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "E01|E03.union_observable": {
+        "k": 15,
+        "n": 16,
+        "rate": 0.9375,
+        "ci95": [
+          0.6977,
+          0.9984
+        ]
+      },
+      "E01|E04.complementary": {
+        "k": 15,
+        "n": 16,
+        "rate": 0.9375,
+        "ci95": [
+          0.6977,
+          0.9984
+        ]
+      },
+      "E01|E04.conflict": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "E01|E04.union_observable": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.7941,
+          1.0
+        ]
+      },
+      "E02->E03.unknown_to_definitive": {
+        "k": 15,
+        "n": 16,
+        "rate": 0.9375,
+        "ci95": [
+          0.6977,
+          0.9984
+        ]
+      },
+      "E02.observable": {
+        "k": 0,
+        "n": 16,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2059
+        ]
+      },
+      "E02|E03.complementary": {
+        "k": 15,
+        "n": 16,
+        "rate": 0.9375,
+        "ci95": [
+          0.6977,
+          0.9984
+        ]
+      },
+      "E02|E03.union_observable": {
+        "k": 15,
+        "n": 16,
+        "rate": 0.9375,
+        "ci95": [
+          0.6977,
+          0.9984
+        ]
+      },
+      "E03->E04.unknown_to_definitive": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "E03.observable": {
+        "k": 15,
+        "n": 16,
+        "rate": 0.9375,
+        "ci95": [
+          0.6977,
+          0.9984
+        ]
+      },
+      "E03|E04.complementary": {
+        "k": 1,
+        "n": 16,
+        "rate": 0.0625,
+        "ci95": [
+          0.0016,
+          0.3023
+        ]
+      },
+      "E03|E04.conflict": {
+        "k": 0,
+        "n": 15,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.218
+        ]
+      },
+      "E03|E04.union_observable": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.7941,
+          1.0
+        ]
+      },
+      "E04.observable": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.7941,
+          1.0
+        ]
+      }
+    },
+    "folder:major/CLAMP BABCOCK 12": {
+      "E01.observable": {
+        "k": 2,
+        "n": 15,
+        "rate": 0.1333,
+        "ci95": [
+          0.0166,
+          0.4046
+        ]
+      },
+      "E02.observable": {
+        "k": 2,
+        "n": 15,
+        "rate": 0.1333,
+        "ci95": [
+          0.0166,
+          0.4046
+        ]
+      },
+      "E03.observable": {
+        "k": 9,
+        "n": 15,
+        "rate": 0.6,
+        "ci95": [
+          0.3229,
+          0.8366
+        ]
+      },
+      "E04.observable": {
+        "k": 10,
+        "n": 15,
+        "rate": 0.6667,
+        "ci95": [
+          0.3838,
+          0.8818
+        ]
+      }
+    },
+    "folder:major/CLAMP ALLIS 11": {
+      "E01.observable": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2646
+        ]
+      },
+      "E02.observable": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2646
+        ]
+      },
+      "E03.observable": {
+        "k": 8,
+        "n": 12,
+        "rate": 0.6667,
+        "ci95": [
+          0.3489,
+          0.9008
+        ]
+      },
+      "E04.observable": {
+        "k": 8,
+        "n": 12,
+        "rate": 0.6667,
+        "ci95": [
+          0.3489,
+          0.9008
+        ]
+      }
+    },
+    "folder:major/CLAMP BABCOCK 95": {
+      "E01.observable": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      },
+      "E02.observable": {
+        "k": 1,
+        "n": 6,
+        "rate": 0.1667,
+        "ci95": [
+          0.0042,
+          0.6412
+        ]
+      },
+      "E03.observable": {
+        "k": 5,
+        "n": 6,
+        "rate": 0.8333,
+        "ci95": [
+          0.3588,
+          0.9958
+        ]
+      },
+      "E04.observable": {
+        "k": 5,
+        "n": 6,
+        "rate": 0.8333,
+        "ci95": [
+          0.3588,
+          0.9958
+        ]
+      }
+    },
+    "folder:major/CLAMP BABCOCK 6": {
+      "E01.observable": {
+        "k": 0,
+        "n": 3,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.7076
+        ]
+      },
+      "E02.observable": {
+        "k": 0,
+        "n": 3,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.7076
+        ]
+      },
+      "E03.observable": {
+        "k": 2,
+        "n": 3,
+        "rate": 0.6667,
+        "ci95": [
+          0.0943,
+          0.9916
+        ]
+      },
+      "E04.observable": {
+        "k": 2,
+        "n": 3,
+        "rate": 0.6667,
+        "ci95": [
+          0.0943,
+          0.9916
+        ]
+      }
+    }
+  },
+  "unknown_reason_groups": {
+    "E01": {
+      "detail_insufficient_in_original": 8,
+      "viewpoint_unsuitable": 33,
+      "occlusion_or_truncation": 1,
+      "state_not_applicable": 14
+    },
+    "E02": {
+      "viewpoint_unsuitable": 22,
+      "detail_insufficient_in_original": 11,
+      "occlusion_or_truncation": 2,
+      "state_not_applicable": 13
+    },
+    "E03": {
+      "occlusion_or_truncation": 10,
+      "state_not_applicable": 13,
+      "viewpoint_unsuitable": 2
+    },
+    "E04": {
+      "occlusion_or_truncation": 2,
+      "state_not_applicable": 13,
+      "viewpoint_unsuitable": 1
+    }
+  },
+  "jaw_state": {
+    "E01": {
+      "open": 23,
+      "unknown": 1,
+      "partially_open": 2,
+      "closed": 2
+    },
+    "E02": {
+      "open": 25,
+      "closed": 3
+    },
+    "E03": {
+      "open": 24,
+      "unknown": 1,
+      "closed": 3
+    },
+    "E04": {
+      "open": 25,
+      "closed": 3
+    }
+  },
+  "reason_groups": {
+    "resolution_insufficient": "detail_insufficient_in_original",
+    "ambiguous_appearance": "detail_insufficient_in_original",
+    "viewpoint_unsuitable": "viewpoint_unsuitable",
+    "partial_view": "viewpoint_unsuitable",
+    "state_not_applicable": "state_not_applicable",
+    "occluded": "occlusion_or_truncation",
+    "region_out_of_frame": "occlusion_or_truncation",
+    "other": "other"
+  },
+  "note": "human observations only; model-side input-resolution limits are measured in Phase 11B (AO1-AO4 vs these records)"
+}
