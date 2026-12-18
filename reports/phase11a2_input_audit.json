@@ -1,0 +1,35 @@
+{
+  "schema": "phase11a2-input-audit/v1",
+  "created_at": "2026-12-18T04:55:44+00:00",
+  "manifest_sha256": "683b46e0cd5428e0bbdfb4adf316213cec07dbfc0a06c105b30881aeea1f456b",
+  "knowledge_version_hash": "e4643447c45e5fd385f35ce23fef7775a20da93bb590ad99204b2b264a45a46b",
+  "n_items": 28,
+  "n_problems": 0,
+  "counts": {
+    "P03.crop_available": 12,
+    "P03.crop_box_touches_border": 1,
+    "P03.items": 12,
+    "P03.side_pairing_ok": 12,
+    "P03.side_size_1000x1000": 12,
+    "P03.top_size_1000x1000": 12,
+    "P05.crop_available": 16,
+    "P05.crop_box_touches_border": 0,
+    "P05.items": 16,
+    "P05.side_pairing_ok": 16,
+    "P05.side_size_1000x1000": 16,
+    "P05.top_size_1000x1000": 16
+  },
+  "crop_native_long_side": {
+    "P03": {
+      "min": 135,
+      "median": 283,
+      "max": 327
+    },
+    "P05": {
+      "min": 131,
+      "median": 274,
+      "max": 439
+    }
+  },
+  "selection": "SideView = the paired sideView of the same sample in benchmark/questions.jsonl (same tray / folder / prefix); no GT, class, answer key or neighbour retrieval used"
+}

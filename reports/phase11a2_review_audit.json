@@ -1,0 +1,77 @@
+{
+  "schema": "phase11a2-review-audit/v1",
+  "created_at": "2026-12-18T04:47:10+00:00",
+  "review_file_sha256": "2a6ff86547b2a71e12d4153f253e3028d0dcf41e79298bc2d77a0f3fc3bd60bc",
+  "review_schema": "phase11a1-ai-assisted-human-review/v1",
+  "annotation_source": "AI_DRAFT_WITH_HUMAN_REVIEW",
+  "reviewer": "F",
+  "page_manifest_sha256": "ae0465ed05576a88a352ba4e0a83427df719eb3b2b1de2bb6f37ebb1509377f4",
+  "ok": true,
+  "checks": {
+    "schema matches": true,
+    "annotation_source matches": true,
+    "knowledge_version_hash matches": true,
+    "whitelist_sha256 matches": true,
+    "knowledge version is KB v1.1": true,
+    "knowledge entries": true,
+    "visual entries": true,
+    "knowledge attribute hashes": true,
+    "every knowledge entry reviewed": true,
+    "visual attribute hashes": true,
+    "every visual item reviewed": true,
+    "observation consistency": true
+  },
+  "problems": [],
+  "n_knowledge": 8,
+  "n_visual": 28,
+  "n_observations": 60,
+  "consistency_violations": [],
+  "knowledge_review_status": {
+    "confirmed": 8
+  },
+  "visual_review_status": {
+    "confirmed": 28
+  },
+  "limitations_declared": [
+    "No independent blind Stage A",
+    "No formal Stage B locks",
+    "No VERIFIED approval or whitelist changes",
+    "Human review of AI draft, not original human annotation schema"
+  ],
+  "provenance": "AI_DRAFT_WITH_HUMAN_REVIEW (not an independent blind annotation; no Stage A / B locks; nothing VERIFIED)",
+  "e01_topcam_summary": {
+    "P03.jaw_state": {
+      "open": 10,
+      "unknown": 1,
+      "partially_open": 1
+    },
+    "P03.serration_extent": {
+      "unknown:resolution_insufficient": 6,
+      "unknown:partial_view": 5,
+      "unknown:region_out_of_frame": 1
+    },
+    "P05.grasping_end_geometry": {
+      "unknown:viewpoint_unsuitable": 15,
+      "definitive": 1
+    },
+    "P05.jaw_closure_shape": {
+      "unknown:state_not_applicable": 14,
+      "definitive": 1,
+      "unknown:ambiguous_appearance": 1
+    },
+    "P05.jaw_state": {
+      "open": 13,
+      "closed": 2,
+      "partially_open": 1
+    },
+    "P05.tip_teeth": {
+      "definitive": 2,
+      "unknown:viewpoint_unsuitable": 13,
+      "unknown:ambiguous_appearance": 1
+    }
+  },
+  "pilot_pairs": [
+    "P03",
+    "P05"
+  ]
+}

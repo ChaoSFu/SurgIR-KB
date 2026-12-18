@@ -1,0 +1,111 @@
+{
+  "schema": "phase11a2-knowledge-version/v1",
+  "version": "11A.2",
+  "label": "KB v1.2 (KB v1.1 + 11A.2 reviewed overlay)",
+  "created_at": "2026-12-18T04:47:10+00:00",
+  "knowledge_version_hash": "e4643447c45e5fd385f35ce23fef7775a20da93bb590ad99204b2b264a45a46b",
+  "base_knowledge_version_hash": "cdc5babc5eacf3599cfc710cf894661a49a3b0a740d04939a501e79683bcdbaf",
+  "hash_method": "as Phase 11A.1; review fields (review_status, reviewer, review_method, review_11a2) are not hashed",
+  "attributes": {
+    "P01.jaw_surface": {
+      "attribute_sha256": "06f44b8f17d10544d885c0f83eb24e4c8b1e935e861456701f63e490be8d74ae",
+      "role_v12": null,
+      "decision_use": null,
+      "review_status": "VARIANT_DEPENDENT"
+    },
+    "P01.locking_mechanism": {
+      "attribute_sha256": "92b075208ab0b677e970af4a2df355da4ec2dc836aac2a5e6f8299480635b09d",
+      "role_v12": null,
+      "decision_use": null,
+      "review_status": "VARIANT_DEPENDENT"
+    },
+    "P02.gripping_surface_pattern": {
+      "attribute_sha256": "7c94fc5bc9549fe4ace584681ae6847b25ad1228a2cbe30f075fd17cef33ca06",
+      "role_v12": null,
+      "decision_use": null,
+      "review_status": "VARIANT_DEPENDENT"
+    },
+    "P03.serration_extent": {
+      "attribute_sha256": "6dfbb500277b33d3d163e09c4499db6abe84c9d028bec07dfe720ba6e8c88c7e",
+      "role_v12": "primary_typical",
+      "decision_use": "two_sided",
+      "review_status": "AI_ASSISTED_REVIEWED"
+    },
+    "P03.jaw_to_shank_length_ratio": {
+      "attribute_sha256": "9f308879b5fffb8a7a2720c03fe9d1b7334203510ed1a348dbea27373821e16b",
+      "role_v12": "not_in_pilot",
+      "decision_use": "none",
+      "review_status": "NEEDS_HUMAN_REVIEW"
+    },
+    "P04.tip_profile": {
+      "attribute_sha256": "ac2ca2c1b324e22c7872d139f31075f79ad4c61deb5e42b0f813953ff71715be",
+      "role_v12": null,
+      "decision_use": null,
+      "review_status": "VARIANT_DEPENDENT"
+    },
+    "P05.jaw_closure_shape": {
+      "attribute_sha256": "c33d831688b8b3da565208b87b317d9304903f13d6ccff13cfd33dd3588954e4",
+      "role_v12": "conditional_supportive",
+      "decision_use": "support_only",
+      "review_status": "AI_ASSISTED_REVIEWED"
+    },
+    "P05.tip_teeth": {
+      "attribute_sha256": "639e72d1130cf2dadb5a132b89e4616af4f511fc3fe29cf839615ef0fea20d58",
+      "role_v12": "primary_supportive",
+      "decision_use": "support_only",
+      "review_status": "AI_ASSISTED_REVIEWED"
+    },
+    "P05.grasping_end_geometry": {
+      "attribute_sha256": "eb75296d7b7a8b1bf1f91b874814a6e334afc8aba8a3c1c6bd8f0d314b4ff103",
+      "role_v12": "exploratory_observation",
+      "decision_use": "none",
+      "review_status": "AI_ASSISTED_REVIEWED"
+    },
+    "P06.tip_teeth": {
+      "attribute_sha256": "0a8b2adc99f1e6dffad76fcc662900ed8008bca290b38705034584e33191b27e",
+      "role_v12": "not_in_pilot",
+      "decision_use": "none",
+      "review_status": "AI_ASSISTED_REVIEWED"
+    },
+    "P06.serration_extent": {
+      "attribute_sha256": "1accf8bb2d903af5d5189974a4aae8ef40588ffcf4197ae1520011bd42a030d4",
+      "role_v12": "not_in_pilot",
+      "decision_use": "none",
+      "review_status": "AI_ASSISTED_REVIEWED"
+    },
+    "P07.gripping_structure": {
+      "attribute_sha256": "8144822ee5e8449f16cbfcc0f69b64127a7f80788ac7f1e4006294f3b8abcf6e",
+      "role_v12": "not_in_pilot",
+      "decision_use": "none",
+      "review_status": "AI_ASSISTED_REVIEWED"
+    },
+    "P09.working_end_form": {
+      "attribute_sha256": "ce55257b545beb3c10fcb5eff40c4eac3e12eb50a68085d529f69479dc0e08b3",
+      "role_v12": "not_in_pilot",
+      "decision_use": "none",
+      "review_status": "AI_ASSISTED_REVIEWED"
+    },
+    "P10.tooth_presence": {
+      "attribute_sha256": "83cb905f05913aaff6e2991ffdca2976bb74e69dfc25336e1df409f5a28f2a70",
+      "role_v12": null,
+      "decision_use": null,
+      "review_status": "VARIANT_DEPENDENT"
+    },
+    "P11.tooth_presence": {
+      "attribute_sha256": "3a550094d697e3edd01868bee211a4154069972997a9a2f681c3606c54867600",
+      "role_v12": null,
+      "decision_use": null,
+      "review_status": "VARIANT_DEPENDENT"
+    }
+  },
+  "pilot_pairs": [
+    "P03",
+    "P05"
+  ],
+  "verified": 0,
+  "inputs": {
+    "base_kb_sha256": "83461543da1a2569c58510385b476da50ef8f41bc17a9bfa42ff5b86933961d0",
+    "overlay_sha256": "e0823f9e11e251e35a6d8fb128ddfca96086e6f7ce22b619d2981f76c88da69f",
+    "review_file_sha256": "2a6ff86547b2a71e12d4153f253e3028d0dcf41e79298bc2d77a0f3fc3bd60bc"
+  }
+}

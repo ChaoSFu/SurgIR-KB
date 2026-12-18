@@ -1,0 +1,258 @@
+{
+  "schema": "phase11a2-knowledge-review-record/v1",
+  "created_at": "2026-12-18T04:47:10+00:00",
+  "knowledge_version_hash": "e4643447c45e5fd385f35ce23fef7775a20da93bb590ad99204b2b264a45a46b",
+  "base_knowledge_version_hash": "cdc5babc5eacf3599cfc710cf894661a49a3b0a740d04939a501e79683bcdbaf",
+  "provenance": "researcher's AI-assisted human review (reviewer F) + the 11A.2 specification; not VERIFIED",
+  "limitations": [
+    "No independent blind Stage A",
+    "No formal Stage B locks",
+    "No VERIFIED approval or whitelist changes",
+    "Human review of AI draft, not original human annotation schema"
+  ],
+  "attributes": [
+    {
+      "attribute_id": "P03.serration_extent",
+      "pair": "P03",
+      "attribute_sha256_v11": "315d6a0e6d8978a69f132c7c2f8a1e8af62ae2394d591809479533a8ff2da6b5",
+      "attribute_sha256_v12": "6dfbb500277b33d3d163e09c4499db6abe84c9d028bec07dfe720ba6e8c88c7e",
+      "role_v11": "primary",
+      "role_v12": "primary_typical",
+      "decision_use": "two_sided",
+      "in_pilot": true,
+      "review": {
+        "decision": "confirm_as_written",
+        "reviewer_role": "primary_typical",
+        "method": "new_source",
+        "note": "",
+        "status": "confirmed",
+        "reviewer": "F",
+        "reviewed_at": "2026-12-18T03:22:17.318Z",
+        "provenance": "human_review_of_ai_draft",
+        "reviewed_attribute_sha256_v11": "315d6a0e6d8978a69f132c7c2f8a1e8af62ae2394d591809479533a8ff2da6b5"
+      },
+      "ai_suggestion": "confirm_as_written",
+      "ai_suggested_role": "primary_typical",
+      "value_to_candidate_v12": {
+        "full_jaw_length": "b",
+        "distal_half_only": "a"
+      },
+      "observation_only_values": []
+    },
+    {
+      "attribute_id": "P03.jaw_to_shank_length_ratio",
+      "pair": "P03",
+      "attribute_sha256_v11": "155a0cb3bd8edddd21f31f5f90f2f70a8584e69163a0dd2277646e369f9c99c8",
+      "attribute_sha256_v12": "9f308879b5fffb8a7a2720c03fe9d1b7334203510ed1a348dbea27373821e16b",
+      "role_v11": "excluded",
+      "role_v12": "not_in_pilot",
+      "decision_use": "none",
+      "in_pilot": false,
+      "review": null,
+      "ai_suggestion": null,
+      "ai_suggested_role": null,
+      "value_to_candidate_v12": {
+        "about_one_third": "a",
+        "about_one_half": "b"
+      },
+      "observation_only_values": []
+    },
+    {
+      "attribute_id": "P05.jaw_closure_shape",
+      "pair": "P05",
+      "attribute_sha256_v11": "163cb5bfd829166f5d2e54f8975961325d8544057c2d66a49b2c4b3265a09998",
+      "attribute_sha256_v12": "c33d831688b8b3da565208b87b317d9304903f13d6ccff13cfd33dd3588954e4",
+      "role_v11": "primary",
+      "role_v12": "conditional_supportive",
+      "decision_use": "support_only",
+      "in_pilot": true,
+      "review": {
+        "decision": "request_revision",
+        "reviewer_role": "conditional_supportive",
+        "method": "new_source",
+        "note": "",
+        "status": "confirmed",
+        "reviewer": "F",
+        "reviewed_at": "2026-12-18T03:27:42.265Z",
+        "provenance": "human_review_of_ai_draft",
+        "reviewed_attribute_sha256_v11": "163cb5bfd829166f5d2e54f8975961325d8544057c2d66a49b2c4b3265a09998"
+      },
+      "ai_suggestion": "request_revision",
+      "ai_suggested_role": "conditional_supportive",
+      "value_to_candidate_v12": {
+        "gap_between_bowed_jaws": "a"
+      },
+      "observation_only_values": [
+        "no_visible_gap"
+      ]
+    },
+    {
+      "attribute_id": "P05.tip_teeth",
+      "pair": "P05",
+      "attribute_sha256_v11": "4a5ec0ef7cc3ebb84d769ea9cc38a2940ee6fe6f2efeeabb6f406de255b7a91e",
+      "attribute_sha256_v12": "639e72d1130cf2dadb5a132b89e4616af4f511fc3fe29cf839615ef0fea20d58",
+      "role_v11": "primary",
+      "role_v12": "primary_supportive",
+      "decision_use": "support_only",
+      "in_pilot": true,
+      "review": {
+        "decision": "confirm_as_written",
+        "reviewer_role": "primary_supportive",
+        "method": "professional_judgment",
+        "note": "",
+        "status": "confirmed",
+        "reviewer": "F",
+        "reviewed_at": "2026-12-18T03:28:09.660Z",
+        "provenance": "human_review_of_ai_draft",
+        "reviewed_attribute_sha256_v11": "4a5ec0ef7cc3ebb84d769ea9cc38a2940ee6fe6f2efeeabb6f406de255b7a91e"
+      },
+      "ai_suggestion": "confirm_as_written",
+      "ai_suggested_role": "primary_supportive",
+      "value_to_candidate_v12": {
+        "teeth_present": "b",
+        "no_teeth": "a"
+      },
+      "observation_only_values": []
+    },
+    {
+      "attribute_id": "P05.grasping_end_geometry",
+      "pair": "P05",
+      "attribute_sha256_v11": "120c5d2ce0dd68b2a782e94b59684f4707ba8fcc6a68772b14690df068a2b1d8",
+      "attribute_sha256_v12": "eb75296d7b7a8b1bf1f91b874814a6e334afc8aba8a3c1c6bd8f0d314b4ff103",
+      "role_v11": "exploratory",
+      "role_v12": "exploratory_observation",
+      "decision_use": "none",
+      "in_pilot": true,
+      "review": {
+        "decision": "defer",
+        "reviewer_role": "not_in_pilot",
+        "method": "new_source",
+        "note": "Allis抓持端没有明确说明。",
+        "status": "confirmed",
+        "reviewer": "F",
+        "reviewed_at": "2026-12-18T03:31:10.253Z",
+        "provenance": "human_review_of_ai_draft",
+        "reviewed_attribute_sha256_v11": "120c5d2ce0dd68b2a782e94b59684f4707ba8fcc6a68772b14690df068a2b1d8"
+      },
+      "ai_suggestion": "request_revision",
+      "ai_suggested_role": "exploratory_only",
+      "value_to_candidate_v12": {
+        "widened_fenestrated": "a",
+        "narrow_not_fenestrated": "b"
+      },
+      "observation_only_values": []
+    },
+    {
+      "attribute_id": "P06.tip_teeth",
+      "pair": "P06",
+      "attribute_sha256_v11": "054c223a7c0cad96f1e36b7644b9f005467d4b83c4a2d4f532684cf92b004ca7",
+      "attribute_sha256_v12": "0a8b2adc99f1e6dffad76fcc662900ed8008bca290b38705034584e33191b27e",
+      "role_v11": "not_in_pilot",
+      "role_v12": "not_in_pilot",
+      "decision_use": "none",
+      "in_pilot": false,
+      "review": {
+        "decision": "request_revision",
+        "reviewer_role": "primary_typical",
+        "method": "professional_judgment",
+        "note": "Kelly钳无齿，钝圆平滑尖端。",
+        "status": "confirmed",
+        "reviewer": "F",
+        "reviewed_at": "2026-12-18T03:34:54.565Z",
+        "provenance": "human_review_of_ai_draft",
+        "reviewed_attribute_sha256_v11": "054c223a7c0cad96f1e36b7644b9f005467d4b83c4a2d4f532684cf92b004ca7"
+      },
+      "ai_suggestion": "request_revision",
+      "ai_suggested_role": "not_in_pilot",
+      "value_to_candidate_v12": {
+        "tip_teeth_present": "a",
+        "no_tip_teeth": "b"
+      },
+      "observation_only_values": []
+    },
+    {
+      "attribute_id": "P06.serration_extent",
+      "pair": "P06",
+      "attribute_sha256_v11": "224059a1e77158ab3615bd1bde351e4a4731044454ab065c72c8c38f8fa0a4cb",
+      "attribute_sha256_v12": "1accf8bb2d903af5d5189974a4aae8ef40588ffcf4197ae1520011bd42a030d4",
+      "role_v11": "not_in_pilot",
+      "role_v12": "not_in_pilot",
+      "decision_use": "none",
+      "in_pilot": false,
+      "review": {
+        "decision": "confirm_as_written",
+        "reviewer_role": "primary_typical",
+        "method": "professional_judgment",
+        "note": "钳口横纹\tkocher钳锯齿横纹遍布整个钳口全长。\tkelly钳锯齿横纹仅分布在钳口远端（前半部分），近端光滑。\n",
+        "status": "confirmed",
+        "reviewer": "F",
+        "reviewed_at": "2026-12-18T03:33:52.117Z",
+        "provenance": "human_review_of_ai_draft",
+        "reviewed_attribute_sha256_v11": "224059a1e77158ab3615bd1bde351e4a4731044454ab065c72c8c38f8fa0a4cb"
+      },
+      "ai_suggestion": "defer",
+      "ai_suggested_role": "not_in_pilot",
+      "value_to_candidate_v12": {
+        "full_jaw_length": "a",
+        "distal_half_only": "b"
+      },
+      "observation_only_values": []
+    },
+    {
+      "attribute_id": "P07.gripping_structure",
+      "pair": "P07",
+      "attribute_sha256_v11": "090732b31c25c024b678d504f45cab599a461b64c0e45a4db96f9f686a8da539",
+      "attribute_sha256_v12": "8144822ee5e8449f16cbfcc0f69b64127a7f80788ac7f1e4006294f3b8abcf6e",
+      "role_v11": "not_in_pilot",
+      "role_v12": "not_in_pilot",
+      "decision_use": "none",
+      "in_pilot": false,
+      "review": {
+        "decision": "confirm_as_written",
+        "reviewer_role": "primary_supportive",
+        "method": "professional_judgment",
+        "note": "属性属实，应该可以作为支持性知识",
+        "status": "confirmed",
+        "reviewer": "F",
+        "reviewed_at": "2026-12-18T03:36:50.945Z",
+        "provenance": "human_review_of_ai_draft",
+        "reviewed_attribute_sha256_v11": "090732b31c25c024b678d504f45cab599a461b64c0e45a4db96f9f686a8da539"
+      },
+      "ai_suggestion": "defer",
+      "ai_suggested_role": "not_in_pilot",
+      "value_to_candidate_v12": {
+        "transverse_ridges_on_jaws": "a",
+        "short_teeth_at_tips": "b"
+      },
+      "observation_only_values": []
+    },
+    {
+      "attribute_id": "P09.working_end_form",
+      "pair": "P09",
+      "attribute_sha256_v11": "00a306cad56a3e8682852e8aac975099f13894c20b0617bdaa8b16a054e4a851",
+      "attribute_sha256_v12": "ce55257b545beb3c10fcb5eff40c4eac3e12eb50a68085d529f69479dc0e08b3",
+      "role_v11": "not_in_pilot",
+      "role_v12": "not_in_pilot",
+      "decision_use": "none",
+      "in_pilot": false,
+      "review": {
+        "decision": "confirm_as_written",
+        "reviewer_role": "primary_typical",
+        "method": "professional_judgment",
+        "note": "是可以区分二者的知识",
+        "status": "confirmed",
+        "reviewer": "F",
+        "reviewed_at": "2026-12-18T03:38:00.195Z",
+        "provenance": "human_review_of_ai_draft",
+        "reviewed_attribute_sha256_v11": "00a306cad56a3e8682852e8aac975099f13894c20b0617bdaa8b16a054e4a851"
+      },
+      "ai_suggestion": "defer",
+      "ai_suggested_role": "not_in_pilot",
+      "value_to_candidate_v12": {
+        "ring_loops": "a",
+        "narrow_toothed_tips": "b"
+      },
+      "observation_only_values": []
+    }
+  ]
+}

@@ -2084,6 +2084,45 @@ pages (not an expert gold standard). No Qwen / VLM / LLM inference, no training,
 * Reports: `reports/phase11a1_summary.md` (with `_knowledge_revision`, `_pilot_composition`, `_minimal_pilot_protocol`); KB
   `reports/phase11a1_contrastive_kb.jsonl`; draft `reports/phase11a1_ai_assisted_visual_review_draft.json`.
 
+## 10zi. Phase 11A.2 + 11B: visual-evidence availability and KAVE (implemented; mechanism pilot not run)
+
+Branch `research/phase11b-kave` (own worktree, from 7721990). Protocol, configs, code and tests e821ab6, before any 11B inference.
+Protocol `docs/phase11b_protocol.md`, config `configs/phase11b.yaml`, knowledge overlay `configs/phase11a2_knowledge_revision.yaml`,
+server runbook `../reports/phase11_server_runbook.md`. Mechanism pilot on the 28 exposed P03 / P05 items (7 independent
+folders): no confirmatory, cross-domain or novel-class claim. No training, no HOSPI run, no full test_v2, no historical KB change.
+
+```bash
+../.venv/bin/python scripts/phase11a2_prepare.py all        # review audit, KB v1.2, SideView pairing, native crops, GT-free manifest
+../.venv/bin/python scripts/phase11a2_review_html.py         # local multi-view review pages (E02 crop, E03 SideView, E04 joint)
+../.venv/bin/python scripts/eval_phase11a2_visibility.py --review <P03.json> <P05.json>   # before any 11B inference
+# server: run_phase11b.py preflight / smoke / run / status (see the runbook)
+../.venv/bin/python scripts/eval_phase11b.py --results results/phase11b/main --review11a2 <P03.json> <P05.json>
+../.venv/bin/python scripts/phase11b_cases_html.py --results results/phase11b/main
+```
+
+* **Review audit.**
+  * The researcher's AI-assisted human review export (reviewer F) is bound to KB v1.1 `cdc5babc5eac`.
+  * 8 knowledge entries and 28 items; every attribute hash matches; 60 TopCam observations; 0 rule violations.
+  * It is not a blind annotation (no Stage A / B locks); nothing is VERIFIED.
+* **KB v1.2** (`e4643447c45e`) has four pilot attributes:
+  * P03 serration extent: primary typical, two-sided;
+  * P05 tip teeth: supportive only, Beasley-Babcock exception;
+  * P05 closure shape: conditional supportive, only when the jaws are closed; a gap supports Babcock, no gap is recorded only;
+  * P05 grasping-end geometry: exploratory observation only.
+  * The P06 / P07 / P09 reviews are recorded and not in the pilot. B02's general text is the KB v1 type card with every
+    discriminative or proxy attribute removed.
+* **Inputs.**
+  * 28 / 28 SideView pairs are valid, taken from the dataset's own pairing record.
+  * 28 / 28 working-end crops are cut from the original pixels: cached Qwen box plus 25% margin, aspect kept, 131-439 px native.
+  * One P03 box touches the image border.
+* **KAVE.**
+  * Name-blind single-view observation (TopCam, then a crop or the SideView on demand, at most 3 calls).
+  * Deterministic fusion and SUPPORT / CONTRADICT verification; a decision only with exactly one supported candidate and no conflict,
+    otherwise the F-T02 order.
+  * Methods B01-B07, B08 (KAVE), R08 (matched-input replay), AO1-AO4 (attribute observation per input condition).
+  * At most 570 new Qwen calls with the shared cache, about 1.3-3.0 A100 hours (to be measured by the smoke test).
+* **Tests.** 14 new offline tests, including a mock end-to-end run; the full suite passes.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -2124,6 +2163,7 @@ pages (not an expert gold standard). No Qwen / VLM / LLM inference, no training,
 | Phase 10B.9, reference quality and visual discriminability audit (§10zf) | audit pages and reports (no model inference, 2026-12-14): A00 errors driven by a few square hub references (top 10 = 97% of test errors); SigLIP2 resize stretches 67% of references >= 2x; dev / test share all 47 class folders; several priority-type references named after other instruments; **human review of the 373 references and the A/B page pending**; no KB change, no training |
 | Phase 11A, contrastive knowledge construction (§10zg) | knowledge build and review preparation (no inference, 2026-12-17): evidence pool with quote verification; 11 contrastive cards, 8 candidate attributes in 5 pairs (0 VERIFIED); 64 / 117 items knowledge-supported; local knowledge review, staged visual review and 4 portable pages; Phase 11B pilot (704 Qwen calls) designed, not run; **human knowledge and visual review pending** |
 | Phase 11A.1, focused knowledge and visual evidence review (§10zh) | knowledge revision and review tooling (no inference, 2026-12-17): KB v1.1 with version and attribute hashes (0 VERIFIED); P03 serration extent with visibility rules, ratio deferred; P05 jaw_state, closure shape only when closed, tip teeth with Beasley-Babcock exception, exploratory grasping-end geometry; 6 mislabelled KB v3 facts excluded; whitelist (8, all pending); AI-assisted draft kept apart; version-bound review pages; 28-item P03 / P05 pilot designed (P03 = likely two instruments), not run; **knowledge approval and human visual review pending** |
+| Phase 11A.2 + 11B, visual-evidence availability and KAVE (§10zi) | implemented, not run (2026-12-18): AI-assisted review audited (0 violations); KB v1.2 with 4 pilot attributes (0 VERIFIED); 28 / 28 SideView pairs and native crops; multi-view review pages; KAVE + B01-B08 / R08 / AO1-AO4 with shared cache, server runbook; **11A.2 human review (E02-E04) and the server run pending** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
