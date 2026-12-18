@@ -2140,6 +2140,41 @@ folders): no confirmatory, cross-domain or novel-class claim. No training, no HO
     and "no teeth" is its default. Post-hoc diagnostic only: on P05, SideView evidence corrects 2 of F-T02's 3 errors and breaks
     none.
 
+## 10zj. Phase 12 (V2K): visual-to-knowledge semantic retrieval (implemented; descriptions not run)
+
+Branch `research/phase12-v2k-semantic-retrieval` (own worktree, from the 11B results archive deb9afe). Protocol
+`docs/phase12v2k_protocol.md`, config `configs/phase12v2k.yaml`, code `src/surgir_bench/v2k/`, server runbook
+`../reports/phase12_server_runbook.md`. Qwen only turns an image into a name-blind, part-structured description. Candidate
+knowledge is matched by text retrieval, and the frozen F-T02 top 10 is re-ranked. The VLM never decides the class. No training,
+no new knowledge text, no test_v2 / HOSPI run this round.
+
+```bash
+../.venv/bin/python scripts/phase12v2k_prepare.py all            # knowledge index + audit, GT-free manifest, frozen top-10 candidates, call plan
+# server: run_phase12v2k_describe.py preflight / smoke / run / status (see the runbook)
+../.venv/bin/python scripts/phase12v2k_match.py --results results/phase12v2k/main
+../.venv/bin/python scripts/eval_phase12v2k.py --results results/phase12v2k/main --review11a2 <P03.json> <P05.json>
+../.venv/bin/python scripts/phase12v2k_cases_html.py --results results/phase12v2k/main
+```
+
+* **Descriptions.**
+  * One call per unique image and kind: TopCam (all five parts), working-end crop and SideView (working end only).
+  * V01 / V02 / V03 merge them with frozen rules: the close-up wins on the working end, disagreements are kept as conflicts, and
+    UNKNOWN is never negative evidence.
+* **Knowledge index** (`v2k_kindex_v1`).
+  * Built from the KB v1 attribute index, KB v3 facts (rules and qwen4-max) and KB v1.2.
+  * Template phrases only. Product and manufacturer facts are indexed but never matched.
+  * Part coverage over the 94 types: overall 37%, working end 84%,
+    joint 0%, shank 4%, handle 43%.
+  * In the frozen F-T02 top 10, 96% of the candidates have matchable knowledge.
+* **Matching.**
+  * S01: whole text. S02: part-aligned, comparable parts only. S03: candidate-difference-aware structured support, never negative.
+  * Text encoders: BAAI/bge-base-en-v1.5 (primary, downloaded with the owner's consent) and SigLIP2 text.
+  * Re-ranking: R01 semantic, R02 RRF inside the top 10, R03 selective (frozen tau 0.5, margin 0.25).
+  * Methods M00-M09, knowledge ablation K00-K04, inputs V01-V03 (V03 in the dual-view setting only).
+* **Call plan.** 110 TopCam + 110 SideView unique images; 370 Qwen calls (top 110, crop 110, side 110, blank / shuffled
+  controls 40).
+* **Tests.** 11 offline tests, including a mock end-to-end run; the full suite passes.
+
 ## 11. Status and known issues
 
 | item | status |
@@ -2181,6 +2216,7 @@ folders): no confirmatory, cross-domain or novel-class claim. No training, no HO
 | Phase 11A, contrastive knowledge construction (§10zg) | knowledge build and review preparation (no inference, 2026-12-17): evidence pool with quote verification; 11 contrastive cards, 8 candidate attributes in 5 pairs (0 VERIFIED); 64 / 117 items knowledge-supported; local knowledge review, staged visual review and 4 portable pages; Phase 11B pilot (704 Qwen calls) designed, not run; **human knowledge and visual review pending** |
 | Phase 11A.1, focused knowledge and visual evidence review (§10zh) | knowledge revision and review tooling (no inference, 2026-12-17): KB v1.1 with version and attribute hashes (0 VERIFIED); P03 serration extent with visibility rules, ratio deferred; P05 jaw_state, closure shape only when closed, tip teeth with Beasley-Babcock exception, exploratory grasping-end geometry; 6 mislabelled KB v3 facts excluded; whitelist (8, all pending); AI-assisted draft kept apart; version-bound review pages; 28-item P03 / P05 pilot designed (P03 = likely two instruments), not run; **knowledge approval and human visual review pending** |
 | Phase 11A.2 + 11B, visual-evidence availability and KAVE (§10zi) | run 2026-12-18 (one A100, 13 / 13 methods): 11A.2 visibility frozen before inference; no method beats F-T02 (23 / 28); Qwen Direct shows a class-name prior; P03 knowledge does not fit the dataset's Kelly; KAVE never acquired evidence (TopCam overconfidence); SideView tip teeth 8 / 8 when definitive (post hoc). Retrospective mechanism pilot on exposed items |
+| Phase 12 V2K, visual-to-knowledge semantic retrieval (§10zj) | implemented, not run (2026-12-18): part-level knowledge index and audit, name-blind description module with cache, S01-S03 matching, R01-R03 re-ranking, M00-M09 / K00-K04 / V01-V03, evaluator, case page, runbook; **server descriptions (370 Qwen calls) pending** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

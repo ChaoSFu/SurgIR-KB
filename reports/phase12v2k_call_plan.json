@@ -1,0 +1,18 @@
+{
+  "created_at": "2026-12-18T13:45:01+00:00",
+  "unique_topcam_images": 110,
+  "unique_sideview_images": 110,
+  "records": {
+    "A": 28,
+    "B": 124
+  },
+  "calls": {
+    "top": 110,
+    "crop": 110,
+    "side": 110,
+    "controls": 40
+  },
+  "crop_fallback_no_box": 0,
+  "total_calls": 370,
+  "note": "one call per unique image and call kind; V02 / V03 reuse the V01 top call; re-runs hit the cache"
+}

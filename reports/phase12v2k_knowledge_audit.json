@@ -1,0 +1,102 @@
+{
+  "n_types": 94,
+  "types_with_matchable_knowledge_per_part": {
+    "overall": 35,
+    "working_end": 79,
+    "joint": 0,
+    "shank": 4,
+    "handle": 40
+  },
+  "part_coverage": {
+    "overall": 0.3723,
+    "working_end": 0.8404,
+    "joint": 0.0,
+    "shank": 0.0426,
+    "handle": 0.4255
+  },
+  "facts_by_level": {
+    "non_visual": 1223,
+    "manufacturer": 211,
+    "product": 108,
+    "type": 263,
+    "type_consensus": 124,
+    "variant": 234
+  },
+  "type_level_share": 0.1789,
+  "matchable_facts_per_type": {
+    "min": 0,
+    "median": 5,
+    "max": 26,
+    "zero": [
+      "type:adson_brown_forceps",
+      "type:barraquer_eye_speculum",
+      "type:bishop_harmon_forceps",
+      "type:cobb_elevator",
+      "type:crile_wood_needle_holder",
+      "type:debakey_needle_holder",
+      "type:debakey_vascular_clamp",
+      "type:graefe_forceps",
+      "type:mayo_harrington_scissors",
+      "type:mayo_stille_scissors",
+      "type:parker_retractor",
+      "type:richardson_retractor",
+      "type:roux_retractor",
+      "type:spencer_wells_artery_forceps",
+      "type:surgical_caliper"
+    ]
+  },
+  "eval_types": 93,
+  "eval_type_part_coverage": {
+    "overall": 0.3763,
+    "working_end": 0.8387,
+    "joint": 0.0,
+    "shank": 0.043,
+    "handle": 0.4194
+  },
+  "source_counts": {
+    "kb1": 1353,
+    "kb3_llm": 795,
+    "kb3_rules": 256,
+    "kb12": 31
+  },
+  "vocab_fact_share": 0.6103,
+  "top10_top": {
+    "records": 140,
+    "candidates_with_matchable_knowledge": 0.9557,
+    "records_with_a_comparable_part": 1.0,
+    "share_of_documented_attributes_that_differ": 0.7105
+  },
+  "top10_dual": {
+    "records": 140,
+    "candidates_with_matchable_knowledge": 0.9693,
+    "records_with_a_comparable_part": 1.0,
+    "share_of_documented_attributes_that_differ": 0.6597
+  },
+  "created_at": "2026-12-18T13:45:16+00:00",
+  "index_version": "v2k_kindex_v1",
+  "index_sha256": "bc6cb63d6912bcf1824a6066bd4c73ee1129d7d5be18cceb9b42c53e99c9d538",
+  "git": {
+    "commit_sha": "deb9afe3e5cfe724a78d1647a6b2df34a94e6f90",
+    "branch": "research/phase12-v2k-semantic-retrieval",
+    "dirty": true,
+    "dirty_files": [
+      "SurgIR_Bench/FGVC12_CVPR2025_Datasets",
+      "SurgIR_Bench/Hospitools_Dataset_DSLR",
+      "SurgIR_Bench/configs/phase12v2k.yaml",
+      "SurgIR_Bench/data",
+      "SurgIR_Bench/knowledge",
+      "SurgIR_Bench/scripts/phase12v2k_prepare.py",
+      "SurgIR_Bench/src/surgir_bench/v2k/",
+      "data",
+      "reports/phase12v2k_call_plan.json",
+      "reports/phase12v2k_knowledge_audit.json",
+      "reports/phase12v2k_knowledge_audit.md"
+    ]
+  },
+  "limits": [
+    "no KB source documents the joint for most types; KB v1 has no joint attribute",
+    "absent knowledge is never read as an absent attribute",
+    "product / manufacturer facts are indexed but never matched",
+    "P03 Kelly / Crile serration knowledge is kept unchanged as a historical diagnostic case"
+  ]
+}
