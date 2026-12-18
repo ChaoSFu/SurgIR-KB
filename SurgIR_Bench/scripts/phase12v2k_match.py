@@ -23,15 +23,33 @@ from surgir_bench.v2k import rerank as RR  # noqa: E402
 
 CONFIG = "configs/phase12v2k.yaml"
 METHODS = ("M00", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "K00", "K01", "K02")
+# Files AutoTokenizer / AutoModel need for the bge BERT encoder. Only these are required in the local cache: the repo's README,
+# .gitattributes, sentence-transformers and ONNX files are not used, so a cache holding just these files is enough.
+BGE_FILES = ("config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "vocab.txt")
+
+
+def bge_model_dir(model_id: str, revision: str) -> str:
+    """Local snapshot folder of the pinned bge revision, offline. snapshot_download(local_files_only=True) refuses a cache
+    that lacks files the encoder never reads, so each needed file is resolved on its own instead."""
+    from huggingface_hub import hf_hub_download
+    dirs = set()
+    for f in BGE_FILES:
+        try:
+            dirs.add(str(Path(hf_hub_download(model_id, f, revision=revision, local_files_only=True)).parent))
+        except Exception as ex:  # noqa: BLE001 - report which file is missing and how to fetch it
+            raise SystemExit(f"{model_id}@{revision[:8]}: {f} is not in the local Hugging Face cache ({type(ex).__name__}). Fetch it once with: "
+                             f"huggingface-cli download {model_id} --revision {revision} " + " ".join(BGE_FILES)) from ex
+    if len(dirs) != 1:
+        raise SystemExit(f"{model_id}: the needed files resolve to more than one folder: {sorted(dirs)}")
+    return dirs.pop()
 
 
 def encoder(kind: str, c: dict, cache_dir: Path, mock: bool) -> MT.TextEncoder:
     if mock:
         return MT.TextEncoder("mock", {}, None)
     if kind == "bge":
-        from huggingface_hub import snapshot_download
         e = c["text_encoders"]["bge"]
-        p = snapshot_download(e["model_id"], revision=e["revision"], local_files_only=True)
+        p = bge_model_dir(e["model_id"], e["revision"])
         return MT.TextEncoder("bge", {"model_id": e["model_id"], "revision": e["revision"], "model_path": p}, cache_dir)
     if kind == "siglip2":
         from surgir_bench.retrieval import frozen_r14 as F

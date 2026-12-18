@@ -40,7 +40,7 @@ class TextEncoder:
         self._model = None
 
     def identity(self) -> dict:
-        return {"kind": self.kind, **{k: v for k, v in self.cfg.items() if k != "device"}}
+        return {"kind": self.kind, **{k: v for k, v in self.cfg.items() if k not in ("device", "model_path")}}
 
     def _load(self):
         if self._model is not None or self.kind == "mock":
