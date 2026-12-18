@@ -1,0 +1,60 @@
+# Phase 12 (V2K): visual-to-knowledge semantic retrieval (docs/phase12v2k_protocol.md). Frozen before any Qwen description.
+# The VLM only describes images (name-blind); candidate knowledge is matched by text retrieval; the frozen first stage is
+# re-ranked inside its top 10. No training, no new knowledge text, no historical KB change, no test_v2 / HOSPI run this round.
+schema: phase12v2k/v1
+stages:
+  A: {manifest: retrieval/phase11b/inference_manifest.json, what: "28 exposed Phase 11B items (P03 / P05), historical diagnostic only"}
+  B: {split: benchmark/splits/dev_v2_seed42.json, name: dev_v2, n: 124}
+  controls: {n_images: 20, rule: "first 20 unique dev_v2 TopCam images by sha256", kinds: [blank, patch_shuffled], grid: 8, seed: 12}
+inputs:
+  questions: benchmark/questions.jsonl
+  grounding_cache: {dev: retrieval/phase10b6_dev_v2/grounding, test: retrieval/phase10b7_test_v2/grounding}
+  crop: {margin: 0.25, sent_long_side: 1000, border_touch_px: 3}   # Phase 11B rule: cached Qwen working-end box, original pixels
+candidates:                                    # frozen first-stage rankings (sha256 recorded at prepare time); top 10 re-ranked
+  top_k: 10
+  generator: F-T02
+  settings:
+    top:                                       # TopCam-only setting (V01, V02)
+      F-T02: {dev: retrieval/phase10b2_dev_v2/baselines/rankings/B04.jsonl, test: retrieval/phase10b7_test_v2/test/rankings/C07.jsonl}
+      R14: {dev: retrieval/phase10b2_dev_v2/baselines/rankings/B03.jsonl, test: retrieval/phase10b7_test_v2/test/rankings/C06.jsonl}
+      MG-v1: {dev: retrieval/phase10b2_dev_v2/baselines/rankings/B05.jsonl, test: retrieval/phase10b0_test_v2/test/rankings/T07__top.jsonl}
+    dual:                                      # TopCam + SideView setting (V03); never mixed with the TopCam setting
+      F-T02: {dev: retrieval/phase10b0_test_v2/dev/rankings/T05.jsonl, test: retrieval/phase10b0_test_v2/test/rankings/T05.jsonl}
+      R14: {dev: retrieval/phase10b0_test_v2/dev/rankings/T03.jsonl, test: retrieval/phase10b0_test_v2/test/rankings/T03.jsonl}
+      MG-v1: {dev: retrieval/phase10b0_test_v2/dev/rankings/T07.jsonl, test: retrieval/phase10b0_test_v2/test/rankings/T07.jsonl}
+input_modes: {V01: {setting: top, calls: [top]}, V02: {setting: top, calls: [top, crop]}, V03: {setting: dual, calls: [top, side]}}
+knowledge:
+  kb1_attribute_index: retrieval/phase10b3_dev_v2/knowledge/attribute_index.jsonl
+  kb3_releases: {kb3_llm: ../data/kb_v3/releases/kb_v3_qwen4max/educational_facts.jsonl, kb3_rules: ../data/kb_v3/releases/kb_v3_rules_baseline/educational_facts.jsonl}
+  kb12: ../reports/phase11a2_contrastive_kb.jsonl
+  type_cards: ../data/knowledge_cards/instrument_type_cards.jsonl
+  taxonomy: benchmark/phase1_taxonomy_v1.json
+model:
+  frozen: {enable_thinking: false, processor_min_pixels: null, processor_max_pixels: null, local_files_only: true}
+generation:
+  describe: {do_sample: false, max_new_tokens: 1024, batch_size: 1}
+text_encoders:
+  primary: bge
+  bge: {model_id: BAAI/bge-base-en-v1.5, revision: a5beb1e3e68b9ab74eb54cfd186867f64f240e1a, licence: MIT, pooling: cls, normalise: true,
+        query_prefix: "Represent this sentence for searching relevant passages: "}
+  siglip2: {settings: configs/retrieval_stage3.yaml, note: "frozen R13 text tower, 64 tokens (long texts are truncated)"}
+matching:
+  rrf_k: 60
+  selective: {tau: 0.5, margin: 0.25}          # R03: best S03 evidence >= 0.5 and >= 0.25 above the second (frozen, not tuned)
+  level_weights: {type: 1.0, type_consensus: 1.0, variant: 0.5}
+evaluation:
+  ks: [1, 3, 5, 10, 20]
+  cluster: duplicate_group                     # unique image pair; folder clusters reported as sensitivity
+  n_resamples: 10000
+  seed: 0
+  primary_comparisons: [[M00, M06], [M00, M07], [M00, M08], [M00, M09]]   # dev_v2, TopCam V01, encoder bge; Holm over 4
+  secondary_comparisons: [[K01, K02], [M03, M04], [M04, M05], [M07, M08], [M08, M09], [K00, K02]]
+outputs:
+  index_local: retrieval/phase12v2k/knowledge_index.json      # local (derived from licensed sources)
+  manifest: retrieval/phase12v2k/inference_manifest.json      # local (image paths); no label
+  candidates: retrieval/phase12v2k/candidates.json            # local; frozen top-10 per record and setting
+  cache: retrieval/phase12v2k/cache
+  results_root: results/phase12v2k
+  public_audit: ../reports/phase12v2k_knowledge_audit.json
+  public_plan: ../reports/phase12v2k_call_plan.json
+  public_results: ../reports/phase12v2k_results.json
