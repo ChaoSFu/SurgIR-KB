@@ -1,0 +1,146 @@
+# Phase 11A.2 knowledge revision: KB v1.2 = KB v1.1 (reports/phase11a1_contrastive_kb.jsonl, read-only) + this overlay.
+# Basis: the researcher's AI-assisted human review (phase11a1_ai_assisted_human_review.json, reviewer F, provenance
+# human_review_of_ai_draft) and the researcher's instructions in the Phase 11A.2 / 11B specification.
+# Nothing here is VERIFIED: an AI-assisted review is not an independent professional gold standard.
+# KB v1.1, its whitelist and all earlier KBs stay unchanged.
+schema: phase11a2-knowledge-revision/v1
+base_kb: ../reports/phase11a1_contrastive_kb.jsonl            # committed public KB v1.1 (no third-party text)
+base_version: ../reports/phase11a1_knowledge_version.json
+review:
+  file: reports/phase11a1_ai_assisted_human_review.json      # local copy of the researcher's export (git-ignored)
+  expect:
+    schema: phase11a1-ai-assisted-human-review/v1
+    annotation_source: AI_DRAFT_WITH_HUMAN_REVIEW
+    knowledge_version_hash: cdc5babc5eacf3599cfc710cf894661a49a3b0a740d04939a501e79683bcdbaf
+    whitelist_sha256: 34696710435440282de69e3cbb4dda33718531a4d23146851005b1bc44f2fce8
+    n_knowledge: 8
+    n_visual: 28
+
+# Role vocabulary (KB v1.2). Only roles with decision_use != none can change a KAVE decision.
+roles:
+  primary_typical: "typical type-level difference; a value supports its candidate and is atypical for the other; never an absolute exclusion"
+  primary_supportive: "a value supports its candidate only; it never counts against the other candidate"
+  conditional_supportive: "supportive only, and only in the applicable instrument state"
+  exploratory_observation: "observed and recorded only; never used in a decision or a knowledge prompt"
+  not_in_pilot: "reviewed, recorded, not used in Phase 11A.2 / 11B"
+
+pilot_pairs: [P03, P05]
+
+attributes:
+  P03.serration_extent:
+    review_decision: confirm_as_written
+    role: primary_typical
+    decision_use: two_sided
+    rule_strength: {full_jaw_length: typical_not_exclusive, distal_half_only: typical_not_exclusive}
+    prompt_en:
+      name: Jaw serration extent
+      region: the inner grasping surfaces of both jaws, from the joint to the tip
+      required_view: the jaws visible along their whole length (ideally open and seen face-on)
+      question: Do the transverse serrations cover the whole grasping surface of the jaws, or only the distal part near the tip?
+      values:
+        full_jaw_length: the serrations cover the whole grasping surface of the jaws
+        distal_half_only: the serrations are only on the distal part of the jaws (about half, near the tip); the proximal part is smooth
+        other: another distribution of serrations
+        unknown: cannot be determined from the image
+      visibility:
+        complete_extent_visible: the whole grasping surface is visible and the serrations can be distinguished
+        partial_visible: only part of the serrated surface is visible
+        not_reliably_identifiable: the serrations cannot be reliably distinguished
+        truncated_or_occluded: the jaws are cut off by the image border or occluded
+      rules: >-
+        Give full_jaw_length, distal_half_only or other only when the visibility is complete_extent_visible.
+        Seeing serrations on only part of the jaw is not evidence for distal_half_only: answer unknown.
+      typical: {a: "serrations only on the distal part of the jaws (about half, near the tip)", b: "serrations along the whole grasping surface of the jaws"}
+      strength: a typical type-level difference, not an absolute rule for every manufacturer variant
+      unusable_when: only part of the jaw is visible, the serrations cannot be distinguished, or the jaws are cut off or occluded
+  P05.tip_teeth:
+    review_decision: confirm_as_written
+    role: primary_supportive
+    decision_use: support_only
+    rule_strength: {teeth_present: supportive_not_exclusive, no_teeth: supportive_not_exclusive}
+    prompt_en:
+      name: Teeth at the jaw tips
+      region: the very ends of the two jaw tips
+      required_view: the tip ends visible, ideally with the jaws open
+      question: At the very ends of the jaw tips, is there a row of short interlocking teeth?
+      values:
+        teeth_present: a row of short teeth is visible at the tip ends
+        no_teeth: the tip ends are clearly visible and have no teeth
+        unknown: cannot be determined from the image
+      visibility:
+        tip_end_clear: the tip ends are clearly visible
+        tip_end_partial: the tip ends are only partly visible
+        tip_end_not_visible: the tip ends are not visible
+      rules: >-
+        Answer no_teeth only when the tip ends are clearly visible (tip_end_clear); not seeing teeth is not the same as no teeth.
+        teeth_present needs the tip ends at least partly visible. If the tip ends are not visible, answer unknown.
+      typical: {a: "typically no teeth (the Beasley-Babcock variant has fine teeth)", b: "typically a row of short interlocking teeth at the tip ends"}
+      strength: supportive only; neither observation excludes the other type
+      unusable_when: the tip ends are closed and seen only from the side, occluded, or too small to see
+  P05.jaw_closure_shape:
+    review_decision: request_revision
+    role: conditional_supportive
+    decision_use: support_only
+    revision:            # the patch proposed in the review and confirmed by reviewer F; applied as instructed in the 11A.2 spec
+      value_to_candidate: {gap_between_bowed_jaws: a}
+      observation_only_values: [no_visible_gap]
+      rule_strength: {gap_between_bowed_jaws: supportive_not_exclusive}
+      note: no_visible_gap is recorded but never mapped to Allis (T02 does not say that Allis jaws touch along their whole length)
+    prompt_en:
+      name: Jaw shape when closed
+      region: both jaws and the space between them, with the jaws closed
+      required_view: the jaws closed or nearly closed, seen so that the space between the jaws is visible
+      question: With the jaws closed, are the jaws bowed so that a visible gap remains between them?
+      values:
+        gap_between_bowed_jaws: the closed jaws are bowed and leave a visible gap between them
+        no_visible_gap: there is no visible gap between the closed jaws
+        other: another shape
+        unknown: cannot be determined from the image
+      visibility:
+        whole_region_visible: both jaws and the region between them are fully visible
+        partial_visible: the region is only partly visible
+        not_visible: the region is not visible
+      rules: >-
+        Judge this only when the jaws are closed or nearly closed; otherwise answer unknown with unknown_reason state_not_applicable.
+        Do not use the gap between the shanks or an ordinary jaw opening.
+      typical: {a: "when the jaws are closed, the bowed jaws leave a gap between them", b: "no reliable statement; closed jaws without a gap are not evidence for this candidate"}
+      strength: supportive only, and only when the jaws are closed
+      unusable_when: the jaws are open or partly open, or the region between the jaws is not fully visible
+  P05.grasping_end_geometry:
+    review_decision: defer
+    role: exploratory_observation
+    decision_use: none
+    note: "reviewer F: Allis 抓持端没有明确说明; deferred from the main experiments, kept as an exploratory observation only"
+    prompt_en:
+      name: Grasping-end shape
+      region: the jaw tips (grasping end)
+      required_view: the whole grasping end visible
+      question: Is the grasping end widened, with an open (fenestrated) triangular frame?
+      values:
+        widened_fenestrated: the grasping end is widened with an open, fenestrated triangular frame
+        narrow_not_fenestrated: the grasping end is narrow and not fenestrated
+        other: another shape
+        unknown: cannot be determined from the image
+      visibility:
+        whole_region_visible: the whole grasping end is visible
+        partial_visible: the grasping end is only partly visible
+        not_visible: the grasping end is not visible
+      rules: Give a definitive value only when the whole grasping end is visible.
+  P03.jaw_to_shank_length_ratio:
+    review_decision: not_reviewed
+    role: not_in_pilot
+    decision_use: none
+    note: deferred since Phase 11A.1 (single vendor source); never enters any condition
+  # other pairs: reviewed by F, recorded only; not added to the current pilot
+  P06.serration_extent: {review_decision: confirm_as_written, role: not_in_pilot, reviewer_role: primary_typical, decision_use: none}
+  P06.tip_teeth: {review_decision: request_revision, role: not_in_pilot, reviewer_role: primary_typical, decision_use: none}
+  P07.gripping_structure: {review_decision: confirm_as_written, role: not_in_pilot, reviewer_role: primary_supportive, decision_use: none}
+  P09.working_end_form: {review_decision: confirm_as_written, role: not_in_pilot, reviewer_role: primary_typical, decision_use: none}
+
+# B02 general type knowledge: the KB v1 type card (family and attributes common to the documented products) with every
+# attribute removed that is a pilot discriminative cue, an excluded cue or a close proxy of one. The rendered text is local
+# (KB v1 is manufacturer-derived); the rule is frozen here.
+general_knowledge:
+  source: ../data/knowledge_cards/instrument_type_cards.jsonl
+  exclude_attributes: [serration_extent, serration_pattern, jaw_to_shank_length_ratio, toothed, teeth_pattern, fenestrated,
+                       jaw_design, jaw_width_qualitative, jaw_surface, curvature]

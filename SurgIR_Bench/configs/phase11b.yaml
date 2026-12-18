@@ -1,0 +1,89 @@
+# Phase 11A.2 (discriminative visual-evidence availability) and Phase 11B (KAVE mechanism pilot) - frozen configuration.
+# Protocol: docs/phase11b_protocol.md. Paths are relative to SurgIR_Bench unless they start with ../ (repository root).
+# Frozen before any 11B inference; a change after the first server call needs a protocol amendment.
+schema: phase11b-config/v1
+phase: "11A.2 + 11B"
+method_name: Knowledge-guided Adaptive Visual Evidence Acquisition and Verification (KAVE)
+
+items:
+  key: reports/phase10b9_visual_audit_key.json            # local; prepare reads only the fields below (never answer / gt_eval_type)
+  key_fields_read: [candidates, split, sample_id, top_sha256]
+  pairs: [P03, P05]                                       # 12 + 16 = 28 items (the 11A.1 pilot); no item is added or removed
+  expected_items: {P03: 12, P05: 16}
+
+knowledge:
+  revision: configs/phase11a2_knowledge_revision.yaml
+  kb_public: ../reports/phase11a2_contrastive_kb.jsonl     # KB v1.2 (committed, no third-party text)
+  version: ../reports/phase11a2_knowledge_version.json
+  review_record: ../reports/phase11a2_knowledge_review_record.json
+
+inputs:
+  benchmark_questions: benchmark/questions.jsonl          # the dataset's own TopCam / SideView pairing records
+  grounding_cache: {dev: retrieval/phase10b6_dev_v2/grounding, test: retrieval/phase10b7_test_v2/grounding}
+  baseline: {name: F-T02, rankings: {dev: retrieval/phase10b7_test_v2/dev/rankings/C07.jsonl, test: retrieval/phase10b7_test_v2/test/rankings/C07.jsonl}}
+  crop:
+    source: qwen_working_end_cache                        # cached 10B.6 / 10B.7 Qwen box (no Oracle ROI condition in this round)
+    margin: 0.25                                          # each side, fraction of the box width / height (as 11A.1)
+    sent_long_side: 1000                                  # aspect kept; crop cut from the original pixels, then LANCZOS-resized
+    border_touch_px: 3                                    # box within 3 px of the image border -> working end possibly truncated
+
+outputs:
+  manifest: retrieval/phase11b/inference_manifest.json    # local (no answer field); copied to the server
+  crops_dir: retrieval/phase11b/crops                     # local native-resolution crops (never committed)
+  input_audit_local: reports/phase11a2_input_audit_local.json
+  input_audit_public: ../reports/phase11a2_input_audit.json
+  review_audit: ../reports/phase11a2_review_audit.json
+  review_pages: reports/phase11a2_multiview_review_{pair}.html
+  results_root: results/phase11b
+  cache: retrieval/phase11b/cache
+
+model:                                                    # applied on top of model.* of the server config (same as 10B.4-10B.7)
+  frozen: {enable_thinking: false, processor_min_pixels: null, processor_max_pixels: null, local_files_only: true}
+generation:
+  choice: {do_sample: false, max_new_tokens: 256, batch_size: 1}
+  observe: {do_sample: false, max_new_tokens: 768, batch_size: 1}
+
+orders: [AB, BA]                                          # every method that shows candidate names runs both orders
+
+methods:
+  B01: {kind: choice, images: [top], knowledge: none, title: Qwen Direct}
+  B02: {kind: choice, images: [top], knowledge: general, title: General Knowledge}
+  B03: {kind: choice, images: [top], knowledge: contrastive, title: Contrastive Knowledge}
+  B04: {kind: choice, images: [top, crop], knowledge: none, title: Visual Detail}
+  B05: {kind: choice, images: [top, crop], knowledge: contrastive, title: Knowledge-guided Local}
+  B06: {kind: choice, images: [top, side], knowledge: none, title: Fixed Multi-view}
+  B07: {kind: choice, images: [top, side], knowledge: contrastive, title: Knowledge Multi-view}
+  B08: {kind: kave, title: Ours (KAVE), mode: ufg_dual_view}
+  R08: {kind: replay, of: B08, knowledge: none, title: Matched-input replay}
+  AO1: {kind: observe, images: [top], title: Attribute observation E01 (TopCam)}
+  AO2: {kind: observe, images: [crop], title: Attribute observation E02 (TopCam crop)}
+  AO3: {kind: observe, images: [side], title: Attribute observation E03 (SideView)}
+  AO4: {kind: observe, images: [top, side], title: Attribute observation E04 (TopCam + SideView)}
+run_order: [AO1, AO2, AO3, AO4, B01, B02, B03, B04, B05, B06, B07, B08, R08]   # B08 reuses AO1-AO3 calls; R08 needs B08
+
+acquisition:                                              # KAVE module 4 (deterministic, frozen)
+  max_observation_calls: 3                                # each input is observed at most once -> no loop
+  modes:
+    ufg_dual_view: [crop, side]
+    ufg_single_view: [crop]
+    hospi: [crop]                                         # no paired SideView exists; never substituted
+  want_crop: [resolution_insufficient, ambiguous_appearance]
+  want_side: [viewpoint_unsuitable, partial_view, region_out_of_frame, occluded, state_not_applicable]
+  generic_order: [crop, side]                             # any other reason, an invalid or a missing observation
+
+verification:                                             # KAVE module 5 (deterministic, frozen)
+  fuse_views: definitive_values_must_agree                # disagreeing definitive values -> attribute conflict
+  decide_when: exactly_one_candidate_supported_and_no_conflict
+  fallback: baseline_order                                # F-T02 order of the two candidates
+  exploratory_in_decision: false
+
+evaluation:
+  primary_comparisons: [[B03, B01], [B05, B04], [B07, B06], [B08, B07]]
+  secondary_comparisons: [[B02, B01], [B03, B02], [B04, B01], [B06, B01], [B08, R08]]
+  alpha: 0.05
+  multiple_testing: holm
+  bootstrap: {by: independent_folder, n: 10000, seed: 11}
+
+cost:                                                     # measured on the old A100 in 10B.4-10B.7; the smoke test re-measures
+  seconds_per_call: {low: 6.0, high: 13.3}
+  extra_image_factor: 0.5                                 # added per extra image
