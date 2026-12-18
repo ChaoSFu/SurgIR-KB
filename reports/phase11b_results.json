@@ -1,0 +1,3219 @@
+{
+  "schema": "phase11b-results/v1",
+  "created_at": "2026-12-18T07:27:52+00:00",
+  "label": "RETROSPECTIVE MECHANISM PILOT (28 exposed items, 7 independent folders)",
+  "visibility_frozen_before_run": true,
+  "visibility_review_exports_sha256": {
+    "phase11a2_multiview_review_P03_F.json": "4299e926c98ec253b3e44d14e0c0e164f3a7f262308923acb852ffe9ee624f7d",
+    "phase11a2_multiview_review_P05_F.json": "169c4fad5b07b4536ab66f27724b0bf8c65ef8a2350236f495d2359ea101c6ac"
+  },
+  "run": {
+    "tag": "main",
+    "fingerprint": {
+      "backend": "local",
+      "name": "Qwen3.5-9B",
+      "checkpoint": {
+        "config_sha256": "d0883072e01861ed0b2d47be3c16c36a8e81c224c7ffaa310c6558fb3f932b05",
+        "weights_index_sha256": "26d3539b516be613f39563617cb9d33b3f83d401298125be392c80cefb8f7fe5",
+        "hf_snapshot_commit": null
+      },
+      "torch_dtype": "bfloat16",
+      "enable_thinking": false,
+      "processor_min_pixels": null,
+      "processor_max_pixels": null,
+      "runtime_versions": {
+        "transformers": "5.24.1",
+        "torch": "2.15.0",
+        "accelerate": "1.16.0"
+      }
+    },
+    "config_sha256": "ee95510c1d4448da1411a43a508d3a498addaafa369f84b577e329c42d9ad6b8",
+    "manifest_sha256": "683b46e0cd5428e0bbdfb4adf316213cec07dbfc0a06c105b30881aeea1f456b",
+    "knowledge_version_hash": "e4643447c45e5fd385f35ce23fef7775a20da93bb590ad99204b2b264a45a46b",
+    "prompt_version": "kave_prompts_v1",
+    "parser_version": "kave_parse_v1",
+    "acquisition_mode": "ufg_dual_view",
+    "mock": false
+  },
+  "n_items": 28,
+  "subset_sizes": {
+    "all": 28,
+    "human_visible_E01": 3,
+    "human_visible_any_condition": 27,
+    "human_not_visible_any_condition": 1,
+    "P03": 12,
+    "P05": 16
+  },
+  "methods": {
+    "B01": {
+      "n_items": 28,
+      "both_orders_correct": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "accuracy_AB": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "accuracy_BA": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "order_consistency": {
+        "k": 28,
+        "n": 28,
+        "rate": 1.0,
+        "ci95": [
+          0.8766,
+          1.0
+        ]
+      },
+      "coverage": {
+        "k": 56,
+        "n": 56,
+        "rate": 1.0,
+        "ci95": [
+          0.9362,
+          1.0
+        ]
+      },
+      "unknown_rate": {
+        "k": 0,
+        "n": 56,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0638
+        ]
+      },
+      "accuracy_answered": {
+        "k": 28,
+        "n": 56,
+        "rate": 0.5,
+        "ci95": [
+          0.3634,
+          0.6366
+        ]
+      },
+      "both_orders_correct_with_fallback": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "macro_f1": 0.4896,
+      "calls": {
+        "n": 56,
+        "per_item": 2.0,
+        "latency_s_total": 119.4
+      }
+    },
+    "B02": {
+      "n_items": 28,
+      "both_orders_correct": {
+        "k": 11,
+        "n": 28,
+        "rate": 0.3929,
+        "ci95": [
+          0.215,
+          0.5942
+        ]
+      },
+      "accuracy_AB": {
+        "k": 11,
+        "n": 28,
+        "rate": 0.3929,
+        "ci95": [
+          0.215,
+          0.5942
+        ]
+      },
+      "accuracy_BA": {
+        "k": 13,
+        "n": 28,
+        "rate": 0.4643,
+        "ci95": [
+          0.2751,
+          0.6613
+        ]
+      },
+      "order_consistency": {
+        "k": 20,
+        "n": 28,
+        "rate": 0.7143,
+        "ci95": [
+          0.5133,
+          0.8678
+        ]
+      },
+      "coverage": {
+        "k": 43,
+        "n": 56,
+        "rate": 0.7679,
+        "ci95": [
+          0.6358,
+          0.8702
+        ]
+      },
+      "unknown_rate": {
+        "k": 13,
+        "n": 56,
+        "rate": 0.2321,
+        "ci95": [
+          0.1298,
+          0.3642
+        ]
+      },
+      "accuracy_answered": {
+        "k": 24,
+        "n": 43,
+        "rate": 0.5581,
+        "ci95": [
+          0.3988,
+          0.7092
+        ]
+      },
+      "both_orders_correct_with_fallback": {
+        "k": 17,
+        "n": 28,
+        "rate": 0.6071,
+        "ci95": [
+          0.4058,
+          0.785
+        ]
+      },
+      "macro_f1": 0.4773,
+      "calls": {
+        "n": 56,
+        "per_item": 2.0,
+        "latency_s_total": 116.3
+      }
+    },
+    "B03": {
+      "n_items": 28,
+      "both_orders_correct": {
+        "k": 9,
+        "n": 28,
+        "rate": 0.3214,
+        "ci95": [
+          0.1588,
+          0.5235
+        ]
+      },
+      "accuracy_AB": {
+        "k": 15,
+        "n": 28,
+        "rate": 0.5357,
+        "ci95": [
+          0.3387,
+          0.7249
+        ]
+      },
+      "accuracy_BA": {
+        "k": 11,
+        "n": 28,
+        "rate": 0.3929,
+        "ci95": [
+          0.215,
+          0.5942
+        ]
+      },
+      "order_consistency": {
+        "k": 20,
+        "n": 28,
+        "rate": 0.7143,
+        "ci95": [
+          0.5133,
+          0.8678
+        ]
+      },
+      "coverage": {
+        "k": 56,
+        "n": 56,
+        "rate": 1.0,
+        "ci95": [
+          0.9362,
+          1.0
+        ]
+      },
+      "unknown_rate": {
+        "k": 0,
+        "n": 56,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0638
+        ]
+      },
+      "accuracy_answered": {
+        "k": 26,
+        "n": 56,
+        "rate": 0.4643,
+        "ci95": [
+          0.3299,
+          0.6026
+        ]
+      },
+      "both_orders_correct_with_fallback": {
+        "k": 9,
+        "n": 28,
+        "rate": 0.3214,
+        "ci95": [
+          0.1588,
+          0.5235
+        ]
+      },
+      "macro_f1": 0.4581,
+      "calls": {
+        "n": 56,
+        "per_item": 2.0,
+        "latency_s_total": 111.3
+      }
+    },
+    "B04": {
+      "n_items": 28,
+      "both_orders_correct": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "accuracy_AB": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "accuracy_BA": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "order_consistency": {
+        "k": 28,
+        "n": 28,
+        "rate": 1.0,
+        "ci95": [
+          0.8766,
+          1.0
+        ]
+      },
+      "coverage": {
+        "k": 56,
+        "n": 56,
+        "rate": 1.0,
+        "ci95": [
+          0.9362,
+          1.0
+        ]
+      },
+      "unknown_rate": {
+        "k": 0,
+        "n": 56,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0638
+        ]
+      },
+      "accuracy_answered": {
+        "k": 28,
+        "n": 56,
+        "rate": 0.5,
+        "ci95": [
+          0.3634,
+          0.6366
+        ]
+      },
+      "both_orders_correct_with_fallback": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "macro_f1": 0.4896,
+      "calls": {
+        "n": 56,
+        "per_item": 2.0,
+        "latency_s_total": 138.4
+      }
+    },
+    "B05": {
+      "n_items": 28,
+      "both_orders_correct": {
+        "k": 7,
+        "n": 28,
+        "rate": 0.25,
+        "ci95": [
+          0.1069,
+          0.4487
+        ]
+      },
+      "accuracy_AB": {
+        "k": 10,
+        "n": 28,
+        "rate": 0.3571,
+        "ci95": [
+          0.1864,
+          0.5593
+        ]
+      },
+      "accuracy_BA": {
+        "k": 9,
+        "n": 28,
+        "rate": 0.3214,
+        "ci95": [
+          0.1588,
+          0.5235
+        ]
+      },
+      "order_consistency": {
+        "k": 23,
+        "n": 28,
+        "rate": 0.8214,
+        "ci95": [
+          0.6311,
+          0.9394
+        ]
+      },
+      "coverage": {
+        "k": 56,
+        "n": 56,
+        "rate": 1.0,
+        "ci95": [
+          0.9362,
+          1.0
+        ]
+      },
+      "unknown_rate": {
+        "k": 0,
+        "n": 56,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0638
+        ]
+      },
+      "accuracy_answered": {
+        "k": 19,
+        "n": 56,
+        "rate": 0.3393,
+        "ci95": [
+          0.2181,
+          0.4781
+        ]
+      },
+      "both_orders_correct_with_fallback": {
+        "k": 7,
+        "n": 28,
+        "rate": 0.25,
+        "ci95": [
+          0.1069,
+          0.4487
+        ]
+      },
+      "macro_f1": 0.3374,
+      "calls": {
+        "n": 56,
+        "per_item": 2.0,
+        "latency_s_total": 138.2
+      }
+    },
+    "B06": {
+      "n_items": 28,
+      "both_orders_correct": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "accuracy_AB": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "accuracy_BA": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "order_consistency": {
+        "k": 28,
+        "n": 28,
+        "rate": 1.0,
+        "ci95": [
+          0.8766,
+          1.0
+        ]
+      },
+      "coverage": {
+        "k": 56,
+        "n": 56,
+        "rate": 1.0,
+        "ci95": [
+          0.9362,
+          1.0
+        ]
+      },
+      "unknown_rate": {
+        "k": 0,
+        "n": 56,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0638
+        ]
+      },
+      "accuracy_answered": {
+        "k": 28,
+        "n": 56,
+        "rate": 0.5,
+        "ci95": [
+          0.3634,
+          0.6366
+        ]
+      },
+      "both_orders_correct_with_fallback": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "macro_f1": 0.4896,
+      "calls": {
+        "n": 56,
+        "per_item": 2.0,
+        "latency_s_total": 144.6
+      }
+    },
+    "B07": {
+      "n_items": 28,
+      "both_orders_correct": {
+        "k": 8,
+        "n": 28,
+        "rate": 0.2857,
+        "ci95": [
+          0.1322,
+          0.4867
+        ]
+      },
+      "accuracy_AB": {
+        "k": 10,
+        "n": 28,
+        "rate": 0.3571,
+        "ci95": [
+          0.1864,
+          0.5593
+        ]
+      },
+      "accuracy_BA": {
+        "k": 12,
+        "n": 28,
+        "rate": 0.4286,
+        "ci95": [
+          0.2446,
+          0.6282
+        ]
+      },
+      "order_consistency": {
+        "k": 22,
+        "n": 28,
+        "rate": 0.7857,
+        "ci95": [
+          0.5905,
+          0.917
+        ]
+      },
+      "coverage": {
+        "k": 56,
+        "n": 56,
+        "rate": 1.0,
+        "ci95": [
+          0.9362,
+          1.0
+        ]
+      },
+      "unknown_rate": {
+        "k": 0,
+        "n": 56,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0638
+        ]
+      },
+      "accuracy_answered": {
+        "k": 22,
+        "n": 56,
+        "rate": 0.3929,
+        "ci95": [
+          0.265,
+          0.5325
+        ]
+      },
+      "both_orders_correct_with_fallback": {
+        "k": 8,
+        "n": 28,
+        "rate": 0.2857,
+        "ci95": [
+          0.1322,
+          0.4867
+        ]
+      },
+      "macro_f1": 0.3921,
+      "calls": {
+        "n": 56,
+        "per_item": 2.0,
+        "latency_s_total": 147.1
+      }
+    },
+    "B08": {
+      "n_items": 28,
+      "accuracy": {
+        "k": 16,
+        "n": 28,
+        "rate": 0.5714,
+        "ci95": [
+          0.3718,
+          0.7554
+        ]
+      },
+      "evidence_decision_rate": {
+        "k": 28,
+        "n": 28,
+        "rate": 1.0,
+        "ci95": [
+          0.8766,
+          1.0
+        ]
+      },
+      "fallback_rate": {
+        "k": 0,
+        "n": 28,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1234
+        ]
+      },
+      "evidence_decision_accuracy": {
+        "k": 16,
+        "n": 28,
+        "rate": 0.5714,
+        "ci95": [
+          0.3718,
+          0.7554
+        ]
+      },
+      "abstain_accuracy_unknown_wrong": {
+        "k": 16,
+        "n": 28,
+        "rate": 0.5714,
+        "ci95": [
+          0.3718,
+          0.7554
+        ]
+      },
+      "crop_call_rate": {
+        "k": 0,
+        "n": 28,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1234
+        ]
+      },
+      "side_call_rate": {
+        "k": 0,
+        "n": 28,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1234
+        ]
+      },
+      "observation_calls_per_item": 1.0,
+      "latency_s_per_item": 11.17,
+      "vs_baseline": {
+        "corrected": 5,
+        "broken": 12
+      },
+      "why": {
+        "exactly one candidate supported": 28
+      },
+      "macro_f1": 0.5692,
+      "calls": {
+        "n": 28,
+        "per_item": 1.0,
+        "latency_s_total": 312.8
+      }
+    },
+    "R08": {
+      "n_items": 28,
+      "both_orders_correct": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "accuracy_AB": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "accuracy_BA": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "order_consistency": {
+        "k": 28,
+        "n": 28,
+        "rate": 1.0,
+        "ci95": [
+          0.8766,
+          1.0
+        ]
+      },
+      "coverage": {
+        "k": 56,
+        "n": 56,
+        "rate": 1.0,
+        "ci95": [
+          0.9362,
+          1.0
+        ]
+      },
+      "unknown_rate": {
+        "k": 0,
+        "n": 56,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0638
+        ]
+      },
+      "accuracy_answered": {
+        "k": 28,
+        "n": 56,
+        "rate": 0.5,
+        "ci95": [
+          0.3634,
+          0.6366
+        ]
+      },
+      "both_orders_correct_with_fallback": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "macro_f1": 0.4896,
+      "calls": {
+        "n": 56,
+        "per_item": 2.0,
+        "latency_s_total": 119.4
+      }
+    },
+    "AO1": {
+      "condition": "E01",
+      "n_items": 28,
+      "attribute_coverage": {
+        "P03.serration_extent": {
+          "k": 12,
+          "n": 12,
+          "rate": 1.0,
+          "ci95": [
+            0.7354,
+            1.0
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 0,
+          "n": 16,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.2059
+          ]
+        },
+        "P05.tip_teeth": {
+          "k": 16,
+          "n": 16,
+          "rate": 1.0,
+          "ci95": [
+            0.7941,
+            1.0
+          ]
+        },
+        "P05.grasping_end_geometry": {
+          "k": 16,
+          "n": 16,
+          "rate": 1.0,
+          "ci95": [
+            0.7941,
+            1.0
+          ]
+        }
+      },
+      "agreement_with_human_where_human_definitive": {
+        "P05.tip_teeth": {
+          "k": 0,
+          "n": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.8419
+          ]
+        },
+        "P05.grasping_end_geometry": {
+          "k": 0,
+          "n": 1,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.975
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 0,
+          "n": 1,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.975
+          ]
+        }
+      },
+      "model_definitive_where_human_unknown": {
+        "P03.serration_extent": {
+          "k": 12,
+          "n": 12,
+          "rate": 1.0,
+          "ci95": [
+            0.7354,
+            1.0
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 0,
+          "n": 15,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.218
+          ]
+        },
+        "P05.grasping_end_geometry": {
+          "k": 15,
+          "n": 15,
+          "rate": 1.0,
+          "ci95": [
+            0.782,
+            1.0
+          ]
+        },
+        "P05.tip_teeth": {
+          "k": 14,
+          "n": 14,
+          "rate": 1.0,
+          "ci95": [
+            0.7684,
+            1.0
+          ]
+        }
+      },
+      "unknown_reason_groups": {
+        "model:state_not_applicable": 16,
+        "model_unknown_when_human_definitive:state_not_applicable": 1
+      },
+      "mapped_accuracy_unknown_wrong": {
+        "k": 16,
+        "n": 28,
+        "rate": 0.5714,
+        "ci95": [
+          0.3718,
+          0.7554
+        ]
+      },
+      "mapped_accuracy_with_fallback": {
+        "k": 16,
+        "n": 28,
+        "rate": 0.5714,
+        "ci95": [
+          0.3718,
+          0.7554
+        ]
+      },
+      "mapped_coverage": {
+        "k": 28,
+        "n": 28,
+        "rate": 1.0,
+        "ci95": [
+          0.8766,
+          1.0
+        ]
+      },
+      "calls": {
+        "n": 28,
+        "per_item": 1.0,
+        "latency_s_total": 312.8
+      }
+    },
+    "AO2": {
+      "condition": "E02",
+      "n_items": 28,
+      "attribute_coverage": {
+        "P03.serration_extent": {
+          "k": 6,
+          "n": 12,
+          "rate": 0.5,
+          "ci95": [
+            0.2109,
+            0.7891
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 3,
+          "n": 16,
+          "rate": 0.1875,
+          "ci95": [
+            0.0405,
+            0.4565
+          ]
+        },
+        "P05.tip_teeth": {
+          "k": 10,
+          "n": 16,
+          "rate": 0.625,
+          "ci95": [
+            0.3543,
+            0.848
+          ]
+        },
+        "P05.grasping_end_geometry": {
+          "k": 8,
+          "n": 16,
+          "rate": 0.5,
+          "ci95": [
+            0.2465,
+            0.7535
+          ]
+        }
+      },
+      "agreement_with_human_where_human_definitive": {
+        "P03.serration_extent": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.4782,
+            1.0
+          ]
+        },
+        "P05.tip_teeth": {
+          "k": 1,
+          "n": 4,
+          "rate": 0.25,
+          "ci95": [
+            0.0063,
+            0.8059
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 0,
+          "n": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.7076
+          ]
+        }
+      },
+      "model_definitive_where_human_unknown": {
+        "P03.serration_extent": {
+          "k": 1,
+          "n": 7,
+          "rate": 0.1429,
+          "ci95": [
+            0.0036,
+            0.5787
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 2,
+          "n": 13,
+          "rate": 0.1538,
+          "ci95": [
+            0.0192,
+            0.4545
+          ]
+        },
+        "P05.grasping_end_geometry": {
+          "k": 8,
+          "n": 16,
+          "rate": 0.5,
+          "ci95": [
+            0.2465,
+            0.7535
+          ]
+        },
+        "P05.tip_teeth": {
+          "k": 8,
+          "n": 12,
+          "rate": 0.6667,
+          "ci95": [
+            0.3489,
+            0.9008
+          ]
+        }
+      },
+      "unknown_reason_groups": {
+        "model:viewpoint_unsuitable": 19,
+        "model:state_not_applicable": 12,
+        "model_unknown_when_human_definitive:viewpoint_unsuitable": 2,
+        "model:invalid_observation": 1,
+        "model_unknown_when_human_definitive:invalid_observation": 1,
+        "model_unknown_when_human_definitive:state_not_applicable": 1,
+        "model:detail_insufficient_in_original": 1
+      },
+      "mapped_accuracy_unknown_wrong": {
+        "k": 5,
+        "n": 28,
+        "rate": 0.1786,
+        "ci95": [
+          0.0606,
+          0.3689
+        ]
+      },
+      "mapped_accuracy_with_fallback": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "mapped_coverage": {
+        "k": 16,
+        "n": 28,
+        "rate": 0.5714,
+        "ci95": [
+          0.3718,
+          0.7554
+        ]
+      },
+      "calls": {
+        "n": 28,
+        "per_item": 1.0,
+        "latency_s_total": 313.4
+      }
+    },
+    "AO3": {
+      "condition": "E03",
+      "n_items": 28,
+      "attribute_coverage": {
+        "P03.serration_extent": {
+          "k": 4,
+          "n": 12,
+          "rate": 0.3333,
+          "ci95": [
+            0.0992,
+            0.6511
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 1,
+          "n": 16,
+          "rate": 0.0625,
+          "ci95": [
+            0.0016,
+            0.3023
+          ]
+        },
+        "P05.tip_teeth": {
+          "k": 8,
+          "n": 16,
+          "rate": 0.5,
+          "ci95": [
+            0.2465,
+            0.7535
+          ]
+        },
+        "P05.grasping_end_geometry": {
+          "k": 4,
+          "n": 16,
+          "rate": 0.25,
+          "ci95": [
+            0.0727,
+            0.5238
+          ]
+        }
+      },
+      "agreement_with_human_where_human_definitive": {
+        "P03.serration_extent": {
+          "k": 0,
+          "n": 5,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.5218
+          ]
+        },
+        "P05.tip_teeth": {
+          "k": 8,
+          "n": 13,
+          "rate": 0.6154,
+          "ci95": [
+            0.3158,
+            0.8614
+          ]
+        },
+        "P05.grasping_end_geometry": {
+          "k": 4,
+          "n": 15,
+          "rate": 0.2667,
+          "ci95": [
+            0.0779,
+            0.551
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 0,
+          "n": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.8419
+          ]
+        }
+      },
+      "model_definitive_where_human_unknown": {
+        "P03.serration_extent": {
+          "k": 1,
+          "n": 7,
+          "rate": 0.1429,
+          "ci95": [
+            0.0036,
+            0.5787
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 0,
+          "n": 14,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.2316
+          ]
+        },
+        "P05.tip_teeth": {
+          "k": 0,
+          "n": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.7076
+          ]
+        },
+        "P05.grasping_end_geometry": {
+          "k": 0,
+          "n": 1,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.975
+          ]
+        }
+      },
+      "unknown_reason_groups": {
+        "model:viewpoint_unsuitable": 24,
+        "model_unknown_when_human_definitive:viewpoint_unsuitable": 16,
+        "model:state_not_applicable": 8,
+        "model:invalid_observation": 9,
+        "model:occlusion_or_truncation": 2,
+        "model_unknown_when_human_definitive:invalid_observation": 3
+      },
+      "mapped_accuracy_unknown_wrong": {
+        "k": 8,
+        "n": 28,
+        "rate": 0.2857,
+        "ci95": [
+          0.1322,
+          0.4867
+        ]
+      },
+      "mapped_accuracy_with_fallback": {
+        "k": 22,
+        "n": 28,
+        "rate": 0.7857,
+        "ci95": [
+          0.5905,
+          0.917
+        ]
+      },
+      "mapped_coverage": {
+        "k": 12,
+        "n": 28,
+        "rate": 0.4286,
+        "ci95": [
+          0.2446,
+          0.6282
+        ]
+      },
+      "calls": {
+        "n": 28,
+        "per_item": 1.0,
+        "latency_s_total": 319.9
+      }
+    },
+    "AO4": {
+      "condition": "E04",
+      "n_items": 28,
+      "attribute_coverage": {
+        "P03.serration_extent": {
+          "k": 10,
+          "n": 12,
+          "rate": 0.8333,
+          "ci95": [
+            0.5159,
+            0.9791
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 3,
+          "n": 16,
+          "rate": 0.1875,
+          "ci95": [
+            0.0405,
+            0.4565
+          ]
+        },
+        "P05.tip_teeth": {
+          "k": 15,
+          "n": 16,
+          "rate": 0.9375,
+          "ci95": [
+            0.6977,
+            0.9984
+          ]
+        },
+        "P05.grasping_end_geometry": {
+          "k": 10,
+          "n": 16,
+          "rate": 0.625,
+          "ci95": [
+            0.3543,
+            0.848
+          ]
+        }
+      },
+      "agreement_with_human_where_human_definitive": {
+        "P03.serration_extent": {
+          "k": 3,
+          "n": 11,
+          "rate": 0.2727,
+          "ci95": [
+            0.0602,
+            0.6097
+          ]
+        },
+        "P05.tip_teeth": {
+          "k": 10,
+          "n": 14,
+          "rate": 0.7143,
+          "ci95": [
+            0.419,
+            0.9161
+          ]
+        },
+        "P05.grasping_end_geometry": {
+          "k": 9,
+          "n": 16,
+          "rate": 0.5625,
+          "ci95": [
+            0.2988,
+            0.8025
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 0,
+          "n": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.7076
+          ]
+        }
+      },
+      "model_definitive_where_human_unknown": {
+        "P03.serration_extent": {
+          "k": 0,
+          "n": 1,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.975
+          ]
+        },
+        "P05.jaw_closure_shape": {
+          "k": 0,
+          "n": 13,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.2471
+          ]
+        },
+        "P05.tip_teeth": {
+          "k": 2,
+          "n": 2,
+          "rate": 1.0,
+          "ci95": [
+            0.1581,
+            1.0
+          ]
+        }
+      },
+      "unknown_reason_groups": {
+        "model:viewpoint_unsuitable": 8,
+        "model_unknown_when_human_definitive:viewpoint_unsuitable": 7,
+        "model:state_not_applicable": 13,
+        "model:occlusion_or_truncation": 1,
+        "model_unknown_when_human_definitive:occlusion_or_truncation": 1
+      },
+      "mapped_accuracy_unknown_wrong": {
+        "k": 16,
+        "n": 28,
+        "rate": 0.5714,
+        "ci95": [
+          0.3718,
+          0.7554
+        ]
+      },
+      "mapped_accuracy_with_fallback": {
+        "k": 18,
+        "n": 28,
+        "rate": 0.6429,
+        "ci95": [
+          0.4407,
+          0.8136
+        ]
+      },
+      "mapped_coverage": {
+        "k": 25,
+        "n": 28,
+        "rate": 0.8929,
+        "ci95": [
+          0.7177,
+          0.9773
+        ]
+      },
+      "calls": {
+        "n": 28,
+        "per_item": 1.0,
+        "latency_s_total": 313.1
+      }
+    }
+  },
+  "main_metric_by_subset": {
+    "B01": {
+      "all": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "human_visible_E01": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 13,
+        "n": 27,
+        "rate": 0.4815,
+        "ci95": [
+          0.2867,
+          0.6805
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "P03": {
+        "k": 6,
+        "n": 12,
+        "rate": 0.5,
+        "ci95": [
+          0.2109,
+          0.7891
+        ]
+      },
+      "P05": {
+        "k": 8,
+        "n": 16,
+        "rate": 0.5,
+        "ci95": [
+          0.2465,
+          0.7535
+        ]
+      }
+    },
+    "B02": {
+      "all": {
+        "k": 11,
+        "n": 28,
+        "rate": 0.3929,
+        "ci95": [
+          0.215,
+          0.5942
+        ]
+      },
+      "human_visible_E01": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 11,
+        "n": 27,
+        "rate": 0.4074,
+        "ci95": [
+          0.2239,
+          0.612
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "P03": {
+        "k": 3,
+        "n": 12,
+        "rate": 0.25,
+        "ci95": [
+          0.0549,
+          0.5719
+        ]
+      },
+      "P05": {
+        "k": 8,
+        "n": 16,
+        "rate": 0.5,
+        "ci95": [
+          0.2465,
+          0.7535
+        ]
+      }
+    },
+    "B03": {
+      "all": {
+        "k": 9,
+        "n": 28,
+        "rate": 0.3214,
+        "ci95": [
+          0.1588,
+          0.5235
+        ]
+      },
+      "human_visible_E01": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 8,
+        "n": 27,
+        "rate": 0.2963,
+        "ci95": [
+          0.1375,
+          0.5018
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "P03": {
+        "k": 5,
+        "n": 12,
+        "rate": 0.4167,
+        "ci95": [
+          0.1517,
+          0.7233
+        ]
+      },
+      "P05": {
+        "k": 4,
+        "n": 16,
+        "rate": 0.25,
+        "ci95": [
+          0.0727,
+          0.5238
+        ]
+      }
+    },
+    "B04": {
+      "all": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "human_visible_E01": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 13,
+        "n": 27,
+        "rate": 0.4815,
+        "ci95": [
+          0.2867,
+          0.6805
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "P03": {
+        "k": 6,
+        "n": 12,
+        "rate": 0.5,
+        "ci95": [
+          0.2109,
+          0.7891
+        ]
+      },
+      "P05": {
+        "k": 8,
+        "n": 16,
+        "rate": 0.5,
+        "ci95": [
+          0.2465,
+          0.7535
+        ]
+      }
+    },
+    "B05": {
+      "all": {
+        "k": 7,
+        "n": 28,
+        "rate": 0.25,
+        "ci95": [
+          0.1069,
+          0.4487
+        ]
+      },
+      "human_visible_E01": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 7,
+        "n": 27,
+        "rate": 0.2593,
+        "ci95": [
+          0.1111,
+          0.4628
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "P03": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2646
+        ]
+      },
+      "P05": {
+        "k": 7,
+        "n": 16,
+        "rate": 0.4375,
+        "ci95": [
+          0.1975,
+          0.7012
+        ]
+      }
+    },
+    "B06": {
+      "all": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "human_visible_E01": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 13,
+        "n": 27,
+        "rate": 0.4815,
+        "ci95": [
+          0.2867,
+          0.6805
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "P03": {
+        "k": 6,
+        "n": 12,
+        "rate": 0.5,
+        "ci95": [
+          0.2109,
+          0.7891
+        ]
+      },
+      "P05": {
+        "k": 8,
+        "n": 16,
+        "rate": 0.5,
+        "ci95": [
+          0.2465,
+          0.7535
+        ]
+      }
+    },
+    "B07": {
+      "all": {
+        "k": 8,
+        "n": 28,
+        "rate": 0.2857,
+        "ci95": [
+          0.1322,
+          0.4867
+        ]
+      },
+      "human_visible_E01": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 8,
+        "n": 27,
+        "rate": 0.2963,
+        "ci95": [
+          0.1375,
+          0.5018
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "P03": {
+        "k": 1,
+        "n": 12,
+        "rate": 0.0833,
+        "ci95": [
+          0.0021,
+          0.3848
+        ]
+      },
+      "P05": {
+        "k": 7,
+        "n": 16,
+        "rate": 0.4375,
+        "ci95": [
+          0.1975,
+          0.7012
+        ]
+      }
+    },
+    "B08": {
+      "all": {
+        "k": 16,
+        "n": 28,
+        "rate": 0.5714,
+        "ci95": [
+          0.3718,
+          0.7554
+        ]
+      },
+      "human_visible_E01": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 15,
+        "n": 27,
+        "rate": 0.5556,
+        "ci95": [
+          0.3533,
+          0.7452
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "P03": {
+        "k": 8,
+        "n": 12,
+        "rate": 0.6667,
+        "ci95": [
+          0.3489,
+          0.9008
+        ]
+      },
+      "P05": {
+        "k": 8,
+        "n": 16,
+        "rate": 0.5,
+        "ci95": [
+          0.2465,
+          0.7535
+        ]
+      }
+    },
+    "R08": {
+      "all": {
+        "k": 14,
+        "n": 28,
+        "rate": 0.5,
+        "ci95": [
+          0.3065,
+          0.6935
+        ]
+      },
+      "human_visible_E01": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 13,
+        "n": 27,
+        "rate": 0.4815,
+        "ci95": [
+          0.2867,
+          0.6805
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "P03": {
+        "k": 6,
+        "n": 12,
+        "rate": 0.5,
+        "ci95": [
+          0.2109,
+          0.7891
+        ]
+      },
+      "P05": {
+        "k": 8,
+        "n": 16,
+        "rate": 0.5,
+        "ci95": [
+          0.2465,
+          0.7535
+        ]
+      }
+    },
+    "AO1": {
+      "all": {
+        "k": 16,
+        "n": 28,
+        "rate": 0.5714,
+        "ci95": [
+          0.3718,
+          0.7554
+        ]
+      },
+      "human_visible_E01": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 15,
+        "n": 27,
+        "rate": 0.5556,
+        "ci95": [
+          0.3533,
+          0.7452
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "P03": {
+        "k": 8,
+        "n": 12,
+        "rate": 0.6667,
+        "ci95": [
+          0.3489,
+          0.9008
+        ]
+      },
+      "P05": {
+        "k": 8,
+        "n": 16,
+        "rate": 0.5,
+        "ci95": [
+          0.2465,
+          0.7535
+        ]
+      }
+    },
+    "AO2": {
+      "all": {
+        "k": 5,
+        "n": 28,
+        "rate": 0.1786,
+        "ci95": [
+          0.0606,
+          0.3689
+        ]
+      },
+      "human_visible_E01": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333,
+        "ci95": [
+          0.0084,
+          0.9057
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 5,
+        "n": 27,
+        "rate": 0.1852,
+        "ci95": [
+          0.063,
+          0.3808
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "P03": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2646
+        ]
+      },
+      "P05": {
+        "k": 5,
+        "n": 16,
+        "rate": 0.3125,
+        "ci95": [
+          0.1102,
+          0.5866
+        ]
+      }
+    },
+    "AO3": {
+      "all": {
+        "k": 8,
+        "n": 28,
+        "rate": 0.2857,
+        "ci95": [
+          0.1322,
+          0.4867
+        ]
+      },
+      "human_visible_E01": {
+        "k": 2,
+        "n": 3,
+        "rate": 0.6667,
+        "ci95": [
+          0.0943,
+          0.9916
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 8,
+        "n": 27,
+        "rate": 0.2963,
+        "ci95": [
+          0.1375,
+          0.5018
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "P03": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2646
+        ]
+      },
+      "P05": {
+        "k": 8,
+        "n": 16,
+        "rate": 0.5,
+        "ci95": [
+          0.2465,
+          0.7535
+        ]
+      }
+    },
+    "AO4": {
+      "all": {
+        "k": 16,
+        "n": 28,
+        "rate": 0.5714,
+        "ci95": [
+          0.3718,
+          0.7554
+        ]
+      },
+      "human_visible_E01": {
+        "k": 3,
+        "n": 3,
+        "rate": 1.0,
+        "ci95": [
+          0.2924,
+          1.0
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 16,
+        "n": 27,
+        "rate": 0.5926,
+        "ci95": [
+          0.388,
+          0.7761
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "P03": {
+        "k": 4,
+        "n": 12,
+        "rate": 0.3333,
+        "ci95": [
+          0.0992,
+          0.6511
+        ]
+      },
+      "P05": {
+        "k": 12,
+        "n": 16,
+        "rate": 0.75,
+        "ci95": [
+          0.4762,
+          0.9273
+        ]
+      }
+    },
+    "F-T02": {
+      "all": {
+        "k": 23,
+        "n": 28,
+        "rate": 0.8214,
+        "ci95": [
+          0.6311,
+          0.9394
+        ]
+      },
+      "human_visible_E01": {
+        "k": 3,
+        "n": 3,
+        "rate": 1.0,
+        "ci95": [
+          0.2924,
+          1.0
+        ]
+      },
+      "human_visible_any_condition": {
+        "k": 23,
+        "n": 27,
+        "rate": 0.8519,
+        "ci95": [
+          0.6627,
+          0.9581
+        ]
+      },
+      "human_not_visible_any_condition": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "P03": {
+        "k": 10,
+        "n": 12,
+        "rate": 0.8333,
+        "ci95": [
+          0.5159,
+          0.9791
+        ]
+      },
+      "P05": {
+        "k": 13,
+        "n": 16,
+        "rate": 0.8125,
+        "ci95": [
+          0.5435,
+          0.9595
+        ]
+      }
+    }
+  },
+  "cluster_bootstrap_ci95_by_folder": {
+    "B01": [
+      0.1034,
+      0.8788
+    ],
+    "B02": [
+      0.0909,
+      0.76
+    ],
+    "B03": [
+      0.0345,
+      0.6154
+    ],
+    "B04": [
+      0.1034,
+      0.8788
+    ],
+    "B05": [
+      0.0286,
+      0.6296
+    ],
+    "B06": [
+      0.1034,
+      0.8788
+    ],
+    "B07": [
+      0.0556,
+      0.6538
+    ],
+    "B08": [
+      0.2222,
+      0.8824
+    ],
+    "R08": [
+      0.1034,
+      0.8788
+    ],
+    "AO1": [
+      0.2222,
+      0.8824
+    ],
+    "AO2": [
+      0.0541,
+      0.381
+    ],
+    "AO3": [
+      0.0625,
+      0.5926
+    ],
+    "AO4": [
+      0.3421,
+      0.8621
+    ],
+    "F-T02": [
+      0.6522,
+      0.9444
+    ]
+  },
+  "comparisons": {
+    "B03 vs B01": {
+      "n": 28,
+      "first_only_correct": 0,
+      "second_only_correct": 5,
+      "net_pp": -17.9,
+      "p_mcnemar_exact": 0.0625,
+      "kind": "primary",
+      "p_holm": 0.125
+    },
+    "B05 vs B04": {
+      "n": 28,
+      "first_only_correct": 0,
+      "second_only_correct": 7,
+      "net_pp": -25.0,
+      "p_mcnemar_exact": 0.015625,
+      "kind": "primary",
+      "p_holm": 0.046875
+    },
+    "B07 vs B06": {
+      "n": 28,
+      "first_only_correct": 1,
+      "second_only_correct": 7,
+      "net_pp": -21.4,
+      "p_mcnemar_exact": 0.070312,
+      "kind": "primary",
+      "p_holm": 0.125
+    },
+    "B08 vs B07": {
+      "n": 28,
+      "first_only_correct": 8,
+      "second_only_correct": 0,
+      "net_pp": 28.6,
+      "p_mcnemar_exact": 0.007812,
+      "kind": "primary",
+      "p_holm": 0.031248
+    },
+    "B02 vs B01": {
+      "n": 28,
+      "first_only_correct": 0,
+      "second_only_correct": 3,
+      "net_pp": -10.7,
+      "p_mcnemar_exact": 0.25,
+      "kind": "secondary"
+    },
+    "B03 vs B02": {
+      "n": 28,
+      "first_only_correct": 2,
+      "second_only_correct": 4,
+      "net_pp": -7.1,
+      "p_mcnemar_exact": 0.6875,
+      "kind": "secondary"
+    },
+    "B04 vs B01": {
+      "n": 28,
+      "first_only_correct": 0,
+      "second_only_correct": 0,
+      "net_pp": 0.0,
+      "p_mcnemar_exact": 1.0,
+      "kind": "secondary"
+    },
+    "B06 vs B01": {
+      "n": 28,
+      "first_only_correct": 0,
+      "second_only_correct": 0,
+      "net_pp": 0.0,
+      "p_mcnemar_exact": 1.0,
+      "kind": "secondary"
+    },
+    "B08 vs R08": {
+      "n": 28,
+      "first_only_correct": 2,
+      "second_only_correct": 0,
+      "net_pp": 7.1,
+      "p_mcnemar_exact": 0.5,
+      "kind": "secondary"
+    }
+  },
+  "per_folder": {
+    "B01": {
+      "major/CLAMP ALLIS 11": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.4782,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.1581,
+          1.0
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 6,
+        "n": 6,
+        "rate": 1.0,
+        "ci95": [
+          0.5407,
+          1.0
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      }
+    },
+    "B02": {
+      "major/CLAMP ALLIS 11": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.4782,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.1581,
+          1.0
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 3,
+        "n": 6,
+        "rate": 0.5,
+        "ci95": [
+          0.1181,
+          0.8819
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      }
+    },
+    "B03": {
+      "major/CLAMP ALLIS 11": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 3,
+        "n": 5,
+        "rate": 0.6,
+        "ci95": [
+          0.1466,
+          0.9473
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 1,
+        "n": 2,
+        "rate": 0.5,
+        "ci95": [
+          0.0126,
+          0.9874
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 5,
+        "n": 6,
+        "rate": 0.8333,
+        "ci95": [
+          0.3588,
+          0.9958
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      }
+    },
+    "B04": {
+      "major/CLAMP ALLIS 11": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.4782,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.1581,
+          1.0
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 6,
+        "n": 6,
+        "rate": 1.0,
+        "ci95": [
+          0.5407,
+          1.0
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      }
+    },
+    "B05": {
+      "major/CLAMP ALLIS 11": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.4782,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 1,
+        "n": 2,
+        "rate": 0.5,
+        "ci95": [
+          0.0126,
+          0.9874
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      }
+    },
+    "B06": {
+      "major/CLAMP ALLIS 11": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.4782,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.1581,
+          1.0
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 6,
+        "n": 6,
+        "rate": 1.0,
+        "ci95": [
+          0.5407,
+          1.0
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      }
+    },
+    "B07": {
+      "major/CLAMP ALLIS 11": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.4782,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 1,
+        "n": 2,
+        "rate": 0.5,
+        "ci95": [
+          0.0126,
+          0.9874
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 1,
+        "n": 6,
+        "rate": 0.1667,
+        "ci95": [
+          0.0042,
+          0.6412
+        ]
+      }
+    },
+    "B08": {
+      "major/CLAMP ALLIS 11": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.4782,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.1581,
+          1.0
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 6,
+        "n": 6,
+        "rate": 1.0,
+        "ci95": [
+          0.5407,
+          1.0
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 2,
+        "n": 6,
+        "rate": 0.3333,
+        "ci95": [
+          0.0433,
+          0.7772
+        ]
+      }
+    },
+    "R08": {
+      "major/CLAMP ALLIS 11": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.4782,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.1581,
+          1.0
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 6,
+        "n": 6,
+        "rate": 1.0,
+        "ci95": [
+          0.5407,
+          1.0
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      }
+    },
+    "AO1": {
+      "major/CLAMP ALLIS 11": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.4782,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.1581,
+          1.0
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 6,
+        "n": 6,
+        "rate": 1.0,
+        "ci95": [
+          0.5407,
+          1.0
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 2,
+        "n": 6,
+        "rate": 0.3333,
+        "ci95": [
+          0.0433,
+          0.7772
+        ]
+      }
+    },
+    "AO2": {
+      "major/CLAMP ALLIS 11": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6024
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 1,
+        "n": 4,
+        "rate": 0.25,
+        "ci95": [
+          0.0063,
+          0.8059
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 2,
+        "n": 5,
+        "rate": 0.4,
+        "ci95": [
+          0.0527,
+          0.8534
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 1,
+        "n": 2,
+        "rate": 0.5,
+        "ci95": [
+          0.0126,
+          0.9874
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      }
+    },
+    "AO3": {
+      "major/CLAMP ALLIS 11": {
+        "k": 3,
+        "n": 4,
+        "rate": 0.75,
+        "ci95": [
+          0.1941,
+          0.9937
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 3,
+        "n": 4,
+        "rate": 0.75,
+        "ci95": [
+          0.1941,
+          0.9937
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2,
+        "ci95": [
+          0.0051,
+          0.7164
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.8419
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4593
+        ]
+      }
+    },
+    "AO4": {
+      "major/CLAMP ALLIS 11": {
+        "k": 1,
+        "n": 4,
+        "rate": 0.25,
+        "ci95": [
+          0.0063,
+          0.8059
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 3,
+        "n": 4,
+        "rate": 0.75,
+        "ci95": [
+          0.1941,
+          0.9937
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.4782,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.025,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.1581,
+          1.0
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 1,
+        "n": 6,
+        "rate": 0.1667,
+        "ci95": [
+          0.0042,
+          0.6412
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 3,
+        "n": 6,
+        "rate": 0.5,
+        "ci95": [
+          0.1181,
+          0.8819
+        ]
+      }
+    },
+    "F-T02": {
+      "major/CLAMP ALLIS 11": {
+        "k": 4,
+        "n": 4,
+        "rate": 1.0,
+        "ci95": [
+          0.3976,
+          1.0
+        ]
+      },
+      "major/CLAMP ALLIS 6": {
+        "k": 4,
+        "n": 4,
+        "rate": 1.0,
+        "ci95": [
+          0.3976,
+          1.0
+        ]
+      },
+      "major/CLAMP BABCOCK 12": {
+        "k": 4,
+        "n": 5,
+        "rate": 0.8,
+        "ci95": [
+          0.2836,
+          0.9949
+        ]
+      },
+      "major/CLAMP BABCOCK 6": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.975
+        ]
+      },
+      "major/CLAMP BABCOCK 95": {
+        "k": 1,
+        "n": 2,
+        "rate": 0.5,
+        "ci95": [
+          0.0126,
+          0.9874
+        ]
+      },
+      "major/CLAMP CRILE CURVED 5 12": {
+        "k": 4,
+        "n": 6,
+        "rate": 0.6667,
+        "ci95": [
+          0.2228,
+          0.9567
+        ]
+      },
+      "major/CLAMP KELLY 12": {
+        "k": 6,
+        "n": 6,
+        "rate": 1.0,
+        "ci95": [
+          0.5407,
+          1.0
+        ]
+      }
+    }
+  },
+  "human_conditions_available": [
+    "E01",
+    "E02",
+    "E03",
+    "E04"
+  ]
+}

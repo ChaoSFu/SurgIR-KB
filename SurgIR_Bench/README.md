@@ -2084,7 +2084,7 @@ pages (not an expert gold standard). No Qwen / VLM / LLM inference, no training,
 * Reports: `reports/phase11a1_summary.md` (with `_knowledge_revision`, `_pilot_composition`, `_minimal_pilot_protocol`); KB
   `reports/phase11a1_contrastive_kb.jsonl`; draft `reports/phase11a1_ai_assisted_visual_review_draft.json`.
 
-## 10zi. Phase 11A.2 + 11B: visual-evidence availability and KAVE (implemented; mechanism pilot not run)
+## 10zi. Phase 11A.2 + 11B: visual-evidence availability and KAVE (mechanism pilot run 2026-12-18: no gain over F-T02)
 
 Branch `research/phase11b-kave` (own worktree, from 7721990). Protocol, configs, code and tests e821ab6, before any 11B inference.
 Protocol `docs/phase11b_protocol.md`, config `configs/phase11b.yaml`, knowledge overlay `configs/phase11a2_knowledge_revision.yaml`,
@@ -2122,6 +2122,23 @@ folders): no confirmatory, cross-domain or novel-class claim. No training, no HO
   * Methods B01-B07, B08 (KAVE), R08 (matched-input replay), AO1-AO4 (attribute observation per input condition).
   * At most 570 new Qwen calls with the shared cache, about 1.3-3.0 A100 hours (to be measured by the smoke test).
 * **Tests.** 14 new offline tests, including a mock end-to-end run; the full suite passes.
+* **11A.2 visibility (human E01-E04, frozen before the run, commit ff259fa).** P03 serration extent is observable in 0 / 12 TopCam
+  originals, 5 / 12 crops, 5 / 12 SideViews and 11 / 12 with TopCam + SideView; across all pilot attributes 4 / 60, 12 / 60,
+  35 / 60 and 44 / 60. No E01-E04 conflict.
+* **11B results** (`../reports/phase11b_results.{json,md}`; one A100, 13 / 13 methods, 0 inference errors, 0 parse failures,
+  about 35 min). Main metric: both orders correct; UNKNOWN counts as wrong. All on 28 exposed items.
+  * F-T02 23 / 28. B01 / B04 / B06 14 / 28; with contrastive knowledge B03 9, B05 7, B07 8; B08 (KAVE) 16; R08 14.
+  * **Name prior.** Qwen Direct picks Crile on every P03 item and Babcock on every P05 item, in both orders. The crop and the
+    SideView change no answer.
+  * **P03 knowledge does not fit this dataset's Kelly.** In the human E04 review the Kelly items show full-length serrations, as
+    Crile does, so clearer evidence maps to the wrong candidate (B05 P03 0 / 12). This was found post hoc on exposed items.
+  * **KAVE never acquired evidence.** From the TopCam original, Qwen reports definitive serration (12 / 12) and tip teeth (16 / 16)
+    where humans see almost nothing (0 / 12, 2 / 16). So B08 decided from TopCam alone (28 / 28, no crop or SideView call):
+    5 corrected and 12 broken against F-T02.
+  * B08 vs B07 is Holm-significant (p 0.031) only because B07 is lowered by the P03 knowledge. R08 equals B01 by construction.
+  * **One positive signal.** On the SideView, Qwen's definitive tip-teeth answers are 8 / 8 right; "teeth present" is reliable
+    and "no teeth" is its default. Post-hoc diagnostic only: on P05, SideView evidence corrects 2 of F-T02's 3 errors and breaks
+    none.
 
 ## 11. Status and known issues
 
@@ -2163,7 +2180,7 @@ folders): no confirmatory, cross-domain or novel-class claim. No training, no HO
 | Phase 10B.9, reference quality and visual discriminability audit (§10zf) | audit pages and reports (no model inference, 2026-12-14): A00 errors driven by a few square hub references (top 10 = 97% of test errors); SigLIP2 resize stretches 67% of references >= 2x; dev / test share all 47 class folders; several priority-type references named after other instruments; **human review of the 373 references and the A/B page pending**; no KB change, no training |
 | Phase 11A, contrastive knowledge construction (§10zg) | knowledge build and review preparation (no inference, 2026-12-17): evidence pool with quote verification; 11 contrastive cards, 8 candidate attributes in 5 pairs (0 VERIFIED); 64 / 117 items knowledge-supported; local knowledge review, staged visual review and 4 portable pages; Phase 11B pilot (704 Qwen calls) designed, not run; **human knowledge and visual review pending** |
 | Phase 11A.1, focused knowledge and visual evidence review (§10zh) | knowledge revision and review tooling (no inference, 2026-12-17): KB v1.1 with version and attribute hashes (0 VERIFIED); P03 serration extent with visibility rules, ratio deferred; P05 jaw_state, closure shape only when closed, tip teeth with Beasley-Babcock exception, exploratory grasping-end geometry; 6 mislabelled KB v3 facts excluded; whitelist (8, all pending); AI-assisted draft kept apart; version-bound review pages; 28-item P03 / P05 pilot designed (P03 = likely two instruments), not run; **knowledge approval and human visual review pending** |
-| Phase 11A.2 + 11B, visual-evidence availability and KAVE (§10zi) | implemented, not run (2026-12-18): AI-assisted review audited (0 violations); KB v1.2 with 4 pilot attributes (0 VERIFIED); 28 / 28 SideView pairs and native crops; multi-view review pages; KAVE + B01-B08 / R08 / AO1-AO4 with shared cache, server runbook; **11A.2 human review (E02-E04) and the server run pending** |
+| Phase 11A.2 + 11B, visual-evidence availability and KAVE (§10zi) | run 2026-12-18 (one A100, 13 / 13 methods): 11A.2 visibility frozen before inference; no method beats F-T02 (23 / 28); Qwen Direct shows a class-name prior; P03 knowledge does not fit the dataset's Kelly; KAVE never acquired evidence (TopCam overconfidence); SideView tip teeth 8 / 8 when definitive (post hoc). Retrospective mechanism pilot on exposed items |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

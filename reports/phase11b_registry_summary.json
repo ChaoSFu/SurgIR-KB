@@ -18,10 +18,9 @@
   "kept": "all",
   "dropped": "Oracle ROI condition (no ROI in the 11A.1 review)"
  },
- "records": [],
- "planned_records": [
+ "records": [
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "B01@phase11b",
    "canonical_method_name": "Qwen Direct",
    "experiment_role": "BASELINE",
@@ -37,10 +36,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.5,
+   "main_metric_k": 14,
+   "main_metric_ci95": [
+    0.3065,
+    0.6935
+   ],
+   "P03": 0.5,
+   "P05": 0.5,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "B02@phase11b",
    "canonical_method_name": "General Knowledge",
    "experiment_role": "BASELINE",
@@ -56,10 +72,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.3929,
+   "main_metric_k": 11,
+   "main_metric_ci95": [
+    0.215,
+    0.5942
+   ],
+   "P03": 0.25,
+   "P05": 0.5,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "B03@phase11b",
    "canonical_method_name": "Contrastive Knowledge",
    "experiment_role": "BASELINE",
@@ -75,10 +108,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.3214,
+   "main_metric_k": 9,
+   "main_metric_ci95": [
+    0.1588,
+    0.5235
+   ],
+   "P03": 0.4167,
+   "P05": 0.25,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "B04@phase11b",
    "canonical_method_name": "Visual Detail",
    "experiment_role": "BASELINE",
@@ -94,10 +144,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.5,
+   "main_metric_k": 14,
+   "main_metric_ci95": [
+    0.3065,
+    0.6935
+   ],
+   "P03": 0.5,
+   "P05": 0.5,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "B05@phase11b",
    "canonical_method_name": "Knowledge-guided Local",
    "experiment_role": "BASELINE",
@@ -113,10 +180,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.25,
+   "main_metric_k": 7,
+   "main_metric_ci95": [
+    0.1069,
+    0.4487
+   ],
+   "P03": 0.0,
+   "P05": 0.4375,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "B06@phase11b",
    "canonical_method_name": "Fixed Multi-view",
    "experiment_role": "BASELINE",
@@ -132,10 +216,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.5,
+   "main_metric_k": 14,
+   "main_metric_ci95": [
+    0.3065,
+    0.6935
+   ],
+   "P03": 0.5,
+   "P05": 0.5,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "B07@phase11b",
    "canonical_method_name": "Knowledge Multi-view",
    "experiment_role": "BASELINE",
@@ -151,10 +252,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.2857,
+   "main_metric_k": 8,
+   "main_metric_ci95": [
+    0.1322,
+    0.4867
+   ],
+   "P03": 0.0833,
+   "P05": 0.4375,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "B08@phase11b",
    "canonical_method_name": "Ours (KAVE)",
    "experiment_role": "MAIN_METHOD",
@@ -170,10 +288,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.5714,
+   "main_metric_k": 16,
+   "main_metric_ci95": [
+    0.3718,
+    0.7554
+   ],
+   "P03": 0.6667,
+   "P05": 0.5,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "R08@phase11b",
    "canonical_method_name": "Matched-input replay",
    "experiment_role": "ABLATION",
@@ -189,10 +324,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.5,
+   "main_metric_k": 14,
+   "main_metric_ci95": [
+    0.3065,
+    0.6935
+   ],
+   "P03": 0.5,
+   "P05": 0.5,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "AO1@phase11b",
    "canonical_method_name": "Attribute observation E01 (TopCam)",
    "experiment_role": "DIAGNOSTIC",
@@ -208,10 +360,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.5714,
+   "main_metric_k": 16,
+   "main_metric_ci95": [
+    0.3718,
+    0.7554
+   ],
+   "P03": 0.6667,
+   "P05": 0.5,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "AO2@phase11b",
    "canonical_method_name": "Attribute observation E02 (TopCam crop)",
    "experiment_role": "DIAGNOSTIC",
@@ -227,10 +396,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.1786,
+   "main_metric_k": 5,
+   "main_metric_ci95": [
+    0.0606,
+    0.3689
+   ],
+   "P03": 0.0,
+   "P05": 0.3125,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "AO3@phase11b",
    "canonical_method_name": "Attribute observation E03 (SideView)",
    "experiment_role": "DIAGNOSTIC",
@@ -246,10 +432,27 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.2857,
+   "main_metric_k": 8,
+   "main_metric_ci95": [
+    0.1322,
+    0.4867
+   ],
+   "P03": 0.0,
+   "P05": 0.5,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   },
   {
-   "status": "PLANNED",
+   "status": "COMPLETED",
    "original_method_id": "AO4@phase11b",
    "canonical_method_name": "Attribute observation E04 (TopCam + SideView)",
    "experiment_role": "DIAGNOSTIC",
@@ -265,7 +468,25 @@
    "dataset": "UFG-SIC",
    "subset_name": "P03+P05 28 exposed items",
    "leaderboard_eligible": false,
-   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items"
+   "leaderboard_exclusion_reason": "retrospective mechanism pilot on exposed items",
+   "run_date": "2026-12-18",
+   "git_branch": "research/phase11b-kave",
+   "code_commit": "8ae964f",
+   "n_records": 28,
+   "metric_unit": "fraction (0-1)",
+   "main_metric": "both orders correct (choice) / final choice correct (KAVE) / mapped choice correct (attribute observation), UNKNOWN = wrong",
+   "main_metric_value": 0.5714,
+   "main_metric_k": 16,
+   "main_metric_ci95": [
+    0.3718,
+    0.7554
+   ],
+   "P03": 0.3333,
+   "P05": 0.75,
+   "report_file": "reports/phase11b_results.md",
+   "results_file": "reports/phase11b_results.json",
+   "visibility_frozen_before_run": true
   }
- ]
+ ],
+ "planned_records": []
 }
