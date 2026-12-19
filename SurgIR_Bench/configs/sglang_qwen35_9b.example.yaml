@@ -1,0 +1,12 @@
+# Qwen3.5-9B served by a local SGLang server (Phase 13 amendment S1, docs/phase13_amendment_sglang.md).
+# Copy to configs/sglang_qwen35_9b.server.yaml (git-ignored) and fill in the paths and the port.
+# The server is started separately, in its own virtual environment (see reports/phase13_sglang_runbook.md);
+# this config only tells the client where it is and which checkpoint it must be serving.
+dataset:
+  root: /path/to/UFG-SIC           # folder holding eye/major/minor_tray_images_fgvc12 (as in the HF server config)
+
+model:
+  backend: sglang
+  name: Qwen3.5-9B
+  model_path: /path/to/Qwen3.5-9B  # the folder passed to the server as --model-path (checked against /server_info)
+  base_url: http://127.0.0.1:30000 # 127.0.0.1 only: the server is not exposed and no API key is sent

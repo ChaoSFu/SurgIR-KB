@@ -7,6 +7,12 @@
   python scripts/run_phase13_compare.py status    [--tag main]
   (offline test: --mock <responses.json> instead of --server-config)
 
+Backend = model.backend of the server config: `local` (HF transformers, one call at a time - the frozen protocol) or, under
+amendment S1 (configs/phase13_sglang.yaml, docs/phase13_amendment_sglang.md), `sglang` (a local SGLang server, --workers
+concurrent requests, its own cache folder and its own tag, default `sgl`). A tag never mixes backends or servers. The SGLang
+smoke adds a batch-invariance check: 3 more copies of each smoke request, sent at once with 12 other requests, must equal
+the answer the same request gets alone.
+
 Every call is cached under (image ids, full prompt text incl. the knowledge card, model fingerprint, generation): C02 and C03 never
 share a cached answer, a re-run resumes, a crash loses at most the call in flight. `run` needs a PASS smoke.json in the same tag
 directory (a V02 run also needs the 3-image smoke row). Stage C is refused unless --allow-stage-c.
@@ -19,8 +25,10 @@ import json
 import os
 import random
 import shutil
+import subprocess
 import sys
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -36,6 +44,7 @@ from surgir_bench.models.factory import make_client  # noqa: E402
 import phase13_prepare as PR  # noqa: E402
 
 CONFIG = "configs/phase13.yaml"
+SGL_CONFIG = "configs/phase13_sglang.yaml"            # amendment S1 (SGLang backend)
 VIEWS = {"V01": ["top"], "V02": ["top", "side"]}
 
 
@@ -55,10 +64,62 @@ def make(a, c):
         raise SystemExit("--server-config is required (or --mock for an offline test)")
     sc = load_yaml(Path(a.server_config))
     mc = {**sc["model"], **c["model"]["frozen"]}
+    if mc.get("backend") == "sglang":
+        return make_sglang(mc, g)
     if mc.get("backend") != "local":
-        raise SystemExit("Phase 13 compares with the local Qwen3.5-9B backend only")
+        raise SystemExit("Phase 13 compares with the local Qwen3.5-9B backend (HF) or, under amendment S1, the sglang backend only")
     cl = make_client(mc, g)
     return cl, cl.fingerprint()
+
+
+def sgl_cfg() -> dict:
+    return load_yaml(resolve_path(SGL_CONFIG))
+
+
+def backend_of(a) -> str:
+    if a.mock:
+        return "mock"
+    return str(load_yaml(Path(a.server_config))["model"].get("backend")) if a.server_config else "local"
+
+
+def make_sglang(mc: dict, g: dict):
+    from surgir_bench.models.sglang_client import REQUEST_SAMPLING, SGLangError
+    s = sgl_cfg()
+    if s["client"]["request_sampling"] != REQUEST_SAMPLING:
+        raise SystemExit(f"{SGL_CONFIG} request_sampling differs from the client's {REQUEST_SAMPLING}")
+    cl = make_client({**mc, "timeout_s": s["client"]["timeout_s"], "max_retries": s["client"]["max_retries"]}, g)
+    try:
+        fp = cl.fingerprint()
+    except SGLangError as e:
+        raise SystemExit(str(e)) from e
+    bad = {k: {"server": cl.server.get(k), "required": v} for k, v in s["server"]["require"].items() if cl.server.get(k) != v}
+    if bad:
+        raise SystemExit(f"the SGLang server must run with {bad} (amendment S1): restart it as in reports/phase13_sglang_runbook.md")
+    return cl, fp
+
+
+def workers_of(a) -> int:
+    b = backend_of(a)
+    n = a.workers or (int(sgl_cfg()["client"]["workers"]) if b == "sglang" else 1)
+    if b == "local" and n != 1:
+        raise SystemExit("the local (HF) backend runs one call at a time (frozen protocol): --workers must be 1")
+    return n
+
+
+def guard_tag(d: Path, fp: dict) -> None:
+    """A tag holds one backend / server: refuse a smoke or run whose fingerprint differs from what the tag already holds."""
+    for f in ("run_meta.json", "smoke.json"):
+        if (d / f).exists() and read_json(d / f).get("fingerprint") not in (None, fp):
+            raise SystemExit(f"{d / f} was written with another model fingerprint (backend / server): use another --tag")
+
+
+def nvidia_smi() -> list | None:
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=index,name,memory.used,memory.total", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return [dict(zip(("index", "name", "memory_used_mb", "memory_total_mb"), [x.strip() for x in ln.split(",")])) for ln in out.splitlines() if ln.strip()]
 
 
 def dataset_root(a) -> Path:
@@ -74,7 +135,10 @@ def kb_root(a, c) -> Path:
 
 
 def cache_dir(a, c) -> Path:
-    return resolve_path(c["outputs"]["cache"]) / ("mock" if a.mock else "qwen")
+    root = Path(os.environ["SURGIR_PHASE13_CACHE"]) if os.environ.get("SURGIR_PHASE13_CACHE") else resolve_path(c["outputs"]["cache"])   # tests only
+    if a.mock:
+        return root / "mock"
+    return root / (sgl_cfg()["outputs"]["cache_subdir"] if backend_of(a) == "sglang" else "qwen")
 
 
 def tag_dir(a, c) -> Path:
@@ -132,7 +196,8 @@ def job_id(j: dict) -> str:
     return json.dumps({k: j[k] for k in ("view", "mode", "top", "side", "candidate", "control")}, sort_keys=True)
 
 
-def compare(client, fp: dict, gen: dict, cache: Path, ims: Images, man: dict, j: dict) -> dict:
+def request(ims: Images, man: dict, j: dict) -> dict:
+    """The model input of one job: parts in display order, image ids, sent sizes, prompt text, reference index and card."""
     ctl = j.get("control") or {}
     e = j["candidate"]
     ke = ctl.get("knowledge_of") or e
@@ -153,7 +218,12 @@ def compare(client, fp: dict, gen: dict, cache: Path, ims: Images, man: dict, j:
         parts.append(img)
         ids.append(f"{v}:{iid}")
         sizes[v] = sz
-    text = P.prompt_text(lay)
+    return {"parts": parts, "ids": ids, "sizes": sizes, "text": P.prompt_text(lay), "ref_idx": ref_idx, "card_of": ke, "card": card, "views": views}
+
+
+def compare(client, fp: dict, gen: dict, cache: Path, ims: Images, man: dict, j: dict) -> dict:
+    q = request(ims, man, j)
+    parts, ids, sizes, text, ref_idx, ke, card, views = (q[x] for x in ("parts", "ids", "sizes", "text", "ref_idx", "card_of", "card", "views"))
     k = cache_key(ids, text, fp, gen)
     f = cache / k[:2] / f"{k}.json"
     if f.exists():
@@ -217,7 +287,15 @@ def cmd_preflight(a, c) -> int:
     if a.server_config:
         sc = load_yaml(Path(a.server_config))
         chk["model_path exists"] = Path(sc["model"]["model_path"]).exists()
-        chk["CUDA available"] = gpu_info().get("cuda", False)
+        if backend_of(a) == "sglang":
+            try:
+                make(a, c)
+                chk["SGLang server serves model_path with the required arguments"] = True
+            except SystemExit as e:
+                print(f"SGLang: {e}")
+                chk["SGLang server serves model_path with the required arguments"] = False
+        else:
+            chk["CUDA available"] = gpu_info().get("cuda", False)
     chk["free disk >= 2 GB"] = shutil.disk_usage(resolve_path(c["outputs"]["results_root"]).parent).free / 2 ** 30 >= 2
     out = {"schema": "phase13-preflight/v1", "created_at": utc_now(), "ok": all(chk.values()), "checks": chk, "missing_query_images": bad_q[:10],
            "missing_references": [man["references"][str(i)]["path"] for i in bad_r[:20]], "n_missing_references": len(bad_r),
@@ -230,9 +308,36 @@ def cmd_preflight(a, c) -> int:
     return 0 if out["ok"] else 1
 
 
+def batch_check(client, ims: Images, man: dict, c: dict, smoke_jobs: list[dict], workers: int) -> dict:
+    """Each smoke request alone (fresh, no cache), then `copies` more copies of each sent at once with `fillers` other stage A
+    requests: every copy must equal the solo answer (outputs do not depend on what else the server batches)."""
+    s = sgl_cfg()["smoke"]
+    keyset = {job_id(j) for j in smoke_jobs}
+    fill = [j for j in PR.jobs(man, c, "A", ["V01"], ["C02", "C03", "C01"]) if job_id(j) not in keyset][: int(s["fillers"])]
+    client.gen_cfg = dict(c["generation"]["compare"])
+    solo = [client.predict_parts(request(ims, man, j)["parts"]) for j in smoke_jobs]
+    batch = [(n, j) for j in smoke_jobs for n in range(int(s["copies"]))]
+    load = [request(ims, man, j)["parts"] for _, j in batch] + [request(ims, man, j)["parts"] for j in fill]
+    t0 = time.time()
+    with ThreadPoolExecutor(max(1, min(workers, len(load)))) as ex:
+        res = list(ex.map(client.predict_parts, load))
+    mism = []
+    for (n, j), r in zip(batch, res):
+        ref = solo[smoke_jobs.index(j)].raw_response
+        if r.status != "success" or r.raw_response != ref:
+            a_, b_ = ref or "", r.raw_response or ""
+            k = next((i for i in range(min(len(a_), len(b_))) if a_[i] != b_[i]), min(len(a_), len(b_)))
+            mism.append({"view": j["view"], "mode": j["mode"], "copy": n, "status": r.status, "first_difference_at_char": k})
+    return {"checked": True, "workers": workers, "copies": len(batch), "fillers": len(fill), "equal": len(batch) - len(mism),
+            "ok": not mism and all(r.status == "success" for r in solo), "fillers_ok": sum(r.status == "success" for r in res[len(batch):]),
+            "seconds": round(time.time() - t0, 1), "solo": [r.raw_response for r in solo], "mismatches": mism, "rule": s["rule"]}
+
+
 def cmd_smoke(a, c) -> int:
     man = read_json(resolve_path(c["outputs"]["manifest"]))
     client, fp = make(a, c)
+    workers = workers_of(a)
+    guard_tag(tag_dir(a, c), fp)
     client.load()
     ims = Images(man, dataset_root(a), kb_root(a, c), c["controls"])
     cache = cache_dir(a, c)
@@ -243,25 +348,41 @@ def cmd_smoke(a, c) -> int:
             ("2 images", {"view": "V01", "mode": "C03", "top": r["top"], "side": None, "candidate": e, "control": None}),
             ("3 images", {"view": "V02", "mode": "C03", "top": r["top"], "side": r["side"], "candidate": e, "control": None})]
     rows = []
-    gpu_info(reset=True)
+    if client.backend == "local":
+        gpu_info(reset=True)
     for label, j in jobs:
         x = compare(client, fp, dict(c["generation"]["compare"]), cache, ims, man, j)
-        g = gpu_info(reset=True)
+        g = gpu_info(reset=True) if client.backend == "local" else {}
         rows.append({"layout": label, "view": j["view"], "mode": j["mode"], "status": x["status"], "cache_hit": x["cache_hit"], "latency_ms": x["latency_ms"],
                      "input_tokens": x["input_tokens"], "output_tokens": x["output_tokens"], "finish_reason": x["finish_reason"],
                      "model_input_resolution": x["model_input_resolution"], "sent_sizes": x["sent_sizes"], "peak_gpu_allocated_mb": g.get("peak_allocated_mb"),
                      "parse_ok": x["parsed"].get("ok"), "attributes_in_response": sum(cc["present_in_response"] for cc in x["parsed"].get("comparisons", [])),
-                     "invalid": x["parsed"].get("invalid", [])[:8], "head": (x["raw_response"] or "")[:300]})
+                     "invalid": x["parsed"].get("invalid", [])[:8], "head": (x["raw_response"] or "")[:300], "head_full": x["raw_response"]})
     fails = sum(r["status"] != "success" for r in rows)
     bad = sum(not r["parse_ok"] for r in rows)
     trunc = sum(r["finish_reason"] == "length" for r in rows)
-    out = {"schema": "phase13-smoke/v1", "created_at": utc_now(), "decision": "PASS" if fails == 0 and bad == 0 and trunc == 0 else "FAIL",
+    bc = {"checked": False}
+    if workers > 1:                                       # concurrent backends (SGLang; mock in tests) must be batch invariant
+        bc = batch_check(client, ims, man, c, [j for _, j in jobs], workers)
+        for x, solo in zip(rows, bc.pop("solo")):
+            x["solo_repeat_equal"] = solo == x["head_full"]
+    for x in rows:
+        x.pop("head_full", None)
+    ok = fails == 0 and bad == 0 and trunc == 0 and (bc["ok"] if bc["checked"] else True)
+    out = {"schema": "phase13-smoke/v1", "created_at": utc_now(), "decision": "PASS" if ok else "FAIL",
            "three_image_ok": rows[-1]["status"] == "success" and rows[-1]["parse_ok"],
-           "rule": "all four calls succeed, parse, and stop before max_new_tokens", "fingerprint": fp, "gpu": gpu_info(), "git": git_info(), "rows": rows}
+           "rule": "all four calls succeed, parse, and stop before max_new_tokens" + ("; " + bc["rule"] if bc["checked"] else ""),
+           "backend": client.backend, "fingerprint": fp, "batch_invariance": bc,
+           "gpu": gpu_info() if client.backend == "local" else {"nvidia_smi": nvidia_smi(),
+                                                                "note": "SGLang preallocates GPU memory (mem_fraction_static): memory.used is not what the model needs"},
+           **({"server": client.describe()} if client.backend == "sglang" else {}), "git": git_info(), "rows": rows}
     write_json(tag_dir(a, c) / "smoke.json", out)
     for x in rows:
         print(x["layout"], x["view"], x["mode"], x["status"], "parse_ok", x["parse_ok"], "attrs", x["attributes_in_response"], "latency", x["latency_ms"],
               "in/out tokens", x["input_tokens"], x["output_tokens"], x["finish_reason"], "peak MB", x["peak_gpu_allocated_mb"], "resolution", x["model_input_resolution"])
+    if bc["checked"]:
+        print(f"batch invariance: {bc['equal']}/{bc['copies']} concurrent copies equal their solo answer, {bc['fillers']} fillers, "
+              f"{bc['workers']} workers, {bc['seconds']} s -> {'ok' if bc['ok'] else 'FAILED'}")
     print("smoke:", out["decision"])
     return 0 if out["decision"] == "PASS" else 1
 
@@ -275,33 +396,79 @@ def cmd_run(a, c) -> int:
         raise SystemExit("V02 needs a successful 3-image smoke row")
     man = read_json(resolve_path(c["outputs"]["manifest"]))
     client, fp = make(a, c)
+    workers = workers_of(a)
+    if client.backend == "sglang" and read_json(sm).get("fingerprint") != fp:
+        raise SystemExit(f"{sm} was written for another SGLang server (version / arguments): run smoke again")
     meta_p = d / "run_meta.json"
     if meta_p.exists() and (read_json(meta_p)["fingerprint"] != fp or read_json(meta_p)["config_sha256"] != sha256_file(resolve_path(CONFIG))):
         raise SystemExit(f"{meta_p} was written with another model fingerprint or config: use another --tag")
+    sgl = client.backend == "sglang"
+    if sgl and meta_p.exists() and read_json(meta_p).get("amendment_config_sha256") != sha256_file(resolve_path(SGL_CONFIG)):
+        raise SystemExit(f"{meta_p} was written with another {SGL_CONFIG}: use another --tag")
+    guard_tag(d, fp)
     jobs = stage_jobs(man, c, a)
     client.load()
     write_json(meta_p, {"schema": "phase13-run/v1", "created_at": utc_now(), "fingerprint": fp, "config_sha256": sha256_file(resolve_path(CONFIG)),
                         "manifest_sha256": sha256_file(resolve_path(c["outputs"]["manifest"])), "prompt_version": P.PROMPT_VERSION, "parser_version": P.PARSER_VERSION,
                         "generation": c["generation"]["compare"], "stage": a.stage, "views": a.views, "modes": a.modes, "controls": a.controls,
-                        "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"), "git": git_info(), "mock": bool(a.mock)})
+                        "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"), "git": git_info(), "mock": bool(a.mock),
+                        "backend": client.backend, "workers": workers,
+                        **({"amendment": sgl_cfg()["amendment"], "amendment_config_sha256": sha256_file(resolve_path(SGL_CONFIG)), "server": client.describe()}
+                           if sgl else {})})
     ims = Images(man, dataset_root(a), kb_root(a, c), c["controls"])
     cache = cache_dir(a, c)
     out_p = d / "compare.jsonl"
     done = {r["job"] for r in read_jsonl(out_p) if r["status"] == "success"} if out_p.exists() else set()
     t0, new = time.time(), 0
     with open(out_p, "a") as fh:
-        for i, j in enumerate(jobs, 1):
-            if job_id(j) in done:
-                continue
-            r = compare(client, fp, dict(c["generation"]["compare"]), cache, ims, man, j)
-            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
-            fh.flush()
-            new += not r["cache_hit"]
-            el = time.time() - t0
-            print(f"[{i}/{len(jobs)}] {j['view']} {j['mode']} {j['top'][:10]} {j['candidate'][5:30]} {(j.get('control') or {}).get('kind', '')} {r['status']} "
-                  f"parse_ok={r['parsed'].get('ok')} hit={r['cache_hit']} tokens={r['output_tokens']} elapsed {el / 60:.1f} min "
-                  f"eta ~{(el / max(1, new)) * (len(jobs) - i) / 60:.1f} min", flush=True)
+        if workers == 1:
+            for i, j in enumerate(jobs, 1):
+                if job_id(j) in done:
+                    continue
+                r = compare(client, fp, dict(c["generation"]["compare"]), cache, ims, man, j)
+                fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+                fh.flush()
+                new += not r["cache_hit"]
+                el = time.time() - t0
+                print(f"[{i}/{len(jobs)}] {j['view']} {j['mode']} {j['top'][:10]} {j['candidate'][5:30]} {(j.get('control') or {}).get('kind', '')} {r['status']} "
+                      f"parse_ok={r['parsed'].get('ok')} hit={r['cache_hit']} tokens={r['output_tokens']} elapsed {el / 60:.1f} min "
+                      f"eta ~{(el / max(1, new)) * (len(jobs) - i) / 60:.1f} min", flush=True)
+        else:
+            run_concurrent(client, fp, dict(c["generation"]["compare"]), cache, ims, man, jobs, done, workers, fh,
+                           int(sgl_cfg()["client"]["abort_after_consecutive_errors"]))
     return cmd_status(a, c)
+
+
+def run_concurrent(client, fp, gen, cache, ims, man, jobs, done, workers, fh, abort_after: int) -> None:
+    """`workers` calls in flight; rows are written (by this thread only) as they finish, so compare.jsonl is in completion
+    order - scoring reads it by job id. Stops after `abort_after` consecutive inference errors (server down)."""
+    todo = [j for j in jobs if job_id(j) not in done]
+    skipped, t0, new, n, errs, aborted = len(jobs) - len(todo), time.time(), 0, 0, 0, False
+    it = iter(todo)
+    with ThreadPoolExecutor(workers) as ex:
+        futs = {}
+        for j in [x for _, x in zip(range(2 * workers), it)]:
+            futs[ex.submit(compare, client, fp, dict(gen), cache, ims, man, j)] = j
+        while futs:
+            fin, _ = wait(futs, return_when=FIRST_COMPLETED)
+            for f in fin:
+                j = futs.pop(f)
+                r = f.result()
+                fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+                fh.flush()
+                n += 1
+                new += not r["cache_hit"]
+                errs = errs + 1 if r["status"] != "success" else 0
+                el = time.time() - t0
+                print(f"[{skipped + n}/{len(jobs)}] {j['view']} {j['mode']} {j['top'][:10]} {j['candidate'][5:30]} {(j.get('control') or {}).get('kind', '')} "
+                      f"{r['status']} parse_ok={r['parsed'].get('ok')} hit={r['cache_hit']} tokens={r['output_tokens']} elapsed {el / 60:.1f} min "
+                      f"eta ~{(el / max(1, n)) * (len(todo) - n) / 60:.1f} min", flush=True)
+                aborted = aborted or errs >= abort_after
+                nxt = None if aborted else next(it, None)
+                if nxt is not None:
+                    futs[ex.submit(compare, client, fp, dict(gen), cache, ims, man, nxt)] = nxt
+    if aborted:
+        raise SystemExit(f"stopped after {abort_after} consecutive inference errors (is the server still up?); a re-run resumes")
 
 
 def cmd_status(a, c) -> int:
@@ -310,6 +477,8 @@ def cmd_status(a, c) -> int:
     rows = list(read_jsonl(d / "compare.jsonl")) if (d / "compare.jsonl").exists() else []
     ok = {r["job"] for r in rows if r["status"] == "success"}
     st = {"created_at": utc_now()}
+    if (d / "run_meta.json").exists():
+        st["backend"] = read_json(d / "run_meta.json").get("backend", "local")
     for stage in ("A", "B"):
         for view in ("V01", "V02"):
             for mode in ("C01", "C02", "C03"):
@@ -343,6 +512,7 @@ def main() -> int:
     ap.add_argument("--controls", action="store_true", help="add the frozen stage A controls (200 calls)")
     ap.add_argument("--allow-stage-c", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--workers", type=int, default=0, help="concurrent calls (sglang default: configs/phase13_sglang.yaml; local: 1 only)")
     ap.add_argument("--mock")
     a = ap.parse_args()
     c = cfg()

@@ -16,7 +16,10 @@ def make_client(model_cfg: dict, gen_cfg: dict) -> BaseVLMClient:
         if prov not in PROVIDERS:
             raise APIConfigError(f"provider '{prov}' not implemented (available: {sorted(PROVIDERS)})")
         return PROVIDERS[prov](model_cfg, gen_cfg)
+    if backend == "sglang":
+        from .sglang_client import SGLangClient
+        return SGLangClient(model_cfg, gen_cfg)
     if backend == "mock":
         from .mock_client import MockVLMClient
         return MockVLMClient(model_cfg, gen_cfg)
-    raise ValueError(f"unknown model.backend '{backend}' (local | api | mock)")
+    raise ValueError(f"unknown model.backend '{backend}' (local | sglang | api | mock)")

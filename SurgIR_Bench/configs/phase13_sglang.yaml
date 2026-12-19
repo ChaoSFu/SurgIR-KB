@@ -1,0 +1,30 @@
+# Phase 13 amendment S1 (docs/phase13_amendment_sglang.md): the same Qwen3.5-9B checkpoint served by SGLang instead of
+# HF transformers generate(). Registered before any SGLang output exists. configs/phase13.yaml stays unchanged (its sha256 is
+# in the manifest and in the HF run_meta.json): prompts, parser, images, references, cards, candidates, greedy decoding with
+# max_new_tokens 1024, scoring and evaluation are those of phase13.yaml.
+amendment: phase13_sglang_s1
+base_config: configs/phase13.yaml
+backend: sglang
+server:
+  require: {disable_radix_cache: true}    # /server_info must report these values; otherwise preflight / smoke / run stop
+  recommend: {enable_deterministic_inference: true, dtype: bfloat16}
+client:
+  request_sampling: {temperature: 0.0, top_p: 1.0, top_k: 1}   # fixed in src/surgir_bench/models/sglang_client.py
+  timeout_s: 900
+  max_retries: 3
+  workers: 16                             # concurrent requests (the server batches them); --workers overrides
+  abort_after_consecutive_errors: 10
+outputs:
+  cache_subdir: sglang                    # retrieval/phase13/cache/sglang (never shared with the HF cache)
+  default_tag: sgl
+smoke:
+  copies: 3                               # each of the 4 smoke requests sent 3 more times ...
+  fillers: 12                             # ... together with 12 other stage A requests, all at once
+  rule: "the 4 solo calls succeed, parse and stop before max_new_tokens, and all 12 concurrent copies equal their solo answer"
+parity:                                   # scripts/phase13_backend_parity.py, stage A V01 (+ controls), HF tag vs SGLang tag
+  gates:
+    input_tokens_equal_share: 1.0         # same prompt text, chat template and image resolution -> same prompt token count
+    max_extra_parse_failure_share: 0.01   # SGLang parse failures <= HF parse failures + 1 % of the calls
+    max_extra_truncated_share: 0.01       # same for finish_reason = length
+    inference_errors: 0
+  descriptive: [identical_raw_response_share, attribute_agreement, relation_used_agreement, method_metrics_both_backends]
