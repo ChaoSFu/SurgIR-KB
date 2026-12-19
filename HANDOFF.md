@@ -7,7 +7,7 @@
 | 分支 | 状态 |
 |---|---|
 | `research/phase11b-kave` | 11A.2 / 11B 已完成，结果已归档（deb9afe） |
-| `research/phase13-candidate-contrastive-matching` | **当前工作分支。** Phase 13 CCEM 的代码已实现，Stage A 服务器调用尚未运行 |
+| `research/phase13-candidate-contrastive-matching` | **当前工作分支。** Phase 13 CCEM 的代码已实现，Stage A V01 正在服务器上用 HF 运行；修订 S1（SGLang 后端）已实现并离线测试，未运行 |
 | `research/phase12-v2k-semantic-retrieval` | Phase 12 V2K 已运行，Phase 12.1 失败分析已完成（b526e09） |
 | `research/phase12-ckar` | 另一套 Phase 12 方案（CKAR）。工作区里有审查、12A、12B 的结果，未提交；按研究者决定保留不动 |
 | `research/hospi-g3-benchmark` | HOSPI G3 的 22 个方法。这条分支早于 10A，没有 MG-v1 代码 |
@@ -34,6 +34,12 @@
 2. 运行 Stage A 的 V01：C01、C02、C03 共 837 次调用。需要时再加对照，共 200 次。
 3. 在 Mac 上运行 `phase13_score.py`、`eval_phase13.py` 和 `phase13_cases_html.py`。
 4. 根据 Stage A 的结果，由研究者决定是否运行 V02（加 SideView）和 Stage B（dev_v2）。不运行 test_v2 / HOSPI。
+   - Stage A V01 已完成并评价。逐样本、逐候选的描述与知识贡献审查用 `scripts/phase13_description_review.py` 生成：本地页面 `SurgIR_Bench/reports/phase13_description_review.html`，汇总报告 `reports/phase13_description_review.md`。研究者决定前，V02 和 Stage B 暂不启动。
+5. **可选的加速：修订 S1（SGLang）。** 规则见 `SurgIR_Bench/docs/phase13_amendment_sglang.md`，步骤见 `reports/phase13_sglang_runbook.md`。
+   - HF 的 Stage A 跑完后，在独立的虚拟环境里装 SGLang，启动本机服务，然后用 tag `sgl` 做 smoke。smoke 含批次一致性检查，即门槛 G1。
+   - 用 SGLang 重跑 Stage A V01 和对照，再在 Mac 上用 `phase13_backend_parity.py` 与 HF 结果对比，即门槛 G2。
+   - 两个门槛都通过后，V02 和 Stage B 是否改用 SGLang 由研究者决定。
+   - 任何一组对比都不混用两个后端；Stage A 的冻结结果以 HF 为准。
 
 ## 规则提醒
 

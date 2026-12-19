@@ -169,7 +169,7 @@ def test_mock_end_to_end(tmp_path):
         tr = [json.loads(x) for x in open(out / "score/V01/traces.jsonl")]
         assert tr and all(sorted(t["orders"]["M07"]) == sorted(t["candidates"]) for t in tr)
         assert any(t["modes"]["C02"]["complete"] for t in tr)
-        r = run("scripts/eval_phase13.py", "--results", str(out), "--out-public", str(tmp_path / "res.json"))
+        r = run("scripts/eval_phase13.py", "--results", str(out), "--out-public", str(tmp_path / "res.json"), "--out-local", str(tmp_path / "local.json"))
         assert r.returncode == 0, r.stdout + r.stderr
         res = json.loads((tmp_path / "res.json").read_text())
         assert "A" in res["views"]["V01"]["recognition"] and "C02" in res["views"]["V01"]["mechanism"] and res["controls"]
@@ -178,4 +178,18 @@ def test_mock_end_to_end(tmp_path):
     finally:
         shutil.rmtree(out, ignore_errors=True)
         shutil.rmtree(ROOT / "retrieval/phase13/cache/mock", ignore_errors=True)
-        (ROOT / "reports/phase13_results_local.json").unlink(missing_ok=True)
+
+
+def test_eval_comparison_counts_belong_to_named_methods():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import eval_phase13 as EP
+    c = {"evaluation": {"primary_comparisons": [["M03", "M04"]], "secondary_comparisons": [["M00", "M05"]]}}
+    cor = {"M00": {"a": True, "b": False, "c": False}, "M03": {"a": True, "b": False, "c": False},
+           "M04": {"a": True, "b": True, "c": True}, "M05": {"a": False, "b": True, "c": False}}
+    comps = EP.comparisons(c, cor)
+    x = comps["M04 vs M03 (primary)"]
+    assert (x["a"], x["b"], x["a_only_correct"], x["b_only_correct"]) == ("M04", "M03", 2, 0)
+    y = comps["M05 vs M00 (secondary)"]
+    assert (y["a"], y["b"], y["a_only_correct"], y["b_only_correct"]) == ("M05", "M00", 1, 1)
+    md = EP.md({"label": "t", "views": {"V01": {"recognition": {"A": {"methods": {}, "subsets": {}, "comparisons": comps}}, "mechanism": {}}}})
+    assert "| M04 vs M03 (primary) | 3 | 2 (M04) | 0 (M03) |" in md

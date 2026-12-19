@@ -10,47 +10,154 @@
  "planned": [
   {
    "id": "M00",
-   "status": "PLANNED"
+   "status": "RUN (stage A V01, exploratory)",
+   "stage_A_V01": {
+    "n": 28,
+    "correct": 17,
+    "L2_acc": 0.6071,
+    "MRR": 0.7333,
+    "R@3": 0.7857
+   }
   },
   {
    "id": "M01",
-   "status": "PLANNED"
+   "status": "RUN (stage A V01, exploratory)",
+   "stage_A_V01": {
+    "n": 28,
+    "correct": 16,
+    "L2_acc": 0.5714,
+    "MRR": 0.7149,
+    "R@3": 0.75,
+    "corrected": 1,
+    "broken": 2,
+    "p_mcnemar_exact": 1.0
+   }
   },
   {
    "id": "M02",
-   "status": "PLANNED"
+   "status": "RUN (stage A V01, exploratory)",
+   "stage_A_V01": {
+    "n": 28,
+    "correct": 5,
+    "L2_acc": 0.1786,
+    "MRR": 0.4867,
+    "R@3": 0.75,
+    "corrected": 0,
+    "broken": 12,
+    "p_mcnemar_exact": 0.000488
+   }
   },
   {
    "id": "M03",
-   "status": "PLANNED"
+   "status": "RUN (stage A V01, exploratory)",
+   "stage_A_V01": {
+    "n": 28,
+    "correct": 15,
+    "L2_acc": 0.5357,
+    "MRR": 0.6346,
+    "R@3": 0.7143,
+    "corrected": 1,
+    "broken": 3,
+    "p_mcnemar_exact": 0.625
+   }
   },
   {
    "id": "M04",
-   "status": "PLANNED"
+   "status": "RUN (stage A V01, exploratory)",
+   "stage_A_V01": {
+    "n": 28,
+    "correct": 17,
+    "L2_acc": 0.6071,
+    "MRR": 0.756,
+    "R@3": 0.8571,
+    "corrected": 0,
+    "broken": 0,
+    "p_mcnemar_exact": 1.0
+   }
   },
   {
    "id": "M05",
-   "status": "PLANNED"
+   "status": "RUN (stage A V01, exploratory)",
+   "stage_A_V01": {
+    "n": 28,
+    "correct": 18,
+    "L2_acc": 0.6429,
+    "MRR": 0.7512,
+    "R@3": 0.7857,
+    "corrected": 1,
+    "broken": 0,
+    "p_mcnemar_exact": 1.0
+   }
   },
   {
    "id": "M06",
-   "status": "PLANNED"
+   "status": "RUN (stage A V01, exploratory)",
+   "stage_A_V01": {
+    "n": 28,
+    "correct": 17,
+    "L2_acc": 0.6071,
+    "MRR": 0.7333,
+    "R@3": 0.7857,
+    "corrected": 0,
+    "broken": 0,
+    "p_mcnemar_exact": 1.0
+   }
   },
   {
    "id": "M07",
-   "status": "PLANNED"
+   "status": "RUN (stage A V01, exploratory)",
+   "stage_A_V01": {
+    "n": 28,
+    "correct": 17,
+    "L2_acc": 0.6071,
+    "MRR": 0.7333,
+    "R@3": 0.7857,
+    "corrected": 0,
+    "broken": 0,
+    "p_mcnemar_exact": 1.0
+   }
   },
   {
    "id": "A01",
-   "status": "PLANNED"
+   "status": "RUN (stage A V01, exploratory)",
+   "stage_A_V01": {
+    "n": 28,
+    "correct": 17,
+    "L2_acc": 0.6071,
+    "MRR": 0.7333,
+    "R@3": 0.7857,
+    "corrected": 0,
+    "broken": 0,
+    "p_mcnemar_exact": 1.0
+   }
   },
   {
    "id": "A02",
-   "status": "PLANNED"
+   "status": "RUN (stage A V01, exploratory)",
+   "stage_A_V01": {
+    "n": 28,
+    "correct": 17,
+    "L2_acc": 0.6071,
+    "MRR": 0.7333,
+    "R@3": 0.7857,
+    "corrected": 0,
+    "broken": 0,
+    "p_mcnemar_exact": 1.0
+   }
   },
   {
    "id": "A03",
-   "status": "PLANNED"
+   "status": "RUN (stage A V01, exploratory)",
+   "stage_A_V01": {
+    "n": 28,
+    "correct": 17,
+    "L2_acc": 0.6071,
+    "MRR": 0.756,
+    "R@3": 0.8571,
+    "corrected": 0,
+    "broken": 0,
+    "p_mcnemar_exact": 1.0
+   }
   }
  ],
  "call_plan": {
@@ -65,5 +172,56 @@
   "B/V01 new after A": {
    "calls": 2414
   }
- }
+ },
+ "backend": "local (HF transformers generate, frozen protocol)",
+ "amendments": [
+  {
+   "id": "S1",
+   "registered_at": "2026-12-19",
+   "status": "REGISTERED, not run",
+   "what": "same Qwen3.5-9B checkpoint served by SGLang (explicit greedy, radix cache off, concurrent requests); own tag sgl and cache",
+   "doc": "SurgIR_Bench/docs/phase13_amendment_sglang.md",
+   "config": "SurgIR_Bench/configs/phase13_sglang.yaml",
+   "runbook": "reports/phase13_sglang_runbook.md",
+   "gates": [
+    "G1 smoke incl. batch invariance (12 concurrent copies equal their solo answer)",
+    "G2 stage A V01 + controls vs HF: all jobs succeed, prompt token counts 100% equal, parse failures / truncations <= HF + 1% of calls"
+   ],
+   "rule": "a comparison never mixes backends; stage A frozen results stay HF (tag main)"
+  }
+ ],
+ "report_fixes": [
+  {
+   "id": "F1",
+   "date": "2026-12-19",
+   "file": "SurgIR_Bench/scripts/eval_phase13.py (comparisons)",
+   "error": "the comparison table was labelled 'y vs x', but its 'first only' column held x's count (the second-named method) and 'second only' held y's",
+   "fix": "columns renamed to 'only a correct (a)' / 'only b correct (b)' with a = the first-named method; JSON keys a, b, a_only_correct, b_only_correct",
+   "effect": "presentation only: every count, metric and p value is unchanged; only which column each count is shown in changes",
+   "pre_fix_copy": [
+    "reports/phase13_results_prefix_comparison_labels.json",
+    "reports/phase13_results_prefix_comparison_labels.md"
+   ],
+   "test": "tests/test_phase13.py::test_eval_comparison_counts_belong_to_named_methods"
+  }
+ ],
+ "runs": [
+  {
+   "id": "stage_A_V01",
+   "date": "2026-12-19",
+   "status": "RUN and evaluated (HF backend, tag main; 28 exposed items, exploratory)",
+   "calls": "C01 277, C02 280, C03 280 + 200 controls; 0 inference errors",
+   "results": [
+    "reports/phase13_results.md",
+    "reports/phase13_results.json"
+   ],
+   "review": [
+    "reports/phase13_description_review.md",
+    "reports/phase13_description_review.json"
+   ],
+   "finding": "no knowledge gain: M04 = M06 = M00 (17/28); M04 vs M03 3 vs 1 only-correct (p 0.625), M06 vs M05 0 vs 1 (p 1.0)",
+   "known_issue": "2 calls stopped at max_new_tokens (1024) parse as ok with 0 attributes (frozen parser); registered, not fixed",
+   "not_run": "stage A V02, stage B (on hold by the owner's decision)"
+  }
+ ]
 }

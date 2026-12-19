@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Phase 13 Stage A V01 · 视觉描述与知识贡献审查</title>
+<style>
+:root{--line:#d0d4da;--muted:#6b7280;--gt:#e8f6ea;--top1:#fdf1e3;--chg:#fff3b0;--diff:#fde2e2;--match:#e7f1ff;--part:#eef0f3}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;margin:0;color:#111;font-size:13px}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid #333;padding:8px 14px}
+h1{font-size:17px;margin:0 0 4px}
+.warn{margin:2px 0;color:#7a3e00;font-size:12px}
+.muted{color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:6px}
+.toolbar label{white-space:nowrap}
+main{padding:6px 14px 80px}
+section.sample{border:1px solid var(--line);border-radius:6px;margin:14px 0;padding:10px}
+section.sample h2{font-size:15px;margin:0 0 6px}
+.badge{display:inline-block;border-radius:3px;padding:0 5px;margin:0 3px 2px 0;font-size:11px;border:1px solid var(--line);background:#f7f7f8}
+.badge.bad{background:#fde2e2;border-color:#f3b4b4}.badge.good{background:#e3f5e6;border-color:#a9dcb2}.badge.warnb{background:#fff3b0;border-color:#e8d36a}
+.imgs{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}
+.imgbox{border:1px solid var(--line);padding:4px;max-width:380px}
+.imgbox img{max-width:370px;max-height:300px;cursor:zoom-in;display:block}
+.imgbox .cap{font-size:11px;color:var(--muted);margin-top:2px}
+.imgbox.side{background:#f6f6f6}.imgbox.side .cap{color:#8a2b00;font-weight:600}
+table{border-collapse:collapse;font-size:12px}
+td,th{border:1px solid var(--line);padding:2px 4px;vertical-align:top;text-align:left}
+th{background:#f3f4f6;position:sticky;top:0}
+tr.gt>td{background:var(--gt)} tr.top1>td{background:var(--top1)}
+tr.part>td{background:var(--part);font-weight:600}
+td.chg{background:var(--chg)!important} td.diff{background:var(--diff)!important} td.match{background:var(--match)}
+td.unk{color:#9aa1ab} td.contra{outline:2px solid #e0533d;outline-offset:-2px}
+.tag{display:inline-block;font-size:10px;border-radius:3px;padding:0 3px;margin:1px;background:#eef;border:1px solid #ccd}
+.tag.k{background:#fff3b0;border-color:#e8d36a}.tag.d{background:#fde2e2;border-color:#f3b4b4}.tag.h{background:#e3f5e6;border-color:#a9dcb2}.tag.x{background:#ffe7d1;border-color:#f0b98a}
+.wrap{overflow-x:auto;max-width:100%}
+details{margin:6px 0}
+summary{cursor:pointer;font-weight:600}
+pre{white-space:pre-wrap;word-break:break-word;background:#fafafa;border:1px solid var(--line);padding:6px;max-height:420px;overflow:auto;font-size:11.5px}
+.cand-detail{border-left:4px solid #94a3b8;padding:6px 10px;background:#fbfbfc}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.small{font-size:11px}
+button{font-size:12px;cursor:pointer}
+tr.review>td{background:#f4f8ff}
+.rv{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.rv label{font-size:11.5px}
+.rv textarea{width:420px;height:38px}
+.reviewed{color:#0a7d2c;font-weight:600}
+#lb{position:fixed;inset:0;background:rgba(20,20,20,.92);z-index:50;display:flex;flex-direction:column}
+#lb[hidden]{display:none}
+#lbbar{color:#fff;padding:6px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#lbwrap{flex:1;overflow:auto}
+#lbinner{position:relative;display:inline-block}
+#lbimg{display:block}
+#lbimg.px{image-rendering:pixelated}
+#lbrect{position:absolute;border:2px solid #ff3b30;pointer-events:none;display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Phase 13 (CCEM) · Stage A V01 · 视觉描述与知识贡献审查</h1>
+  <p class="warn">本地页面，含数据集图片、厂商参考图、GT 和知识文本，不提交。这是已知答案条件下的诊断性审查，不作为独立盲标评价；没有人工审查依据的视觉判断错误只能记为“待核验”。页面只读取已有推理缓存，没有新的模型调用。</p>
+  <p class="small" id="checks"></p>
+  <div class="toolbar">
+    <b>筛选（同时勾选取交集）：</b>
+    <label><input type="checkbox" data-f="ft02_wrong" checked> F-T02 识别错误</label>
+    <label><input type="checkbox" data-f="corrected"> 重排序纠正</label>
+    <label><input type="checkbox" data-f="broken"> 重排序破坏</label>
+    <label><input type="checkbox" data-f="tie"> 正确类别与错误类别并列</label>
+    <label><input type="checkbox" data-f="kchange"> 知识引入前后属性变化</label>
+    <label><input type="checkbox" data-f="contra"> 跨候选观察矛盾</label>
+    <label>配对 <select id="fpair"><option value="all">全部</option><option value="P03">P03</option><option value="P05">P05</option></select></label>
+    <label><input type="checkbox" data-f="sbs"> 正确候选与原 Top-1 错误候选并排</label>
+    <label>样本 <input id="fq" size="22" placeholder="sample id 片段"></label>
+    <span id="count" class="muted"></span>
+  </div>
+  <div class="toolbar">
+    <b>人工审查：</b><span id="rcount"></span>
+    <button id="bexport">导出 JSON</button>
+    <label class="small">导入 JSON <input type="file" id="fimport" accept="application/json,.json"></label>
+    <button id="bclear">清空本地记录</button>
+    <span class="muted small">记录保存在本浏览器的 localStorage（键 phase13_description_review_v1），换浏览器或清除站点数据会丢失，请定期导出。</span>
+  </div>
+</header>
+<main id="list"></main>
+<div id="lb" hidden>
+  <div id="lbbar"><b id="lbtitle"></b>
+    <span>缩放 <button data-z="fit">适应窗口</button><button data-z="1">1×（原始分辨率）</button><button data-z="2">2×</button><button data-z="4">4×</button></span>
+    <label><input type="checkbox" id="lbpx"> 像素化显示</label>
+    <label id="lbboxl"><input type="checkbox" id="lbbox"> 显示工作端框（定位缓存给出，非 GT，未参与 V01 推理）</label>
+    <span id="lbsize" class="small"></span>
+    <button id="lbclose">关闭（Esc）</button></div>
+  <div id="lbwrap"><div id="lbinner"><img id="lbimg" alt=""><div id="lbrect"></div></div></div>
+</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+'use strict';
+const D = JSON.parse(document.getElementById('data').textContent);
+const DATA_SHA = '__DATA_SHA256__';
+const MODES = ['C02', 'C03'];
+const KEYS = Object.keys(D.samples[0] ? D.samples[0].cands[0].align : {});
+const PART_ZH = {overall: '整体', working_end: '工作端', joint: '关节', shank: '杆部', handle: '手柄'};
+const FLAG_ZH = {q_changed: 'q 变化', unknown_to_definite: 'UNKNOWN→确定', definite_to_unknown: '确定→UNKNOWN', definite_to_other: '确定→另一值',
+  toward_knowledge: '趋向知识预期', away_from_knowledge: '远离知识预期', c03_q_in_knowledge: 'C03 q 在知识预期中', r_changed: 'r 变化（同一参考图）',
+  different_used: '明确 DIFFERENT', knowledge_disjoint_vs_top1: '与原 Top-1 知识取值不相交（判别潜力）'};
+const FLAG_CLS = {q_changed: 'k', unknown_to_definite: 'k', toward_knowledge: 'k', c03_q_in_knowledge: '', r_changed: 'k', different_used: 'd',
+  knowledge_disjoint_vs_top1: 'x', definite_to_unknown: 'k', definite_to_other: 'k', away_from_knowledge: 'k'};
+const COND_ZH = D.meta.conditions || {};
+const RQ = [
+  ['q_visible', '测试图中是否可见', [['visible', '可见'], ['partial', '部分可见'], ['not_visible', '不可见'], ['unsure', '不确定']]],
+  ['r_visible', '参考图中是否可见', [['visible', '可见'], ['partial', '部分可见'], ['not_visible', '不可见'], ['unsure', '不确定']]],
+  ['q_correct_C02', 'C02 对测试图的描述是否正确', [['correct', '正确'], ['wrong', '错误'], ['cannot_judge', '无法判断']]],
+  ['q_correct_C03', 'C03 对测试图的描述是否正确', [['correct', '正确'], ['wrong', '错误'], ['cannot_judge', '无法判断']]],
+  ['r_correct_C02', 'C02 对参考图的描述是否正确', [['correct', '正确'], ['wrong', '错误'], ['cannot_judge', '无法判断']]],
+  ['r_correct_C03', 'C03 对参考图的描述是否正确', [['correct', '正确'], ['wrong', '错误'], ['cannot_judge', '无法判断']]],
+  ['knowledge_applicable', '知识是否适用', [['applicable', '适用'], ['partly', '部分适用'], ['not_applicable', '不适用'], ['no_knowledge', '无相关知识'], ['cannot_judge', '无法判断']]],
+  ['discriminative', '是否发现真正具有判别力的视觉差异', [['yes', '是'], ['no', '否'], ['unsure', '不确定']]],
+];
+const LS = 'phase13_description_review_v1';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const isDef = v => v !== null && v !== undefined && v !== '' && v !== 'unknown' && v !== 'not_applicable' && v !== 'invalid';
+const short = (s, n = 22) => (s && s.length > n ? s.slice(0, n - 1) + '…' : (s || ''));
+const partOf = k => k.split('.')[0];
+const attOf = k => k.split('.').slice(1).join('.');
+let store = loadStore();
+
+function loadStore() {
+  try { const x = JSON.parse(localStorage.getItem(LS)); if (x && x.records) return x; } catch (e) { /* empty */ }
+  return {records: {}};
+}
+function persist() { localStorage.setItem(LS, JSON.stringify(store)); refreshCount(); }
+function refreshCount() { document.getElementById('rcount').textContent = `已记录 ${Object.keys(store.records).length} 条`; }
+function rid(s, e, k) { return `${s}|${e}|${k}`; }
+
+// ---------------------------------------------------------------- filters
+const F = {ft02_wrong: true, corrected: false, broken: false, tie: false, kchange: false, contra: false, sbs: false, pair: 'all', q: ''};
+function pass(S) {
+  const f = S.flags;
+  if (F.ft02_wrong && !f.ft02_wrong) return false;
+  if (F.corrected && !f.corrected.length) return false;
+  if (F.broken && !f.broken.length) return false;
+  if (F.tie && !f.gt_tied_with_wrong.length) return false;
+  if (F.kchange && !f.knowledge_changes) return false;
+  if (F.contra && !(f.contradictions.C02 + f.contradictions.C03)) return false;
+  if (F.sbs && !(f.ft02_wrong && S.gt_rank)) return false;
+  if (F.pair !== 'all' && S.pair !== F.pair) return false;
+  if (F.q && !S.id.includes(F.q)) return false;
+  return true;
+}
+function visible() {
+  return D.samples.filter(pass).sort((a, b) => (b.flags.ft02_wrong - a.flags.ft02_wrong) || a.id.localeCompare(b.id));
+}
+function renderList() {
+  const L = document.getElementById('list');
+  L.innerHTML = '';
+  const xs = visible();
+  document.getElementById('count').textContent = `显示 ${xs.length} / ${D.samples.length} 题（F-T02 答错的题排在前面）`;
+  for (const S of xs) L.appendChild(sampleEl(S));
+}
+
+// ---------------------------------------------------------------- sample
+function imgBox(src, cap, title, crop, side) {
+  const c = crop ? JSON.stringify(crop).replace(/"/g, '&quot;') : '';
+  return `<div class="imgbox${side ? ' side' : ''}"><img src="${src}" loading="lazy" data-zoom="${src}" data-title="${esc(title)}" data-crop="${c}" alt="">` +
+    `<div class="cap">${cap}</div></div>`;
+}
+function methodTable(S) {
+  const rows = ['M00', 'M03', 'M04', 'M05', 'M06'].map(m => {
+    const x = S.methods[m];
+    const what = {M00: 'F-T02（冻结）', M03: 'C02 · S01 · R01', M04: 'C03 · S01 · R01', M05: 'C02 · S01 · R02（选择性）', M06: 'C03 · S01 · R02（选择性）'}[m];
+    const tag = m === 'M00' ? '' : (S.flags.corrected.includes(m) ? '<span class="badge good">纠正</span>' : S.flags.broken.includes(m) ? '<span class="badge bad">破坏</span>' : '');
+    return `<tr><td>${m}</td><td>${what}</td><td title="${esc(x.top1)}">${esc(x.top1_name)}</td><td>${x.correct ? '✓' : '✗'} ${tag}</td><td>${x.gt_pos ?? '-'}</td></tr>`;
+  }).join('');
+  const fb = MODES.map(m => S.fallback[m] ? `${m} R02（S01）回退：${esc(S.fallback[m].S01.fallback ?? '切换')}，挑战者 ${esc(short(nameOf(S, S.fallback[m].S01.challenger), 30))}，d(挑战者, 原 Top-1) = ${S.fallback[m].S01.d_challenger_top1}` : `${m} 未完成`).join('<br>');
+  return `<div class="wrap"><table><tr><th>方法</th><th>设置</th><th>最终 Top-1</th><th>对错</th><th>GT 名次</th></tr>${rows}</table></div><p class="small">${fb}</p>`;
+}
+function nameOf(S, e) { const C = S.cands.find(c => c.id === e); return C ? C.name : e; }
+function humanBlock(S) {
+  const conds = Object.keys(S.human || {});
+  if (!conds.length) return '<p class="small muted">该题没有 11A 人工观察。</p>';
+  const keys = [...new Set(conds.flatMap(c => Object.keys(S.human[c])))];
+  const head = conds.map(c => `<th>${c} ${esc(COND_ZH[c] || '')}</th>`).join('');
+  const rows = keys.map(k => `<tr><td>${esc(k)}</td>${conds.map(c => { const h = (S.human[c] || {})[k]; return `<td>${h ? `${esc(h.value ?? 'unknown')}<br><span class="small muted">${esc(h.raw)} · ${esc(h.visibility)}${h.unknown_reason ? ' · ' + esc(h.unknown_reason) : ''}</span>` : '-'}</td>`; }).join('')}</tr>`).join('');
+  return `<div class="wrap"><table><tr><th>属性</th>${head}</tr>${rows}</table></div><p class="small muted">11A.1 / 11A.2 的 AI 辅助人工审查（已暴露题），只覆盖这几个属性，仅作诊断依据。V01 对应 E01。</p>`;
+}
+function sampleHead(S) {
+  const f = S.flags;
+  const b = [];
+  b.push(f.ft02_wrong ? '<span class="badge bad">F-T02 错误</span>' : '<span class="badge good">F-T02 正确</span>');
+  f.corrected.forEach(m => b.push(`<span class="badge good">${m} 纠正</span>`));
+  f.broken.forEach(m => b.push(`<span class="badge bad">${m} 破坏</span>`));
+  if (f.gt_tied_with_wrong.length) b.push(`<span class="badge warnb">GT 与错误候选并列：${f.gt_tied_with_wrong.join(', ')}</span>`);
+  b.push(`<span class="badge">知识引入后 q 变化 ${f.knowledge_changes} 处</span>`);
+  b.push(`<span class="badge">跨候选矛盾属性 C02 ${f.contradictions.C02} / C03 ${f.contradictions.C03}</span>`);
+  if (S.pair) b.push(`<span class="badge">${esc(S.pair)}</span>`);
+  return `<h2>${esc(S.id)} · GT：${esc(S.gt_name)}（F-T02 第 ${S.gt_rank ?? '>10'} 名）</h2><div>${b.join('')}</div>`;
+}
+function sampleEl(S) {
+  const sec = document.createElement('section');
+  sec.className = 'sample';
+  sec.id = 's_' + S.id;
+  const sbsOk = S.flags.ft02_wrong && S.gt_rank;
+  sec.innerHTML = sampleHead(S) +
+    `<div class="imgs">${imgBox(S.top.src, `TopCam 原图（V01 唯一的测试图输入）· 点击放大 · ${esc(S.top.file)}`, 'TopCam · ' + S.id, S.top.crop, false)}` +
+    (S.side ? imgBox(S.side.src, 'SideView：未参与 V01 推理，仅供人工检查', 'SideView（未参与 V01 推理）· ' + S.id, null, true) : '<div class="muted small">无 SideView</div>') + '</div>' +
+    methodTable(S) +
+    `<details data-k="human"><summary>11A 人工观察（诊断依据）</summary><div class="body"></div></details>` +
+    `<details data-k="cands" ${F.sbs ? '' : 'open'}><summary>冻结 Top-10 候选（点“详情”看参考图、知识、原始输出与 C02/C03 对齐）</summary><div class="body"></div></details>` +
+    `<details data-k="cross"><summary>跨候选观察一致性（同一测试图，不同候选条件下的 q）</summary><div class="body"></div></details>` +
+    (sbsOk ? `<details data-k="sbs" ${F.sbs ? 'open' : ''}><summary>正确候选（GT）与原 Top-1 错误候选并排</summary><div class="body"></div></details>` : '');
+  for (const det of sec.querySelectorAll('details')) {
+    const fill = () => { const body = det.querySelector('.body'); if (body.dataset.done) return; body.dataset.done = '1'; body.innerHTML = section(det.dataset.k, S); wire(body, S); };
+    if (det.open) fill();
+    det.addEventListener('toggle', () => { if (det.open) fill(); });
+  }
+  wire(sec, S);
+  return sec;
+}
+function section(k, S) {
+  if (k === 'human') return humanBlock(S);
+  if (k === 'cands') return candTable(S);
+  if (k === 'cross') return crossBlock(S);
+  if (k === 'sbs') return sbsBlock(S);
+  return '';
+}
+
+// ---------------------------------------------------------------- candidates
+function candTable(S) {
+  const rows = S.cands.map(C => {
+    const m2 = C.modes.C02 || {}, m3 = C.modes.C03 || {};
+    const cls = C.is_gt ? 'gt' : (C.is_top1 ? 'top1' : '');
+    const mark = (C.is_gt ? '<span class="badge good">GT</span>' : '') + (C.is_top1 ? '<span class="badge">F-T02 Top-1</span>' : '');
+    const nrev = KEYS.filter(k => store.records[rid(S.id, C.id, k)]).length;
+    return `<tr class="${cls}"><td>${C.rank0}</td><td>${esc(C.name)} ${mark}<br><span class="small muted">${esc(C.id)}</span></td>` +
+      `<td><img src="${C.ref.src}" style="max-width:70px;max-height:70px;cursor:zoom-in" data-zoom="${C.ref.src}" data-title="参考图 · ${esc(C.name)}" alt=""></td>` +
+      `<td>${C.ref.i2i ?? '-'}</td><td>${C.ref.modality ?? ''} ${C.ref.size ? C.ref.size.join('×') : ''}</td>` +
+      `<td>${m2.copeland ? m2.copeland.S01 : '-'}</td><td>${m3.copeland ? m3.copeland.S01 : '-'}</td>` +
+      `<td>${m2.evidence_n ?? '-'} / ${m3.evidence_n ?? '-'}</td>` +
+      `<td>${(m2.pos || {}).M03 ?? '-'} / ${(m3.pos || {}).M04 ?? '-'}</td><td>${(m2.pos || {}).M05 ?? '-'} / ${(m3.pos || {}).M06 ?? '-'}</td>` +
+      `<td>${C.align ? Object.values(C.align).filter(x => x.flags.includes('q_changed')).length : 0}</td>` +
+      `<td>${nrev ? `<span class="reviewed">${nrev}</span>` : ''}</td>` +
+      `<td><button data-cand="${esc(C.id)}">详情</button></td></tr><tr class="detail" data-for="${esc(C.id)}" hidden><td colspan="13"></td></tr>`;
+  }).join('');
+  return `<p class="small muted">冻结的 F-T02 排名文件只存排名，不存融合分数；“参考图 I2I”是选参考图所用的冻结 SigLIP2 分数（查询整图与该参考图 4 个旋转角度的最大点积），也是 F-T02 图像分支给该类型打分用的那张图。</p>` +
+    `<div class="wrap"><table><tr><th>初始名次</th><th>候选</th><th>送入的参考图</th><th>参考图 I2I</th><th>模态 / 尺寸</th><th>C02 Copeland</th><th>C03 Copeland</th><th>有证据属性 C02 / C03</th><th>R01 名次 M03 / M04</th><th>R02 名次 M05 / M06</th><th>q 变化数</th><th>已审</th><th></th></tr>${rows}</table></div>`;
+}
+function callInfo(C) {
+  return MODES.map(m => {
+    const x = C.modes[m];
+    if (!x) return `<div><b>${m}</b>：无调用</div>`;
+    return `<div class="small"><b>${m}</b>：提示与缓存键一致 ${x.prompt_verified ? '✓' : '✗'} · 解析复现 ${x.parse_verified ? '✓' : '✗'} · 输入 ${x.in_tok} / 输出 ${x.out_tok} token · 结束 ${esc(x.finish)} · ${x.latency_s} s · ` +
+      `送入尺寸 ${esc(JSON.stringify(x.sent_sizes))} · 处理器分辨率 ${esc(JSON.stringify(x.model_input_resolution))} · 解析 ${x.parse_ok ? 'ok' : '失败'}${x.invalid && x.invalid.length ? ' · 无效值 ' + esc(x.invalid.join(', ')) : ''} · 缓存键 ${esc(x.key.slice(0, 12))}…</div>`;
+  }).join('');
+}
+function knowledgeBlock(C) {
+  const facts = C.card.facts.map(f => `<tr><td>${esc(PART_ZH[f.part] || f.part)}</td><td>${esc(f.text)}</td><td>${esc(f.level)}</td><td>${esc(f.tag)}</td><td class="small">${f.sources.map(esc).join('<br>') || '<span class="muted">无来源 ID</span>'}</td></tr>`).join('');
+  return `<p class="small">C03 中实际送入模型的知识文本（C02 不含知识）：</p><pre>${esc(C.card.text)}</pre>` +
+    `<details><summary>逐条知识与来源（${C.card.n_facts} 条显示；${C.card.n_hidden ?? 0} 条产品或非视觉事实未显示给模型）</summary><div class="wrap"><table><tr><th>部件</th><th>文本</th><th>层级</th><th>标记</th><th>来源</th></tr>${facts}</table></div></details>`;
+}
+function valCell(v, extra) { return `<td class="${isDef(v) ? '' : 'unk'} ${extra || ''}">${esc(v ?? '-')}</td>`; }
+function relCell(a) {
+  if (!a) return '<td>-</td>';
+  const cls = a.used === 'different' ? 'diff' : (a.used === 'match' ? 'match' : '');
+  return `<td class="${cls}">${esc(a.rel)} → <b>${esc(a.used ?? '-')}</b>${a.flag ? `<br><span class="small muted">${esc(a.flag)}</span>` : ''}</td>`;
+}
+function humanCell(S, k, q2, q3) {
+  const h = (S.human.E01 || {})[k];
+  if (!h) return '<td class="muted small">无</td>';
+  const cmp = q => (h.value && isDef(q)) ? (h.value === q ? '✓' : '✗') : '·';
+  return `<td class="small">${esc(h.value ?? 'unknown')}<br>C02 ${cmp(q2)} · C03 ${cmp(q3)}</td>`;
+}
+function attrTable(S, C) {
+  const a2 = (C.modes.C02 || {}).attrs || {}, a3 = (C.modes.C03 || {}).attrs || {};
+  const v2 = (C.modes.C02 || {}).vs_top1, v3 = (C.modes.C03 || {}).vs_top1;
+  const contra = {C02: S.cross.C02, C03: S.cross.C03};
+  let part = '';
+  const rows = [];
+  for (const k of KEYS) {
+    if (partOf(k) !== part) { part = partOf(k); rows.push(`<tr class="part"><td colspan="16">${PART_ZH[part] || part}</td></tr>`); }
+    const x2 = a2[k], x3 = a3[k], al = C.align[k];
+    const kn = al.knowledge;
+    const knTxt = Object.keys(kn.values).length ? Object.entries(kn.values).map(([v, w]) => `${esc(v)}${w < 1 ? '（变体）' : ''}`).join(' / ') : '<span class="muted">无</span>';
+    const fl = al.flags.map(f => `<span class="tag ${FLAG_CLS[f] || ''}">${FLAG_ZH[f] || f}</span>`).join('');
+    const cc = [];
+    if (contra.C02[k] && contra.C02[k].contradiction) cc.push('<span class="tag d">C02 跨候选矛盾</span>');
+    if (contra.C03[k] && contra.C03[k].contradiction) cc.push('<span class="tag d">C03 跨候选矛盾</span>');
+    const ch = al.flags.includes('q_changed') ? 'chg' : '';
+    const ct = (v, kk) => (v && kk in v.attrs) ? (v.attrs[kk] > 0 ? '+' : '') + v.attrs[kk] : '';
+    const id = rid(S.id, C.id, k);
+    rows.push(`<tr data-k="${esc(k)}"><td>${esc(attOf(k))}</td><td class="small">${knTxt}</td>${humanCell(S, k, x2 && x2.q, x3 && x3.q)}` +
+      valCell(x2 && x2.q, contra.C02[k] && contra.C02[k].contradiction ? 'contra' : '') + valCell(x3 && x3.q, ch + (contra.C03[k] && contra.C03[k].contradiction ? ' contra' : '')) +
+      valCell(x2 && x2.r) + valCell(x3 && x3.r, al.flags.includes('r_changed') ? 'chg' : '') + relCell(x2) + relCell(x3) +
+      `<td class="small">${esc(x2 && x2.cmp)}</td><td class="small">${esc(x3 && x3.cmp)}</td>` +
+      `<td class="small">${esc(x2 && x2.why)}${x3 && x3.why ? ' / ' + esc(x3.why) : ''}</td>` +
+      `<td>${x2 && x2.v != null ? x2.v : ''} / ${x3 && x3.v != null ? x3.v : ''}</td>` +
+      `<td>${C.is_top1 ? '<span class="muted small">本身</span>' : `${ct(v2, k)} / ${ct(v3, k)}`}</td>` +
+      `<td>${fl}${cc.join('')}</td><td><button data-review="${esc(id)}">${store.records[id] ? '<span class="reviewed">✓ 已审</span>' : '审查'}</button></td></tr>` +
+      `<tr class="review" data-rv="${esc(id)}" hidden><td colspan="16"></td></tr>`);
+  }
+  const dsum = (v) => v ? `d = ${v.d}（共有证据 ${v.shared}，有贡献 ${v.discriminative}）` : '-';
+  return `<p class="small">对原 Top-1 的贡献（S01，M03–M06 所用）：C02 ${dsum(v2)}；C03 ${dsum(v3)}。v = +1 match / −1 different，空 = 无证据。黄底 = 加入知识后 q 改变；红框 = 该属性在本题的跨候选描述中存在矛盾。</p>` +
+    `<div class="wrap"><table class="attrs"><tr><th>属性</th><th>知识预期（C03 送入）</th><th>人工 E01</th><th>C02 q</th><th>C03 q</th><th>C02 r</th><th>C03 r</th><th>C02 模型关系 → 采用</th><th>C03 模型关系 → 采用</th><th>C02 cmp</th><th>C03 cmp</th><th>理由 C02 / C03</th><th>v C02 / C03</th><th>对原 Top-1 贡献 C02 / C03</th><th>标记</th><th>审查</th></tr>${rows.join('')}</table></div>`;
+}
+function rawBlock(D0, C) {
+  return MODES.map(m => {
+    const x = C.modes[m];
+    if (!x) return '';
+    return `<details><summary>${m} 原始响应（缓存原文，未改写）</summary><pre>${esc(x.raw)}</pre></details>` +
+      `<details><summary>${m} 原始提示（文本部分；&lt;image:…&gt; 处为送入的图像）</summary><pre>${esc(D0.prompts[x.prompt])}</pre></details>`;
+  }).join('');
+}
+function candDetail(S, C) {
+  return `<div class="cand-detail"><div class="grid2"><div>${imgBox(C.ref.src, `送入 VLM 的参考图（C02 / C03 相同）· 索引 ${C.ref.index} · ${esc(C.ref.modality)} · ${esc(C.ref.source_type)} · ${esc((C.ref.product_ids || []).join(', '))} · 10B.9 标记 ${esc((C.ref.flags_10b9 || []).join(', ') || '无')} · 该类型参考图 ${C.ref.n_type_images} 张`, '参考图 · ' + C.name, null, false)}</div>` +
+    `<div>${knowledgeBlock(C)}</div></div>${callInfo(C)}${attrTable(S, C)}${rawBlock(D, C)}</div>`;
+}
+
+// ---------------------------------------------------------------- cross-candidate consistency
+function crossBlock(S) {
+  const head = S.cands.map(C => `<th class="small" title="${esc(C.name)}">${C.rank0}. ${esc(short(C.name, 16))}${C.is_gt ? ' <b>[GT]</b>' : ''}${C.is_top1 ? ' [Top-1]' : ''}</th>`).join('');
+  let part = '';
+  const rows = [];
+  for (const k of KEYS) {
+    if (partOf(k) !== part) { part = partOf(k); rows.push(`<tr class="part"><td colspan="${S.cands.length + 3}">${PART_ZH[part] || part}</td></tr>`); }
+    const c2 = S.cross.C02[k], c3 = S.cross.C03[k];
+    const st = m => { const x = S.cross[m][k]; return `${m}：${esc(x.status ?? '-')}${x.modal ? ` · 众数 ${esc(x.modal)} ${x.share ?? ''}` : ''} · 确定值 ${x.distinct.map(esc).join(' / ') || '无'}`; };
+    const note = [];
+    if (c2.contradiction) note.push('<span class="tag d">C02 矛盾（候选间只换了参考图）</span>');
+    if (c3.contradiction && !c2.contradiction) note.push('<span class="tag k">C03 新增矛盾（与加入知识相关）</span>');
+    if (!c3.contradiction && c2.contradiction) note.push('<span class="tag h">C03 中矛盾消失</span>');
+    const cells = S.cands.map(C => {
+      const q2 = c2.values[C.id], q3 = c3.values[C.id];
+      const off2 = isDef(q2) && c2.modal && q2 !== c2.modal, off3 = isDef(q3) && c3.modal && q3 !== c3.modal;
+      return `<td class="small ${(off2 || off3) ? 'contra' : ''}"><span class="${isDef(q2) ? '' : 'muted'}">${esc(q2 ?? '-')}</span><br><span class="${isDef(q3) ? '' : 'muted'}" style="${q3 !== q2 ? 'background:var(--chg)' : ''}">${esc(q3 ?? '-')}</span></td>`;
+    }).join('');
+    rows.push(`<tr><td>${esc(attOf(k))}</td><td class="small">${st('C02')}<br>${st('C03')}</td><td>${note.join('')}</td>${cells}</tr>`);
+  }
+  return `<p class="small">每格上行 C02、下行 C03；红框 = 与该模式的众数不同；黄底 = 同一候选在 C03 中与 C02 不同。C02 中候选之间只换了参考图，C03 中同时换了参考图和知识：这里只能看到相关，不能据此作因果解释。状态来自冻结的一致性规则（${D.meta.consistency_rule ? `至少 ${D.meta.consistency_rule.min_definitive} 个确定值，众数占比 ≥ ${D.meta.consistency_rule.modal_share} 为可靠` : ''}）。</p>` +
+    `<div class="wrap"><table><tr><th>属性</th><th>一致性状态</th><th>标记</th>${head}</tr>${rows.join('')}</table></div>`;
+}
+
+// ---------------------------------------------------------------- GT vs F-T02 top-1
+function sbsBlock(S) {
+  const G = S.cands.find(C => C.is_gt), T = S.cands[0];
+  if (!G) return '<p>GT 不在冻结 Top-10 中。</p>';
+  const col = C => `<div>${imgBox(C.ref.src, `${C.is_gt ? 'GT' : '原 Top-1'}：${esc(C.name)} · 初始第 ${C.rank0} 名 · 参考图 I2I ${C.ref.i2i}`, '参考图 · ' + C.name, null, false)}${knowledgeBlock(C)}</div>`;
+  let part = '';
+  const rows = [];
+  for (const k of KEYS) {
+    if (partOf(k) !== part) { part = partOf(k); rows.push(`<tr class="part"><td colspan="10">${PART_ZH[part] || part}</td></tr>`); }
+    const cell = (C, m) => { const a = (C.modes[m] || {}).attrs || {}; const x = a[k]; if (!x) return '<td>-</td>'; const cls = x.used === 'different' ? 'diff' : (x.used === 'match' ? 'match' : ''); return `<td class="small ${cls}">q ${esc(x.q)}<br>r ${esc(x.r)}<br>${esc(x.used)}${x.flag ? ' · ' + esc(x.flag) : ''}</td>`; };
+    const ct = m => { const v = (G.modes[m] || {}).vs_top1; return v && k in v.attrs ? `<td><b>${v.attrs[k] > 0 ? '+' : ''}${v.attrs[k]}</b></td>` : '<td class="muted">-</td>'; };
+    const kg = G.align[k].knowledge.type_level.join('/') || '-', kt = T.align[k].knowledge.type_level.join('/') || '-';
+    const dis = G.align[k].flags.includes('knowledge_disjoint_vs_top1') ? '<span class="tag x">不相交</span>' : '';
+    rows.push(`<tr><td>${esc(attOf(k))}</td>${cell(G, 'C02')}${cell(T, 'C02')}${ct('C02')}${cell(G, 'C03')}${cell(T, 'C03')}${ct('C03')}<td class="small">${esc(kg)}</td><td class="small">${esc(kt)}</td><td>${dis}</td></tr>`);
+  }
+  const d = m => { const v = (G.modes[m] || {}).vs_top1; return v ? `${m}: d(GT, 原 Top-1) = ${v.d}，共有证据 ${v.shared}，有贡献 ${v.discriminative}；Copeland GT ${G.modes[m].copeland.S01} / 原 Top-1 ${T.modes[m].copeland.S01}` : `${m}: -`; };
+  return `<div class="grid2">${col(G)}${col(T)}</div><p class="small">${d('C02')}<br>${d('C03')}</p>` +
+    `<div class="wrap"><table><tr><th>属性</th><th>GT · C02</th><th>原 Top-1 · C02</th><th>C02 贡献（GT − Top-1）</th><th>GT · C03</th><th>原 Top-1 · C03</th><th>C03 贡献</th><th>GT 类型级知识</th><th>Top-1 类型级知识</th><th>知识</th></tr>${rows.join('')}</table></div>` +
+    `<p class="small muted">在“冻结 Top-10 候选”的详情中可对这两个候选逐属性审查。</p>`;
+}
+
+// ---------------------------------------------------------------- review form
+function reviewForm(id) {
+  const [s, e, k] = id.split('|');
+  const S = D.samples.find(x => x.id === s), C = S.cands.find(x => x.id === e);
+  const r = store.records[id] || {};
+  const sel = ([key, label, opts]) => `<label>${label} <select data-rk="${key}"><option value=""></option>${opts.map(([v, t]) => `<option value="${v}" ${r[key] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  return `<div class="rv"><b>${esc(C.name)} · ${esc(k)}</b>${RQ.map(sel).join('')}<label>备注 <textarea data-rk="note">${esc(r.note || '')}</textarea></label>` +
+    `<span class="small muted">${r.saved_at ? '已保存 ' + esc(r.saved_at) : '修改后自动保存到本地'}</span><button data-rdel="${esc(id)}">删除此条</button></div>`;
+}
+function saveReview(id, tr) {
+  const [s, e, k] = id.split('|');
+  const S = D.samples.find(x => x.id === s), C = S.cands.find(x => x.id === e);
+  const rec = {sample: s, candidate: e, attribute: k};
+  tr.querySelectorAll('[data-rk]').forEach(el => { if (el.value) rec[el.dataset.rk] = el.value; });
+  const a2 = ((C.modes.C02 || {}).attrs || {})[k] || {}, a3 = ((C.modes.C03 || {}).attrs || {})[k] || {};
+  rec.model_shown = {q_C02: a2.q ?? null, q_C03: a3.q ?? null, r_C02: a2.r ?? null, r_C03: a3.r ?? null, used_C02: a2.used ?? null, used_C03: a3.used ?? null};
+  rec.saved_at = new Date().toISOString();
+  store.records[id] = rec;
+  persist();
+}
+
+// ---------------------------------------------------------------- wiring
+function wire(root, S) {
+  root.querySelectorAll('[data-zoom]').forEach(img => { if (img.dataset.w) return; img.dataset.w = '1'; img.addEventListener('click', () => openLb(img.dataset.zoom, img.dataset.title, img.dataset.crop)); });
+  root.querySelectorAll('button[data-cand]').forEach(b => { if (b.dataset.w) return; b.dataset.w = '1'; b.addEventListener('click', () => {
+    const tr = root.querySelector(`tr.detail[data-for="${CSS.escape(b.dataset.cand)}"]`);
+    if (tr.hidden && !tr.dataset.done) { const C = S.cands.find(c => c.id === b.dataset.cand); tr.firstElementChild.innerHTML = candDetail(S, C); tr.dataset.done = '1'; wire(tr, S); }
+    tr.hidden = !tr.hidden; b.textContent = tr.hidden ? '详情' : '收起';
+  }); });
+  root.querySelectorAll('button[data-review]').forEach(b => { if (b.dataset.w) return; b.dataset.w = '1'; b.addEventListener('click', () => {
+    const id = b.dataset.review;
+    const tr = b.closest('table').querySelector(`tr.review[data-rv="${CSS.escape(id)}"]`);
+    if (tr.hidden) { tr.firstElementChild.innerHTML = reviewForm(id); wireForm(tr, id, b); }
+    tr.hidden = !tr.hidden;
+  }); });
+}
+function wireForm(tr, id, btn) {
+  tr.querySelectorAll('[data-rk]').forEach(el => el.addEventListener('change', () => { saveReview(id, tr); btn.innerHTML = '<span class="reviewed">✓ 已审</span>'; }));
+  tr.querySelector('[data-rdel]').addEventListener('click', () => { delete store.records[id]; persist(); tr.firstElementChild.innerHTML = reviewForm(id); wireForm(tr, id, btn); btn.textContent = '审查'; });
+}
+function buildExport() {
+  return {schema: 'phase13-description-review-annotations/v1', annotation_source: 'human',
+    label: '已知答案条件下的诊断性审查（页面显示 GT），不是独立盲标', page_data_sha256: DATA_SHA, stage: D.meta.stage, view: D.meta.view,
+    score_manifest_sha256: D.meta.score_manifest_sha256, exported_at: new Date().toISOString(), n_records: Object.keys(store.records).length, records: store.records};
+}
+document.getElementById('bexport').addEventListener('click', () => {
+  const b = new Blob([JSON.stringify(buildExport(), null, 1)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = `phase13_description_review_${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+});
+document.getElementById('fimport').addEventListener('change', ev => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const j = JSON.parse(rd.result);
+      if (j.schema !== 'phase13-description-review-annotations/v1') throw new Error('schema');
+      let n = 0;
+      for (const [id, r] of Object.entries(j.records || {})) { const old = store.records[id]; if (!old || (r.saved_at || '') > (old.saved_at || '')) { store.records[id] = r; n++; } }
+      persist(); renderList();
+      alert(`导入 ${n} 条${j.page_data_sha256 !== DATA_SHA ? '（注意：导出时的页面数据版本与当前页面不同）' : ''}`);
+    } catch (e) { alert('不是本页面导出的审查 JSON'); }
+  };
+  rd.readAsText(f);
+});
+document.getElementById('bclear').addEventListener('click', () => { if (confirm('清空本浏览器中保存的全部审查记录？（建议先导出）')) { store = {records: {}}; persist(); renderList(); } });
+document.querySelectorAll('input[data-f]').forEach(el => el.addEventListener('change', () => { F[el.dataset.f] = el.checked; renderList(); }));
+document.getElementById('fpair').addEventListener('change', ev => { F.pair = ev.target.value; renderList(); });
+document.getElementById('fq').addEventListener('input', ev => { F.q = ev.target.value.trim(); renderList(); });
+
+// ---------------------------------------------------------------- zoom viewer
+const lb = document.getElementById('lb'), lbimg = document.getElementById('lbimg'), lbrect = document.getElementById('lbrect');
+let lbZoom = 'fit', lbCrop = null;
+function openLb(src, title, crop) {
+  lbCrop = crop ? JSON.parse(crop) : null;
+  document.getElementById('lbboxl').style.display = lbCrop && lbCrop.working_end_box ? '' : 'none';
+  document.getElementById('lbtitle').textContent = title || '';
+  lbZoom = 'fit';
+  lbimg.onload = layoutLb;
+  lbimg.src = src;
+  lb.hidden = false;
+}
+function layoutLb() {
+  const w = lbimg.naturalWidth, h = lbimg.naturalHeight, wrap = document.getElementById('lbwrap');
+  const s = lbZoom === 'fit' ? Math.min(wrap.clientWidth / w, wrap.clientHeight / h, 1) : Number(lbZoom);
+  lbimg.style.width = (w * s) + 'px';
+  lbimg.style.height = (h * s) + 'px';
+  lbimg.classList.toggle('px', document.getElementById('lbpx').checked);
+  document.getElementById('lbsize').textContent = `原始 ${w}×${h} px · 当前 ${Math.round(s * 100)}%`;
+  const b = lbCrop && lbCrop.working_end_box;
+  if (b && document.getElementById('lbbox').checked) {
+    Object.assign(lbrect.style, {display: 'block', left: b[0] * s + 'px', top: b[1] * s + 'px', width: (b[2] - b[0]) * s + 'px', height: (b[3] - b[1]) * s + 'px'});
+  } else lbrect.style.display = 'none';
+}
+document.querySelectorAll('#lbbar [data-z]').forEach(b => b.addEventListener('click', () => { lbZoom = b.dataset.z; layoutLb(); }));
+document.getElementById('lbpx').addEventListener('change', layoutLb);
+document.getElementById('lbbox').addEventListener('change', layoutLb);
+document.getElementById('lbclose').addEventListener('click', () => { lb.hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.hidden = true; });
+window.addEventListener('resize', () => { if (!lb.hidden) layoutLb(); });
+
+// ---------------------------------------------------------------- start
+const ck = D.checks || {};
+document.getElementById('checks').textContent = `复现校验：提示与缓存键一致 ${ck.prompt_verified}/${ck.calls}；原始响应重新解析与存储一致 ${ck.parse_verified}/${ck.calls}；冻结评分规则重算与 traces 一致 ${ck.scoring_reproduced}/${ck.scoring_checked}。数据版本 ${DATA_SHA.slice(0, 12)}…`;
+refreshCount();
+renderList();
+window.__review = {D, store: () => store, buildExport, renderList, F};
+</script>
+</body>
+</html>

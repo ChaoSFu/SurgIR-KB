@@ -1,0 +1,1192 @@
+{
+  "schema": "phase13-description-review/v1",
+  "created_at": "2026-12-19T13:49:51+00:00",
+  "stage": "A",
+  "view": "V01",
+  "label": "known-answer diagnostic review of cached outputs (no new model call); visual errors without a human basis are 'to be verified'",
+  "records": 28,
+  "calls": 560,
+  "checks": {
+    "scoring_reproduced": 56,
+    "scoring_checked": 56,
+    "prompt_verified": 560,
+    "parse_verified": 560,
+    "calls": 560
+  },
+  "score_manifest_sha256": "c2572d3831d6c578abc47fa52a38e4674dc881fdc595553c63335cb29553fa67",
+  "compare_sha256": "53a301953a1fa696cb422cbcd95aac907df8fb337913678ab4583c0691f7e948",
+  "cross_candidate_consistency": {
+    "C02": {
+      "overall.jaw_state": {
+        "queries": 28,
+        "contradiction": 9,
+        "unanimous_definite": 18,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 26,
+          "unreliable": 2
+        }
+      },
+      "overall.symmetry": {
+        "queries": 28,
+        "contradiction": 9,
+        "unanimous_definite": 18,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "overall.overall_curvature": {
+        "queries": 28,
+        "contradiction": 3,
+        "unanimous_definite": 24,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "working_end.type": {
+        "queries": 28,
+        "contradiction": 0,
+        "unanimous_definite": 27,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "working_end.curvature": {
+        "queries": 28,
+        "contradiction": 15,
+        "unanimous_definite": 13,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "unreliable": 5,
+          "reliable": 23
+        }
+      },
+      "working_end.jaw_surface": {
+        "queries": 28,
+        "contradiction": 22,
+        "unanimous_definite": 6,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "unreliable": 11,
+          "reliable": 17
+        }
+      },
+      "working_end.serration_extent": {
+        "queries": 28,
+        "contradiction": 28,
+        "unanimous_definite": 0,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "unreliable": 16,
+          "reliable": 12
+        }
+      },
+      "working_end.tip_teeth": {
+        "queries": 28,
+        "contradiction": 22,
+        "unanimous_definite": 6,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "unreliable": 12,
+          "reliable": 16
+        }
+      },
+      "working_end.fenestration": {
+        "queries": 28,
+        "contradiction": 1,
+        "unanimous_definite": 26,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "working_end.tip_shape": {
+        "queries": 28,
+        "contradiction": 14,
+        "unanimous_definite": 10,
+        "mean_unknown_calls": 0.75,
+        "status": {
+          "unreliable": 11,
+          "reliable": 17
+        }
+      },
+      "joint.present": {
+        "queries": 28,
+        "contradiction": 0,
+        "unanimous_definite": 27,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "joint.type": {
+        "queries": 28,
+        "contradiction": 10,
+        "unanimous_definite": 17,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 25,
+          "unreliable": 3
+        }
+      },
+      "shank.relative_length": {
+        "queries": 28,
+        "contradiction": 17,
+        "unanimous_definite": 11,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 21,
+          "unreliable": 7
+        }
+      },
+      "shank.curvature": {
+        "queries": 28,
+        "contradiction": 3,
+        "unanimous_definite": 24,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "shank.thickness": {
+        "queries": 28,
+        "contradiction": 0,
+        "unanimous_definite": 27,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "handle.ring_handle": {
+        "queries": 28,
+        "contradiction": 0,
+        "unanimous_definite": 27,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "handle.ratchet": {
+        "queries": 28,
+        "contradiction": 19,
+        "unanimous_definite": 9,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 17,
+          "unreliable": 11
+        }
+      },
+      "handle.spring": {
+        "queries": 28,
+        "contradiction": 1,
+        "unanimous_definite": 26,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      }
+    },
+    "C03": {
+      "overall.jaw_state": {
+        "queries": 28,
+        "contradiction": 4,
+        "unanimous_definite": 23,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 27,
+          "unreliable": 1
+        }
+      },
+      "overall.symmetry": {
+        "queries": 28,
+        "contradiction": 10,
+        "unanimous_definite": 17,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "overall.overall_curvature": {
+        "queries": 28,
+        "contradiction": 2,
+        "unanimous_definite": 25,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "working_end.type": {
+        "queries": 28,
+        "contradiction": 15,
+        "unanimous_definite": 12,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "working_end.curvature": {
+        "queries": 28,
+        "contradiction": 14,
+        "unanimous_definite": 13,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 27,
+          "unreliable": 1
+        }
+      },
+      "working_end.jaw_surface": {
+        "queries": 28,
+        "contradiction": 22,
+        "unanimous_definite": 6,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "unreliable": 18,
+          "reliable": 10
+        }
+      },
+      "working_end.serration_extent": {
+        "queries": 28,
+        "contradiction": 28,
+        "unanimous_definite": 0,
+        "mean_unknown_calls": 0.07,
+        "status": {
+          "unreliable": 22,
+          "reliable": 6
+        }
+      },
+      "working_end.tip_teeth": {
+        "queries": 28,
+        "contradiction": 27,
+        "unanimous_definite": 1,
+        "mean_unknown_calls": 0.11,
+        "status": {
+          "unreliable": 15,
+          "reliable": 13
+        }
+      },
+      "working_end.fenestration": {
+        "queries": 28,
+        "contradiction": 9,
+        "unanimous_definite": 18,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 27,
+          "unreliable": 1
+        }
+      },
+      "working_end.tip_shape": {
+        "queries": 28,
+        "contradiction": 21,
+        "unanimous_definite": 5,
+        "mean_unknown_calls": 0.43,
+        "status": {
+          "reliable": 15,
+          "unreliable": 13
+        }
+      },
+      "joint.present": {
+        "queries": 28,
+        "contradiction": 0,
+        "unanimous_definite": 27,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "joint.type": {
+        "queries": 28,
+        "contradiction": 14,
+        "unanimous_definite": 13,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 22,
+          "unreliable": 6
+        }
+      },
+      "shank.relative_length": {
+        "queries": 28,
+        "contradiction": 22,
+        "unanimous_definite": 6,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 18,
+          "unreliable": 10
+        }
+      },
+      "shank.curvature": {
+        "queries": 28,
+        "contradiction": 0,
+        "unanimous_definite": 27,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "shank.thickness": {
+        "queries": 28,
+        "contradiction": 0,
+        "unanimous_definite": 27,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "handle.ring_handle": {
+        "queries": 28,
+        "contradiction": 0,
+        "unanimous_definite": 27,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 28
+        }
+      },
+      "handle.ratchet": {
+        "queries": 28,
+        "contradiction": 23,
+        "unanimous_definite": 5,
+        "mean_unknown_calls": 0.04,
+        "status": {
+          "reliable": 20,
+          "unreliable": 8
+        }
+      },
+      "handle.spring": {
+        "queries": 28,
+        "contradiction": 5,
+        "unanimous_definite": 21,
+        "mean_unknown_calls": 0.07,
+        "status": {
+          "reliable": 28
+        }
+      }
+    }
+  },
+  "c03_extra_contradictions_vs_c02": {
+    "overall.jaw_state": 1,
+    "overall.symmetry": 7,
+    "overall.overall_curvature": 2,
+    "working_end.type": 15,
+    "working_end.curvature": 2,
+    "working_end.jaw_surface": 0,
+    "working_end.serration_extent": 0,
+    "working_end.tip_teeth": 6,
+    "working_end.fenestration": 8,
+    "working_end.tip_shape": 8,
+    "joint.present": 0,
+    "joint.type": 7,
+    "shank.relative_length": 5,
+    "shank.curvature": 0,
+    "shank.thickness": 0,
+    "handle.ring_handle": 0,
+    "handle.ratchet": 4,
+    "handle.spring": 4
+  },
+  "c03_fewer_contradictions_vs_c02": {
+    "overall.jaw_state": 6,
+    "overall.symmetry": 6,
+    "overall.overall_curvature": 3,
+    "working_end.type": 0,
+    "working_end.curvature": 3,
+    "working_end.jaw_surface": 0,
+    "working_end.serration_extent": 0,
+    "working_end.tip_teeth": 1,
+    "working_end.fenestration": 0,
+    "working_end.tip_shape": 1,
+    "joint.present": 0,
+    "joint.type": 3,
+    "shank.relative_length": 0,
+    "shank.curvature": 3,
+    "shank.thickness": 0,
+    "handle.ring_handle": 0,
+    "handle.ratchet": 0,
+    "handle.spring": 0
+  },
+  "knowledge_change": {
+    "per_attribute": {
+      "overall.jaw_state": {
+        "pairs": 280,
+        "q_changed": 17,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 15,
+        "toward_knowledge": 0,
+        "away_from_knowledge": 0,
+        "c03_q_in_knowledge": 0,
+        "r_changed": 21,
+        "has_knowledge": 0,
+        "c02_q_in_knowledge": 0,
+        "c02_r_in_knowledge": 0,
+        "c03_r_in_knowledge": 0,
+        "r_toward_knowledge": 0,
+        "used_changed": 50
+      },
+      "overall.symmetry": {
+        "pairs": 280,
+        "q_changed": 19,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 17,
+        "toward_knowledge": 0,
+        "away_from_knowledge": 0,
+        "c03_q_in_knowledge": 0,
+        "r_changed": 21,
+        "has_knowledge": 0,
+        "c02_q_in_knowledge": 0,
+        "c02_r_in_knowledge": 0,
+        "c03_r_in_knowledge": 0,
+        "r_toward_knowledge": 0,
+        "used_changed": 24
+      },
+      "overall.overall_curvature": {
+        "pairs": 280,
+        "q_changed": 6,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 4,
+        "toward_knowledge": 0,
+        "away_from_knowledge": 0,
+        "c03_q_in_knowledge": 0,
+        "r_changed": 26,
+        "has_knowledge": 0,
+        "c02_q_in_knowledge": 0,
+        "c02_r_in_knowledge": 0,
+        "c03_r_in_knowledge": 0,
+        "r_toward_knowledge": 0,
+        "used_changed": 25
+      },
+      "working_end.type": {
+        "pairs": 280,
+        "q_changed": 21,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 19,
+        "toward_knowledge": 18,
+        "away_from_knowledge": 0,
+        "c03_q_in_knowledge": 154,
+        "r_changed": 21,
+        "has_knowledge": 178,
+        "c02_q_in_knowledge": 136,
+        "c02_r_in_knowledge": 137,
+        "c03_r_in_knowledge": 155,
+        "r_toward_knowledge": 18,
+        "used_changed": 22
+      },
+      "working_end.curvature": {
+        "pairs": 280,
+        "q_changed": 21,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 19,
+        "toward_knowledge": 6,
+        "away_from_knowledge": 9,
+        "c03_q_in_knowledge": 197,
+        "r_changed": 51,
+        "has_knowledge": 276,
+        "c02_q_in_knowledge": 200,
+        "c02_r_in_knowledge": 230,
+        "c03_r_in_knowledge": 231,
+        "r_toward_knowledge": 23,
+        "used_changed": 80
+      },
+      "working_end.jaw_surface": {
+        "pairs": 280,
+        "q_changed": 62,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 60,
+        "toward_knowledge": 21,
+        "away_from_knowledge": 7,
+        "c03_q_in_knowledge": 133,
+        "r_changed": 67,
+        "has_knowledge": 186,
+        "c02_q_in_knowledge": 119,
+        "c02_r_in_knowledge": 132,
+        "c03_r_in_knowledge": 147,
+        "r_toward_knowledge": 19,
+        "used_changed": 104
+      },
+      "working_end.serration_extent": {
+        "pairs": 280,
+        "q_changed": 108,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 2,
+        "definite_to_other": 105,
+        "toward_knowledge": 44,
+        "away_from_knowledge": 1,
+        "c03_q_in_knowledge": 66,
+        "r_changed": 111,
+        "has_knowledge": 84,
+        "c02_q_in_knowledge": 23,
+        "c02_r_in_knowledge": 41,
+        "c03_r_in_knowledge": 80,
+        "r_toward_knowledge": 39,
+        "used_changed": 85
+      },
+      "working_end.tip_teeth": {
+        "pairs": 280,
+        "q_changed": 89,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 3,
+        "definite_to_other": 85,
+        "toward_knowledge": 32,
+        "away_from_knowledge": 3,
+        "c03_q_in_knowledge": 92,
+        "r_changed": 98,
+        "has_knowledge": 134,
+        "c02_q_in_knowledge": 63,
+        "c02_r_in_knowledge": 60,
+        "c03_r_in_knowledge": 105,
+        "r_toward_knowledge": 47,
+        "used_changed": 109
+      },
+      "working_end.fenestration": {
+        "pairs": 280,
+        "q_changed": 17,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 15,
+        "toward_knowledge": 10,
+        "away_from_knowledge": 0,
+        "c03_q_in_knowledge": 35,
+        "r_changed": 17,
+        "has_knowledge": 63,
+        "c02_q_in_knowledge": 25,
+        "c02_r_in_knowledge": 25,
+        "c03_r_in_knowledge": 35,
+        "r_toward_knowledge": 10,
+        "used_changed": 22
+      },
+      "working_end.tip_shape": {
+        "pairs": 280,
+        "q_changed": 81,
+        "unknown_to_definite": 14,
+        "definite_to_unknown": 5,
+        "definite_to_other": 62,
+        "toward_knowledge": 34,
+        "away_from_knowledge": 2,
+        "c03_q_in_knowledge": 55,
+        "r_changed": 82,
+        "has_knowledge": 123,
+        "c02_q_in_knowledge": 23,
+        "c02_r_in_knowledge": 22,
+        "c03_r_in_knowledge": 60,
+        "r_toward_knowledge": 39,
+        "used_changed": 67
+      },
+      "joint.present": {
+        "pairs": 280,
+        "q_changed": 2,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 0,
+        "toward_knowledge": 0,
+        "away_from_knowledge": 0,
+        "c03_q_in_knowledge": 0,
+        "r_changed": 3,
+        "has_knowledge": 0,
+        "c02_q_in_knowledge": 0,
+        "c02_r_in_knowledge": 0,
+        "c03_r_in_knowledge": 0,
+        "r_toward_knowledge": 0,
+        "used_changed": 3
+      },
+      "joint.type": {
+        "pairs": 280,
+        "q_changed": 40,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 38,
+        "toward_knowledge": 0,
+        "away_from_knowledge": 0,
+        "c03_q_in_knowledge": 0,
+        "r_changed": 41,
+        "has_knowledge": 0,
+        "c02_q_in_knowledge": 0,
+        "c02_r_in_knowledge": 0,
+        "c03_r_in_knowledge": 0,
+        "r_toward_knowledge": 0,
+        "used_changed": 48
+      },
+      "shank.relative_length": {
+        "pairs": 280,
+        "q_changed": 50,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 48,
+        "toward_knowledge": 0,
+        "away_from_knowledge": 0,
+        "c03_q_in_knowledge": 0,
+        "r_changed": 39,
+        "has_knowledge": 0,
+        "c02_q_in_knowledge": 0,
+        "c02_r_in_knowledge": 0,
+        "c03_r_in_knowledge": 0,
+        "r_toward_knowledge": 0,
+        "used_changed": 66
+      },
+      "shank.curvature": {
+        "pairs": 280,
+        "q_changed": 5,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 3,
+        "toward_knowledge": 0,
+        "away_from_knowledge": 0,
+        "c03_q_in_knowledge": 0,
+        "r_changed": 15,
+        "has_knowledge": 0,
+        "c02_q_in_knowledge": 0,
+        "c02_r_in_knowledge": 0,
+        "c03_r_in_knowledge": 0,
+        "r_toward_knowledge": 0,
+        "used_changed": 15
+      },
+      "shank.thickness": {
+        "pairs": 280,
+        "q_changed": 2,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 0,
+        "toward_knowledge": 0,
+        "away_from_knowledge": 0,
+        "c03_q_in_knowledge": 0,
+        "r_changed": 3,
+        "has_knowledge": 0,
+        "c02_q_in_knowledge": 0,
+        "c02_r_in_knowledge": 0,
+        "c03_r_in_knowledge": 0,
+        "r_toward_knowledge": 0,
+        "used_changed": 3
+      },
+      "handle.ring_handle": {
+        "pairs": 280,
+        "q_changed": 2,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 0,
+        "toward_knowledge": 1,
+        "away_from_knowledge": 1,
+        "c03_q_in_knowledge": 165,
+        "r_changed": 3,
+        "has_knowledge": 166,
+        "c02_q_in_knowledge": 165,
+        "c02_r_in_knowledge": 165,
+        "c03_r_in_knowledge": 165,
+        "r_toward_knowledge": 1,
+        "used_changed": 3
+      },
+      "handle.ratchet": {
+        "pairs": 280,
+        "q_changed": 41,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 1,
+        "definite_to_other": 39,
+        "toward_knowledge": 14,
+        "away_from_knowledge": 6,
+        "c03_q_in_knowledge": 187,
+        "r_changed": 44,
+        "has_knowledge": 207,
+        "c02_q_in_knowledge": 179,
+        "c02_r_in_knowledge": 175,
+        "c03_r_in_knowledge": 185,
+        "r_toward_knowledge": 16,
+        "used_changed": 46
+      },
+      "handle.spring": {
+        "pairs": 280,
+        "q_changed": 7,
+        "unknown_to_definite": 1,
+        "definite_to_unknown": 2,
+        "definite_to_other": 4,
+        "toward_knowledge": 0,
+        "away_from_knowledge": 0,
+        "c03_q_in_knowledge": 0,
+        "r_changed": 8,
+        "has_knowledge": 0,
+        "c02_q_in_knowledge": 0,
+        "c02_r_in_knowledge": 0,
+        "c03_r_in_knowledge": 0,
+        "r_toward_knowledge": 0,
+        "used_changed": 8
+      }
+    },
+    "total": {
+      "pairs": 5040,
+      "q_changed": 590,
+      "unknown_to_definite": 31,
+      "definite_to_unknown": 26,
+      "definite_to_other": 533,
+      "toward_knowledge": 180,
+      "away_from_knowledge": 29,
+      "c03_q_in_knowledge": 1084,
+      "r_changed": 671,
+      "has_knowledge": 1417,
+      "c02_q_in_knowledge": 933,
+      "c02_r_in_knowledge": 987,
+      "c03_r_in_knowledge": 1163,
+      "r_toward_knowledge": 212,
+      "used_changed": 780
+    }
+  },
+  "shared_vs_discriminative": {
+    "C02": {
+      "shared_attribute_instances": 17852,
+      "discriminative_instances": 1688,
+      "discriminative_share": 0.0946,
+      "per_attribute": {
+        "overall.jaw_state": {
+          "shared": 1082,
+          "discriminative": 187
+        },
+        "overall.symmetry": {
+          "shared": 1146,
+          "discriminative": 128
+        },
+        "overall.overall_curvature": {
+          "shared": 1224,
+          "discriminative": 260
+        },
+        "working_end.type": {
+          "shared": 1251,
+          "discriminative": 8
+        },
+        "working_end.curvature": {
+          "shared": 881,
+          "discriminative": 241
+        },
+        "working_end.jaw_surface": {
+          "shared": 618,
+          "discriminative": 200
+        },
+        "working_end.serration_extent": {
+          "shared": 384,
+          "discriminative": 134
+        },
+        "working_end.tip_teeth": {
+          "shared": 590,
+          "discriminative": 156
+        },
+        "working_end.fenestration": {
+          "shared": 1234,
+          "discriminative": 0
+        },
+        "working_end.tip_shape": {
+          "shared": 694,
+          "discriminative": 34
+        },
+        "joint.present": {
+          "shared": 1251,
+          "discriminative": 0
+        },
+        "joint.type": {
+          "shared": 1029,
+          "discriminative": 0
+        },
+        "shank.relative_length": {
+          "shared": 823,
+          "discriminative": 138
+        },
+        "shank.curvature": {
+          "shared": 1224,
+          "discriminative": 150
+        },
+        "shank.thickness": {
+          "shared": 1251,
+          "discriminative": 0
+        },
+        "handle.ring_handle": {
+          "shared": 1251,
+          "discriminative": 16
+        },
+        "handle.ratchet": {
+          "shared": 677,
+          "discriminative": 36
+        },
+        "handle.spring": {
+          "shared": 1242,
+          "discriminative": 0
+        }
+      },
+      "gt_vs_ft02_top1_on_ft02_errors": {
+        "pairs": 11,
+        "d_pos": 1,
+        "d_zero": 6,
+        "d_neg": 4,
+        "shared": 142,
+        "discriminative": 6,
+        "attr_up": {
+          "working_end.jaw_surface": 1,
+          "working_end.tip_teeth": 1
+        },
+        "attr_down": {
+          "overall.jaw_state": 2,
+          "shank.relative_length": 2
+        }
+      }
+    },
+    "C03": {
+      "shared_attribute_instances": 16491,
+      "discriminative_instances": 1055,
+      "discriminative_share": 0.064,
+      "per_attribute": {
+        "overall.jaw_state": {
+          "shared": 1070,
+          "discriminative": 37
+        },
+        "overall.symmetry": {
+          "shared": 1087,
+          "discriminative": 77
+        },
+        "overall.overall_curvature": {
+          "shared": 1224,
+          "discriminative": 133
+        },
+        "working_end.type": {
+          "shared": 1075,
+          "discriminative": 0
+        },
+        "working_end.curvature": {
+          "shared": 1056,
+          "discriminative": 285
+        },
+        "working_end.jaw_surface": {
+          "shared": 381,
+          "discriminative": 68
+        },
+        "working_end.serration_extent": {
+          "shared": 176,
+          "discriminative": 69
+        },
+        "working_end.tip_teeth": {
+          "shared": 413,
+          "discriminative": 130
+        },
+        "working_end.fenestration": {
+          "shared": 1100,
+          "discriminative": 0
+        },
+        "working_end.tip_shape": {
+          "shared": 498,
+          "discriminative": 23
+        },
+        "joint.present": {
+          "shared": 1242,
+          "discriminative": 0
+        },
+        "joint.type": {
+          "shared": 860,
+          "discriminative": 0
+        },
+        "shank.relative_length": {
+          "shared": 678,
+          "discriminative": 94
+        },
+        "shank.curvature": {
+          "shared": 1242,
+          "discriminative": 115
+        },
+        "shank.thickness": {
+          "shared": 1242,
+          "discriminative": 0
+        },
+        "handle.ring_handle": {
+          "shared": 1242,
+          "discriminative": 8
+        },
+        "handle.ratchet": {
+          "shared": 717,
+          "discriminative": 16
+        },
+        "handle.spring": {
+          "shared": 1188,
+          "discriminative": 0
+        }
+      },
+      "gt_vs_ft02_top1_on_ft02_errors": {
+        "pairs": 11,
+        "d_pos": 0,
+        "d_zero": 11,
+        "d_neg": 0,
+        "shared": 147,
+        "discriminative": 0,
+        "attr_up": {},
+        "attr_down": {}
+      }
+    }
+  },
+  "copeland_shape": {
+    "C02": {
+      "top1_tied_at_max": 23,
+      "another_candidate_above_top1": 5
+    },
+    "C03": {
+      "top1_tied_at_max": 25,
+      "another_candidate_above_top1": 1,
+      "all_zero": 2
+    }
+  },
+  "references_and_comparability": {
+    "references_used": 38,
+    "modality": {
+      "photo": 19,
+      "illustration": 19
+    },
+    "source_type": {
+      "official_web_rendition": 11,
+      "official_web_image": 20,
+      "official_pdf_embedded": 7
+    },
+    "flags_10b9": {
+      "shared_by_multiple_skus": 10,
+      "mapping_low_confidence": 15,
+      "pdf_embedded": 7,
+      "generic_type_mapping": 2,
+      "merged_eval_type": 2,
+      "multi_type_name_match": 2,
+      "extreme_aspect": 1
+    },
+    "min_side_px": {
+      "min": 214,
+      "median": 410,
+      "under_300": 11
+    },
+    "comparability": {
+      "C02": {
+        "comparable": 5039,
+        "occluded": 1
+      },
+      "C03": {
+        "comparable": 4987,
+        "view_differs": 24,
+        "occluded": 4,
+        "not_visible": 25
+      }
+    },
+    "comparability_by_reference_modality": {
+      "C02": {
+        "photo": {
+          "comparable": 2970
+        },
+        "illustration": {
+          "comparable": 2069,
+          "occluded": 1
+        }
+      },
+      "C03": {
+        "photo": {
+          "comparable": 2938,
+          "view_differs": 5,
+          "occluded": 4,
+          "not_visible": 23
+        },
+        "illustration": {
+          "comparable": 2049,
+          "not_visible": 2,
+          "view_differs": 19
+        }
+      }
+    },
+    "r_unknown_share_by_reference_modality": {
+      "C02": {
+        "photo": 0.0024,
+        "illustration": 0.014
+      },
+      "C03": {
+        "photo": 0.0101,
+        "illustration": 0.013
+      }
+    },
+    "relation_void_flags": {
+      "C02": {
+        "none": 4128,
+        "query_conflict": 758,
+        "query_outlier": 135,
+        "inconsistent": 19
+      },
+      "C03": {
+        "none": 3912,
+        "query_conflict": 925,
+        "query_outlier": 164,
+        "inconsistent": 39
+      }
+    },
+    "same_reference_description_stability": {
+      "C02": {
+        "reference_attribute_pairs_seen_in_2plus_queries": 486,
+        "same_r_in_every_query": 342
+      },
+      "C03": {
+        "reference_attribute_pairs_seen_in_2plus_queries": 486,
+        "same_r_in_every_query": 387
+      }
+    },
+    "query_working_end_box_px": {
+      "n": 28,
+      "median_w_h": [
+        172,
+        185
+      ],
+      "source": "grounding cache box (localisation only; not GT, not sent to the model in V01)"
+    }
+  },
+  "human_backed": {
+    "label": "11A.1 / 11A.2 AI-assisted human review, exposed items; only 3 attributes are covered",
+    "by_mode": {
+      "C02": {
+        "E01:working_end.fenestration": {
+          "both_definite": 10,
+          "agree": 0,
+          "model_definite_human_unknown": 150
+        },
+        "E01:working_end.serration_extent": {
+          "model_definite_human_unknown": 119,
+          "both_unknown": 1
+        },
+        "E01:working_end.tip_teeth": {
+          "model_definite_human_unknown": 140,
+          "both_definite": 20,
+          "agree": 5
+        },
+        "E02:working_end.fenestration": {
+          "model_definite_human_unknown": 160
+        },
+        "E02:working_end.serration_extent": {
+          "model_definite_human_unknown": 69,
+          "both_unknown": 1,
+          "both_definite": 50,
+          "agree": 25
+        },
+        "E02:working_end.tip_teeth": {
+          "model_definite_human_unknown": 120,
+          "both_definite": 40,
+          "agree": 12
+        },
+        "E03:working_end.fenestration": {
+          "both_definite": 150,
+          "agree": 68,
+          "model_definite_human_unknown": 10
+        },
+        "E03:working_end.serration_extent": {
+          "both_definite": 49,
+          "agree": 9,
+          "model_unknown_human_definite": 1,
+          "model_definite_human_unknown": 70
+        },
+        "E03:working_end.tip_teeth": {
+          "both_definite": 130,
+          "agree": 45,
+          "model_definite_human_unknown": 30
+        },
+        "E04:working_end.fenestration": {
+          "both_definite": 160,
+          "agree": 78
+        },
+        "E04:working_end.serration_extent": {
+          "both_definite": 109,
+          "agree": 40,
+          "model_unknown_human_definite": 1,
+          "model_definite_human_unknown": 10
+        },
+        "E04:working_end.tip_teeth": {
+          "both_definite": 140,
+          "agree": 49,
+          "model_definite_human_unknown": 20
+        }
+      },
+      "C03": {
+        "E01:working_end.fenestration": {
+          "both_definite": 10,
+          "agree": 1,
+          "model_definite_human_unknown": 150
+        },
+        "E01:working_end.serration_extent": {
+          "model_definite_human_unknown": 119,
+          "both_unknown": 1
+        },
+        "E01:working_end.tip_teeth": {
+          "model_definite_human_unknown": 139,
+          "both_unknown": 1,
+          "both_definite": 20,
+          "agree": 5
+        },
+        "E02:working_end.fenestration": {
+          "model_definite_human_unknown": 160
+        },
+        "E02:working_end.serration_extent": {
+          "model_definite_human_unknown": 69,
+          "both_unknown": 1,
+          "both_definite": 50,
+          "agree": 29
+        },
+        "E02:working_end.tip_teeth": {
+          "model_definite_human_unknown": 119,
+          "both_unknown": 1,
+          "both_definite": 40,
+          "agree": 13
+        },
+        "E03:working_end.fenestration": {
+          "both_definite": 150,
+          "agree": 65,
+          "model_definite_human_unknown": 10
+        },
+        "E03:working_end.serration_extent": {
+          "both_definite": 49,
+          "agree": 17,
+          "model_unknown_human_definite": 1,
+          "model_definite_human_unknown": 70
+        },
+        "E03:working_end.tip_teeth": {
+          "both_definite": 129,
+          "agree": 49,
+          "model_definite_human_unknown": 30,
+          "model_unknown_human_definite": 1
+        },
+        "E04:working_end.fenestration": {
+          "both_definite": 160,
+          "agree": 75
+        },
+        "E04:working_end.serration_extent": {
+          "both_definite": 109,
+          "agree": 53,
+          "model_unknown_human_definite": 1,
+          "model_definite_human_unknown": 10
+        },
+        "E04:working_end.tip_teeth": {
+          "both_definite": 139,
+          "agree": 55,
+          "model_definite_human_unknown": 20,
+          "model_unknown_human_definite": 1
+        }
+      }
+    }
+  },
+  "ft02_error_categories": {
+    "C02: GT < F-T02 top-1 (d)": 4,
+    "C03: GT = F-T02 top-1 (d)": 11,
+    "C03: d = 0 with only common attributes": 11,
+    "C02: GT = F-T02 top-1 (d)": 6,
+    "C02: d = 0 with only common attributes": 5,
+    "C02: GT > F-T02 top-1 (d)": 1
+  },
+  "truncated_calls": [
+    {
+      "mode": "C03",
+      "finish": "length",
+      "out_tok": 1024,
+      "attributes_parsed": 0,
+      "candidate_is_gt": false,
+      "candidate_is_ft02_top1": false
+    },
+    {
+      "mode": "C02",
+      "finish": "length",
+      "out_tok": 1024,
+      "attributes_parsed": 0,
+      "candidate_is_gt": false,
+      "candidate_is_ft02_top1": true
+    }
+  ]
+}

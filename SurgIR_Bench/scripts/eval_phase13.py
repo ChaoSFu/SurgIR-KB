@@ -45,6 +45,20 @@ def load_gt(man: dict) -> dict:
     return gt
 
 
+def comparisons(c: dict, cor: dict) -> dict:
+    """Paired comparisons from the config pairs [x, y], labelled "y vs x" (a = y, the method under test; b = x). The counts are
+    named after the method they belong to. Before the 2026-12-19 fix the report's "first only" column held the count of the
+    second-named method (x) - see reports/phase13_results_prefix_comparison_labels.md."""
+    comps = {}
+    for kind in ("primary_comparisons", "secondary_comparisons"):
+        for x, y in c["evaluation"][kind]:
+            if x in cor and y in cor:
+                r = KE.compare(cor[x], cor[y])              # first_only_correct = x right and y wrong
+                comps[f"{y} vs {x} ({kind.split('_')[0]})"] = {"n": r["n"], "a": y, "b": x, "a_only_correct": r["second_only_correct"],
+                                                               "b_only_correct": r["first_only_correct"], "p_mcnemar_exact": r["p_mcnemar_exact"]}
+    return comps
+
+
 def recognition(c, man, d, view, gt, gtl, tax, traces) -> tuple[dict, dict]:
     od = d / "score" / view
     out, local = {}, {}
@@ -87,14 +101,7 @@ def recognition(c, man, d, view, gt, gtl, tax, traces) -> tuple[dict, dict]:
             comp = [s for s in ids0 if (trs[s]["modes"][spec["mode"]].get(spec["scoring"]) or {}).get("discriminative")]
             sub[m] = {"knowledge_covered": {"n": len(cov), "correct": sum(cor[m][s] for s in cov), "M00": sum(cor["M00"][s] for s in cov)},
                       "comparable": {"n": len(comp), "correct": sum(cor[m][s] for s in comp), "M00": sum(cor["M00"][s] for s in comp)}}
-        comps = {}
-        for kind in ("primary_comparisons", "secondary_comparisons"):
-            for x, y in c["evaluation"][kind]:
-                if x in cor and y in cor:
-                    r = KE.compare(cor[x], cor[y])
-                    comps[f"{y} vs {x} ({kind.split('_')[0]})"] = {"n": r["n"], "first_only": r["first_only_correct"], "second_only": r["second_only_correct"],
-                                                                   "p_mcnemar_exact": r["p_mcnemar_exact"]}
-        out[stage] = {"methods": per, "subsets": sub, "comparisons": comps}
+        out[stage] = {"methods": per, "subsets": sub, "comparisons": comparisons(c, cor)}
     return out, local
 
 
@@ -230,8 +237,9 @@ def md(res: dict) -> str:
             for m, x in s["methods"].items():
                 cb = f"{x.get('corrected', '-')} / {x.get('broken', '-')} ({x.get('corrected_folders', '-')} / {x.get('broken_folders', '-')})" if m != "M00" else "-"
                 L.append(f"| {m} | {x['n']} | {x['L1_acc']:.3f} | {x['L2_acc']:.3f} | {x['L2_macro_f1']:.3f} | {x['MRR']:.3f} | {x['correct']} | {cb} | {x.get('p_mcnemar_exact', '-')} |")
-            L += ["", "| comparison | n | first only | second only | p exact |", "|---|---|---|---|---|"]
-            L += [f"| {k} | {x['n']} | {x['first_only']} | {x['second_only']} | {x['p_mcnemar_exact']} |" for k, x in s["comparisons"].items()]
+            L += ["", "| comparison (a vs b) | n | only a correct | only b correct | p exact |", "|---|---|---|---|---|"]
+            L += [f"| {k} | {x['n']} | {x['a_only_correct']} ({x['a']}) | {x['b_only_correct']} ({x['b']}) | {x['p_mcnemar_exact']} |"
+                  for k, x in s["comparisons"].items()]
             L += ["", f"Subsets: {s['subsets']}", ""]
         L += [f"Mechanism ({view}): {json.dumps(v['mechanism'])}", ""]
         if v.get("faithfulness"):
@@ -247,6 +255,7 @@ def main() -> int:
     ap.add_argument("--views", default="V01")
     ap.add_argument("--review11a2", nargs="*", default=[])
     ap.add_argument("--out-public", default=None)
+    ap.add_argument("--out-local", default="reports/phase13_results_local.json", help="per-record results (local only; another path per tag)")
     a = ap.parse_args()
     c = load_yaml(resolve_path(CONFIG))
     d = resolve_path(a.results)
@@ -274,7 +283,7 @@ def main() -> int:
     pub = resolve_path(a.out_public or c["outputs"]["public_results"])
     write_json(pub, res)
     pub.with_suffix(".md").write_text(md(res))
-    write_json(resolve_path("reports/phase13_results_local.json"), local)
+    write_json(resolve_path(a.out_local), local)
     print(md(res)[:4000])
     return 0
 

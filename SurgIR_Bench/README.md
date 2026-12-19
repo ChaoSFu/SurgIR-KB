@@ -2252,6 +2252,63 @@ and re-ranks the frozen TopCam F-T02 top 10. No training, no new knowledge, no t
   * Stage B V01 needs 2,414 more calls.
 * **Tests.** 9 offline tests, including a mock end-to-end run (prepare, smoke with 1 / 2 / 3 images, run, resume, controls,
   score, evaluate, case page).
+* **Amendment S1: SGLang backend** (registered 2026-12-19 before any SGLang output; `docs/phase13_amendment_sglang.md`,
+  `configs/phase13_sglang.yaml`, runbook `../reports/phase13_sglang_runbook.md`). The HF run (tag `main`) is unchanged:
+  `configs/phase13.yaml`, the model fingerprint and the cache keys stay the same.
+  * Same checkpoint, prompts, parser, images, cards, references and scoring. Only the inference engine changes: a local SGLang
+    server (`model.backend: sglang`, `src/surgir_bench/models/sglang_client.py`) with up to 16 concurrent requests, its own
+    cache folder and its own tag `sgl`.
+  * Greedy decoding is sent explicitly (temperature 0, top_p 1, top_k 1), because SGLang fills omitted sampling keys from
+    `generation_config.json`. `max_new_tokens` 1024 is sent as `max_tokens`, thinking is off, the radix cache must be off,
+    and images go as lossless PNG.
+  * Gates: G1, the smoke with a batch-invariance check (12 concurrent copies must equal their solo answer). G2,
+    `scripts/phase13_backend_parity.py` on stage A V01 + controls against HF: all jobs succeed, prompt token counts are
+    100% equal, and parse failures / truncations are at most HF + 1% of the calls.
+  * A comparison never mixes backends. The stage A frozen results stay HF. V02 / stage B move to SGLang only if both gates
+    pass and the researcher decides so.
+  * An existing SGLang environment is checked with `scripts/phase13_sglang_envcheck.py` (standard library only, so the one
+    file can be copied to the server before a pull). `env` mode checks:
+    * the SGLang environment is not the benchmark venv;
+    * the checkpoint architecture is implemented, and the launch flags exist;
+    * deterministic mode offers flashinfer or triton;
+    * torch sees a GPU, and transformers reads the checkpoint.
+
+    `live` mode checks the running server:
+    * the server arguments and model path;
+    * the runner's exact request, with one generated image;
+    * repeat equality;
+    * a small concurrent preview of the smoke check.
+
+    Runbook Step 2b.
+  * 7 more offline tests (fake SGLang server: request body, retries, fingerprint, concurrent run and resume, batch-dependent
+    server fails the smoke, radix-cache check, tag guard; concurrent = sequential on the mock; parity gates; the environment
+    check script in both modes and its constants equal to the backend's).
+
+```bash
+../.venv/bin/python scripts/phase13_backend_parity.py --a results/phase13/main --b results/phase13/sgl --stage A --views V01 --controls \
+    --eval-a ../reports/phase13_results.json --eval-b ../reports/phase13_sgl_results.json
+```
+
+* **Stage A V01 description and knowledge review** (diagnostic, cached outputs only: no model call; knowledge, prompts,
+  scoring and results unchanged). `scripts/phase13_description_review.py` builds:
+  * a local interactive page, `reports/phase13_description_review.html` (never committed: dataset / vendor images by
+    relative link, GT, knowledge). It shows, per sample and per frozen top-10 candidate:
+    * the sent reference image and the knowledge with its sources;
+    * the raw C02 / C03 responses and prompts;
+    * C02 and C03 aligned per attribute, with change / knowledge / DIFFERENT flags;
+    * cross-candidate consistency;
+    * GT next to the F-T02 top 1;
+    * filters, and a review form with browser storage and JSON export.
+  * aggregate diagnostics in `../reports/phase13_description_review.{md,json}`, and a local case report.
+
+  Every prompt is rebuilt with the runner's `request()` and matched to its cache key (560/560), every stored parse is
+  re-parsed (560/560), and the frozen evidence rules reproduce the traces (56/56). Known-answer review, not a blind
+  annotation. 3 more tests (`tests/test_phase13_review.py`).
+
+```bash
+../.venv/bin/python scripts/phase13_description_review.py --results results/phase13/main \
+    --review11a2 reports/phase11a2_multiview_review_P03_F.json reports/phase11a2_multiview_review_P05_F.json
+```
 
 ## 11. Status and known issues
 
@@ -2296,7 +2353,7 @@ and re-ranks the frozen TopCam F-T02 top 10. No training, no new knowledge, no t
 | Phase 11A.2 + 11B, visual-evidence availability and KAVE (§10zi) | run 2026-12-18 (one A100, 13 / 13 methods): 11A.2 visibility frozen before inference; no method beats F-T02 (23 / 28); Qwen Direct shows a class-name prior; P03 knowledge does not fit the dataset's Kelly; KAVE never acquired evidence (TopCam overconfidence); SideView tip teeth 8 / 8 when definitive (post hoc). Retrospective mechanism pilot on exposed items |
 | Phase 12 V2K, visual-to-knowledge semantic retrieval (§10zj) | run 2026-12-18 (370 Qwen calls on one A100, matching and evaluation on the Mac): no V2K method beats F-T02 on dev_v2 (M00 52 / 124; best fused M09 40 after the evaluator fix); pure semantic re-ranking 8-19 / 124 |
 | Phase 12.1, V2K failure analysis (§10zk) | done 2026-12-19 on existing caches (no inference): evaluator merged-type bug fixed and registered; V03 anomaly = different first stage (dual-view T05), not a data error; failure mainly from text matching (knowledge-amount and part-composition bias, weak attribute contrast) and equal-weight fusion, then uninformative TopCam descriptions and knowledge coverage; see `../reports/phase12_1_failure_analysis.md` |
-| Phase 13 CCEM, candidate-conditioned contrastive evidence matching (§10zl) | implemented, not run (2026-12-19): reference selection, anonymous knowledge cards, C01-C03 prompts and parser, cached per-candidate runner with 1 / 2 / 3-image smoke, evidence consistency, S01 / S02, R01 / R02 with fallback, M00-M07 / A01-A03, evaluator, controls, case page, runbook; **stage A server comparisons (837 calls) pending** |
+| Phase 13 CCEM, candidate-conditioned contrastive evidence matching (§10zl) | implemented, not run (2026-12-19): reference selection, anonymous knowledge cards, C01-C03 prompts and parser, cached per-candidate runner with 1 / 2 / 3-image smoke, evidence consistency, S01 / S02, R01 / R02 with fallback, M00-M07 / A01-A03, evaluator, controls, case page, runbook; **stage A server comparisons (837 calls) running on HF**; amendment S1 (SGLang backend, gates G1 / G2) implemented and tested offline, not run |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
