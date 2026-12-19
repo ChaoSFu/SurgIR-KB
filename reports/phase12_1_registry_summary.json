@@ -1,0 +1,46 @@
+{
+ "schema": "surgir-experiment-result/v1",
+ "phase": "P12.1",
+ "created_at": "2026-12-19",
+ "protocol_file": "SurgIR_Bench/docs/phase12_1_protocol.md",
+ "config_file": "SurgIR_Bench/configs/phase12_1.yaml",
+ "report": "reports/phase12_1_failure_analysis.md",
+ "aggregates": "reports/phase12_1_diagnosis.json",
+ "records": [
+  {
+   "id": "P12V2K-main",
+   "status": "COMPLETED",
+   "what": "Phase 12 V2K descriptions (370 Qwen calls), matching (bge, SigLIP2; V01-V03) and evaluation",
+   "result": "dev_v2 bge V01 L2 correct of 124: M00 52, M06 46, M07 27, M08 38, M09 40 (after the evaluator fix); no V2K method beats F-T02",
+   "results_file": "reports/phase12v2k_results.json"
+  },
+  {
+   "id": "P12.1-fix-eval-merged",
+   "status": "FIXED",
+   "what": "eval_phase12v2k scored a correct merged evaluation type ranked first as wrong (bp1 classifier_prediction rejects merged ids)",
+   "bug_commit": "1bc5b90",
+   "pre_fix_results": "reports/phase12v2k_results_prefix.json",
+   "post_fix_results": "reports/phase12v2k_results.json",
+   "effect": "30 method-run L2 values rose (stage B only); M00 unchanged; conclusion unchanged"
+  },
+  {
+   "id": "P12.1-V03F",
+   "status": "COMPLETED",
+   "what": "V03 descriptions re-matched on the fixed TopCam F-T02 top 10 (no new call)",
+   "result": "stage A M00 17 / M08 15 / M09 17 of 28; dev M00 52 / M08 42 / M09 43 of 124"
+  },
+  {
+   "id": "P12.1-V01D",
+   "status": "COMPLETED",
+   "what": "V01 descriptions re-matched on the dual-view F-T02 top 10 (no new call)",
+   "result": "stage A M00 5 / M08 6 / M09 4 of 28; dev M00 48 / M08 27 / M09 37 of 124"
+  },
+  {
+   "id": "P12.1-oracle",
+   "status": "COMPLETED",
+   "what": "AI-assisted human observations (11A.1 E01, 11A.2 E02-E04; 3 mapped attributes) on the fixed TopCam top 10; diagnostic only",
+   "result": "E03 human M08 21 / 28 vs M00 17 (+4 / -0); Qwen same attributes 19 (+3 / -1); P03 breaks on the known knowledge conflict"
+  }
+ ],
+ "no_new_inference": true
+}

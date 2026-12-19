@@ -2140,7 +2140,7 @@ folders): no confirmatory, cross-domain or novel-class claim. No training, no HO
     and "no teeth" is its default. Post-hoc diagnostic only: on P05, SideView evidence corrects 2 of F-T02's 3 errors and breaks
     none.
 
-## 10zj. Phase 12 (V2K): visual-to-knowledge semantic retrieval (implemented; descriptions not run)
+## 10zj. Phase 12 (V2K): visual-to-knowledge semantic retrieval (run 2026-12-18: no gain over F-T02; see §10zk)
 
 Branch `research/phase12-v2k-semantic-retrieval` (own worktree, from the 11B results archive deb9afe). Protocol
 `docs/phase12v2k_protocol.md`, config `configs/phase12v2k.yaml`, code `src/surgir_bench/v2k/`, server runbook
@@ -2174,6 +2174,42 @@ no new knowledge text, no test_v2 / HOSPI run this round.
 * **Call plan.** 110 TopCam + 110 SideView unique images; 370 Qwen calls (top 110, crop 110, side 110, blank / shuffled
   controls 40).
 * **Tests.** 11 offline tests, including a mock end-to-end run; the full suite passes.
+* **Results** (`../reports/phase12v2k_results.md`, evaluator fixed in Phase 12.1). 370 Qwen calls on the server, 0 parse
+  failures. dev_v2, bge, V01, L2 correct of 124: M00 (F-T02) 52; M06 46, M07 27, M08 38, M09 40; pure semantic re-ranking
+  M02-M05 / K00-K02 8-19. No V2K method beats the frozen first stage.
+
+## 10zk. Phase 12.1: V2K failure analysis (2026-12-19, existing caches only)
+
+Protocol `docs/phase12_1_protocol.md`, config `configs/phase12_1.yaml`, script `scripts/phase12_1_diagnose.py`, report
+`../reports/phase12_1_failure_analysis.md` (answers to the nine questions) with the aggregates in `../reports/phase12_1_diagnosis.md`.
+No Qwen call, no training, no KB change, no weight search, no test_v2 / HOSPI run; GT for evaluation and diagnosis only.
+
+```bash
+../.venv/bin/python scripts/phase12_1_diagnose.py --results results/phase12v2k/main --review11a2 <P03.json> <P05.json>
+```
+
+* **Program error found and fixed.**
+  * `eval_phase12v2k.py` scored a correct merged evaluation type ranked first as wrong: the bp1 top-1 mapping rejects
+    `merged:` ids. MRR was right.
+  * Fixed with `kb_view`. The pre-fix results are kept as `../reports/phase12v2k_results_prefix.*`.
+  * 30 method-run L2 values rose, for example M09 36 -> 40 of 124; M00 is unchanged and the conclusion is unchanged.
+* **V03 anomaly.** It is not a data, candidate or mapping error: every check passes and the dev first-stage L2 re-derives the
+  10B.0 numbers. Phase 12 V03 used the dual-view F-T02 (10B.0 T05) as its candidates, whose top 1 is Towel Clamp on 18 / 28
+  stage A items. With the candidates held fixed (V03F, TopCam top 10) M00 is 17 / 28 and dev M08 / M09 are 42 / 43 vs 52.
+* **Main causes.**
+  * Matching: S01 follows the amount of candidate knowledge (r = 0.58); S02 follows which parts a candidate has knowledge
+    for (part cosine baselines 0.50-0.82, while GT and wrong candidates differ by < 0.01 per part); BGE barely separates
+    single attribute values (swapped-value phrases cosine 0.84).
+  * Fusion: RRF lets near-random semantic orders change 40-65% of the top 1.
+  * Descriptions: TopCam descriptions are near-uniform and over-definitive (UNKNOWN 0.2%; tip teeth "absent" on 92 / 94
+    images).
+  * Knowledge: coverage caps the gain.
+* **Human-observation oracle** (AI-assisted, 28 exposed items, 3 mapped attributes, diagnostic only). SideView human values
+  with S03 + RRF: 21 / 28 vs M00 17 (+4 / -0). P05 gains, P03 breaks on the known Kelly knowledge conflict; whole-text S01
+  breaks even with human input.
+* **Decision.** Stop S01, S02, equal-weight RRF, SigLIP2 long-text matching and free-text queries. Keep the frozen first
+  stage, the description cache, the vocabulary and S03 only as an abstaining module on faithful SideView working-end
+  attributes. No new GPU run: V03 already covers all of dev_v2.
 
 ## 11. Status and known issues
 
@@ -2216,7 +2252,8 @@ no new knowledge text, no test_v2 / HOSPI run this round.
 | Phase 11A, contrastive knowledge construction (§10zg) | knowledge build and review preparation (no inference, 2026-12-17): evidence pool with quote verification; 11 contrastive cards, 8 candidate attributes in 5 pairs (0 VERIFIED); 64 / 117 items knowledge-supported; local knowledge review, staged visual review and 4 portable pages; Phase 11B pilot (704 Qwen calls) designed, not run; **human knowledge and visual review pending** |
 | Phase 11A.1, focused knowledge and visual evidence review (§10zh) | knowledge revision and review tooling (no inference, 2026-12-17): KB v1.1 with version and attribute hashes (0 VERIFIED); P03 serration extent with visibility rules, ratio deferred; P05 jaw_state, closure shape only when closed, tip teeth with Beasley-Babcock exception, exploratory grasping-end geometry; 6 mislabelled KB v3 facts excluded; whitelist (8, all pending); AI-assisted draft kept apart; version-bound review pages; 28-item P03 / P05 pilot designed (P03 = likely two instruments), not run; **knowledge approval and human visual review pending** |
 | Phase 11A.2 + 11B, visual-evidence availability and KAVE (§10zi) | run 2026-12-18 (one A100, 13 / 13 methods): 11A.2 visibility frozen before inference; no method beats F-T02 (23 / 28); Qwen Direct shows a class-name prior; P03 knowledge does not fit the dataset's Kelly; KAVE never acquired evidence (TopCam overconfidence); SideView tip teeth 8 / 8 when definitive (post hoc). Retrospective mechanism pilot on exposed items |
-| Phase 12 V2K, visual-to-knowledge semantic retrieval (§10zj) | implemented, not run (2026-12-18): part-level knowledge index and audit, name-blind description module with cache, S01-S03 matching, R01-R03 re-ranking, M00-M09 / K00-K04 / V01-V03, evaluator, case page, runbook; **server descriptions (370 Qwen calls) pending** |
+| Phase 12 V2K, visual-to-knowledge semantic retrieval (§10zj) | run 2026-12-18 (370 Qwen calls on one A100, matching and evaluation on the Mac): no V2K method beats F-T02 on dev_v2 (M00 52 / 124; best fused M09 40 after the evaluator fix); pure semantic re-ranking 8-19 / 124 |
+| Phase 12.1, V2K failure analysis (§10zk) | done 2026-12-19 on existing caches (no inference): evaluator merged-type bug fixed and registered; V03 anomaly = different first stage (dual-view T05), not a data error; failure mainly from text matching (knowledge-amount and part-composition bias, weak attribute contrast) and equal-weight fusion, then uninformative TopCam descriptions and knowledge coverage; see `../reports/phase12_1_failure_analysis.md` |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.
