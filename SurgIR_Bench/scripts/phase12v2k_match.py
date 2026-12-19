@@ -80,36 +80,40 @@ def main() -> int:
     for ek in a.encoders.split(","):
         enc = encoder(ek, c, resolve_path(c["outputs"]["cache"]) / "text", a.mock_encoder)
         for mode in a.modes.split(","):
-            spec = c["input_modes"][mode]
-            ranks = {m: [] for m in METHODS}
-            traces, missing = [], 0
-            for s, rec in sorted(man["records"].items()):
-                cand = C["records"].get(s, {}).get(spec["setting"])
-                top = calls.get(("top", rec["top"]))
-                if not cand or top is None:
-                    missing += 1
-                    continue
-                cl = {"top": top}
-                if "crop" in spec["calls"]:
-                    cl["crop"] = calls.get(("crop", rec["top"]))
-                if "side" in spec["calls"] and rec.get("side"):
-                    cl["side"] = calls.get(("side", "side:" + rec["side"]))
-                merged = D.merge(mode, cl)
-                res = PL.record(cand["top_k"], {e: kn[e] for e in cand["top_k"]}, merged, enc, c["matching"])
-                for m in METHODS:
-                    ranks[m].append({"sample_id": s, "ranking": RR.full(res["orders"][m], cand["full"], len(cand["top_k"]))})
-                traces.append({"sample_id": s, "stages": rec["stages"], "mode": mode, "candidates": cand["top_k"],
-                               "close_up_available": {k: v is not None for k, v in cl.items()}, "orders": res["orders"], **res["trace"]})
-            od = d / "match" / ek / mode
-            for m, rr in ranks.items():
-                write_jsonl(od / f"{m}.jsonl", rr)
-            write_jsonl(od / "traces.jsonl", traces)
-            out["runs"][f"{ek}/{mode}"] = {"records": len(traces), "missing": missing, "encoder": enc.identity(),
-                                           "rankings_sha256": {m: sha256_file(od / f"{m}.jsonl") for m in METHODS}}
-            print(ek, mode, len(traces), "records", missing, "missing")
+            out["runs"][f"{ek}/{mode}"] = run_mode(d / "match" / ek / mode, mode, c["input_modes"][mode], man, C, calls, kn, enc, c["matching"])
+            print(ek, mode, out["runs"][f"{ek}/{mode}"]["records"], "records", out["runs"][f"{ek}/{mode}"]["missing"], "missing")
         enc.save()
     write_json(d / "match" / "match_manifest.json", out)
     return 0
+
+
+def run_mode(od: Path, mode: str, spec: dict, man: dict, C: dict, calls: dict, kn: dict, enc: MT.TextEncoder, matching: dict) -> dict:
+    """One input mode: merge the cached calls (spec["calls"], merge rule of spec.get("merge", mode)), match them against the
+    frozen top-K of spec["setting"] and write every method's ranking plus the traces to od."""
+    ranks = {m: [] for m in METHODS}
+    traces, missing = [], 0
+    for s, rec in sorted(man["records"].items()):
+        cand = C["records"].get(s, {}).get(spec["setting"])
+        top = calls.get(("top", rec["top"]))
+        if not cand or top is None:
+            missing += 1
+            continue
+        cl = {"top": top}
+        if "crop" in spec["calls"]:
+            cl["crop"] = calls.get(("crop", rec["top"]))
+        if "side" in spec["calls"] and rec.get("side"):
+            cl["side"] = calls.get(("side", "side:" + rec["side"]))
+        merged = D.merge(spec.get("merge", mode), cl)
+        res = PL.record(cand["top_k"], {e: kn[e] for e in cand["top_k"]}, merged, enc, matching)
+        for m in METHODS:
+            ranks[m].append({"sample_id": s, "ranking": RR.full(res["orders"][m], cand["full"], len(cand["top_k"]))})
+        traces.append({"sample_id": s, "stages": rec["stages"], "mode": mode, "setting": spec["setting"], "candidates": cand["top_k"],
+                       "close_up_available": {k: v is not None for k, v in cl.items()}, "orders": res["orders"], **res["trace"]})
+    for m, rr in ranks.items():
+        write_jsonl(od / f"{m}.jsonl", rr)
+    write_jsonl(od / "traces.jsonl", traces)
+    return {"records": len(traces), "missing": missing, "setting": spec["setting"], "calls": list(spec["calls"]), "encoder": enc.identity(),
+            "rankings_sha256": {m: sha256_file(od / f"{m}.jsonl") for m in METHODS}}
 
 
 if __name__ == "__main__":

@@ -35,7 +35,19 @@ HUMAN_MAP = {"P03.serration_extent": (("working_end", "serration_extent"), {"ful
 COND_CALL = {"E01": "top", "E02": "crop", "E03": "side", "E04": "V03"}
 
 
-def metrics(rk: dict, ids: list[str], gtl: dict, gt: dict, tax: dict, ks) -> tuple[dict, dict]:
+def kb_view(ranking: list[str], tax: dict) -> list[str]:
+    """V2K writes evaluation-type rankings, while the bp1 evaluator reads KB-type rankings: its top-1 goes through
+    classifier_prediction, which rejects a merged evaluation id ("merged:...") as invalid. Each merged evaluation type is
+    replaced by its first member KB type, which maps back to the same evaluation type, so ranks are unchanged.
+    Phase 12.1 fix: before it, a merged evaluation type ranked first was scored wrong (L1 / L2 / Macro-F1; MRR was right)."""
+    rep = {m["eval_type"]: m["members"][0] for m in tax["merged_eval_types"]}
+    return [rep.get(t, t) for t in ranking]
+
+
+def metrics(rk: dict, ids: list[str], gtl: dict, gt: dict, tax: dict, ks, fixed: bool = True) -> tuple[dict, dict]:
+    """fixed=False reproduces the pre-Phase-12.1 scoring (kept only to report the fix's effect)."""
+    if fixed:
+        rk = {s: kb_view(r, tax) for s, r in rk.items()}
     ps = EV.per_sample(rk, ids, gtl, tax)
     m = EV.summarize(ps, ids, gtl, gt, bp1tax.unit_of)
     return {k: m[k] for k in ("n", "L1_acc", "L2_acc", "L2_macro_f1", "macro_recall", "MRR", *[f"R@{k}" for k in ks]) if k in m}, ps

@@ -1,0 +1,35 @@
+# Phase 12.1: V2K failure analysis (docs/phase12_1_protocol.md). Existing caches only: no Qwen call, no training, no KB change,
+# no fusion-weight search, no test_v2 / HOSPI run. GT is read for evaluation and diagnosis only; nothing here selects a rule.
+# The Phase 12 V2K runs (match/<encoder>/V01|V02|V03) are never rewritten; new outputs go to new folders.
+schema: phase12_1/v1
+base_config: configs/phase12v2k.yaml
+results: results/phase12v2k/main
+encoders: [bge, siglip2]
+primary: {encoder: bge, mode: V01, stage: B}
+# Visual-input ablation with the first stage held fixed. V03 of Phase 12 used the dual-view F-T02 ranking (10B.0 T05) as its
+# candidates; V03F re-matches the same V03 descriptions against the TopCam F-T02 top 10 used by V01 / V02, and V01D matches the
+# V01 descriptions against the dual-view top 10 (2 x 2: descriptions x candidates).
+fixed_candidate_modes:
+  V03F: {setting: top, calls: [top, side], merge: V03}
+  V01D: {setting: dual, calls: [top], merge: V01}
+# Reported first-stage numbers this audit re-derives from the frozen ranking files (dev_v2 only; Phase 10B.0 report, table C).
+reported_dev_L2: {dual/F-T02: 0.387, top/F-T02: 0.419}
+# Diagnostic probes (re-scoring of the cached descriptions; evaluated, never adopted as methods):
+probes:
+  phrases_only: "query = the attribute phrases only (no free-text description)"
+  description_only: "query = the free-text descriptions only (no attribute phrase)"
+  type_level_knowledge: "candidate knowledge without the variant-level facts"
+# Human-observation oracle on the 28 exposed stage A items (AI-assisted review: 11A.1 for E01, 11A.2 exports for E02-E04).
+oracle:
+  setting: top
+  conditions:
+    E01: {qwen: V01, calls: [top]}
+    E02: {qwen: V02, calls: [top, crop]}
+    E03: {qwen: side_only, calls: [side]}
+    E04: {qwen: V03, calls: [top, side]}
+  label: "AI-assisted human review; items already exposed (11A / 11B); diagnostic only, never a performance claim"
+outputs:
+  dir: results/phase12v2k/main/diagnosis                 # local: oracle / probe traces, text-embedding cache of this audit
+  public: ../reports/phase12_1_diagnosis.json            # aggregates only
+  local: reports/phase12_1_local.json                    # per record (GT, candidates), never committed
+  html: reports/phase12_1_cases.html                     # per record page with images, never committed
