@@ -1,4 +1,4 @@
-# HANDOFF（2026-12-19）
+# HANDOFF（2026-12-19，Phase 13）
 
 给下一个会话或下一位研究者的交接说明。详细记录在 `SurgIR_Bench/README.md` 的 §10 各节，以及 `reports/*_registry_summary.json`。
 
@@ -7,7 +7,8 @@
 | 分支 | 状态 |
 |---|---|
 | `research/phase11b-kave` | 11A.2 / 11B 已完成，结果已归档（deb9afe） |
-| `research/phase12-v2k-semantic-retrieval` | **当前工作分支。** Phase 12 V2K 已运行（370 次 Qwen 调用），Phase 12.1 失败分析已完成 |
+| `research/phase13-candidate-contrastive-matching` | **当前工作分支。** Phase 13 CCEM 的代码已实现，Stage A 服务器调用尚未运行 |
+| `research/phase12-v2k-semantic-retrieval` | Phase 12 V2K 已运行，Phase 12.1 失败分析已完成（b526e09） |
 | `research/phase12-ckar` | 另一套 Phase 12 方案（CKAR）。工作区里有审查、12A、12B 的结果，未提交；按研究者决定保留不动 |
 | `research/hospi-g3-benchmark` | HOSPI G3 的 22 个方法。这条分支早于 10A，没有 MG-v1 代码 |
 
@@ -27,12 +28,12 @@
   - 详见 `reports/phase12_1_failure_analysis.md`。
 - **dev / test 不独立：** dev_v2 与 test_v2 是同一批器械，test_v2 已多次使用，不能作为独立的确认集。
 
-## 下一步（需研究者决定）
+## Phase 13 CCEM 的下一步
 
-- Phase 12.1 建议停止 S01 / S02 语义检索、等权 RRF、SigLIP2 长文本匹配和自由文本查询。
-- 可以保留的方向：S03 作为可弃权的模块，只用于 SideView 工作端上可靠的少数属性。这需要新的协议，并在未暴露的数据上验证。
-- 不需要为 V03 再做 GPU 运行：现有缓存已经覆盖全部 dev_v2。
-- Stage C（test_v2 / HOSPI）不建议进入。
+1. 按 `reports/phase13_server_runbook.md` 在服务器上执行：同步代码，传清单，必要时传参考图，然后预检和 smoke。smoke 共 4 次调用，分别是 1 图、2 图、2 图和 3 图。
+2. 运行 Stage A 的 V01：C01、C02、C03 共 837 次调用。需要时再加对照，共 200 次。
+3. 在 Mac 上运行 `phase13_score.py`、`eval_phase13.py` 和 `phase13_cases_html.py`。
+4. 根据 Stage A 的结果，由研究者决定是否运行 V02（加 SideView）和 Stage B（dev_v2）。不运行 test_v2 / HOSPI。
 
 ## 规则提醒
 

@@ -2211,6 +2211,48 @@ No Qwen call, no training, no KB change, no weight search, no test_v2 / HOSPI ru
   stage, the description cache, the vocabulary and S03 only as an abstaining module on faithful SideView working-end
   attributes. No new GPU run: V03 already covers all of dev_v2.
 
+## 10zl. Phase 13 (CCEM): candidate-conditioned contrastive evidence matching (implemented; server comparisons not run)
+
+Branch `research/phase13-candidate-contrastive-matching` (own worktree, from the Phase 12.1 results b526e09). Protocol
+`docs/phase13_protocol.md`, config `configs/phase13.yaml`, code `src/surgir_bench/ccem/`, server runbook
+`../reports/phase13_server_runbook.md`. Qwen compares the query with ONE anonymous candidate at a time and reports
+per-attribute observations and relations. It never names or picks a class. A separate deterministic module scores the evidence
+and re-ranks the frozen TopCam F-T02 top 10. No training, no new knowledge, no test_v2 / HOSPI run.
+
+```bash
+../.venv/bin/python scripts/phase13_prepare.py                     # manifest: records, frozen top 10, one reference per query x candidate, anonymous cards, controls, call plan
+# server: run_phase13_compare.py preflight / smoke / run / status (see the runbook)
+../.venv/bin/python scripts/phase13_score.py --results results/phase13/main --views V01
+../.venv/bin/python scripts/eval_phase13.py --results results/phase13/main --views V01 --review11a2 <P03.json> <P05.json>
+../.venv/bin/python scripts/phase13_cases_html.py --results results/phase13/main --view V01 --stage A
+```
+
+* **Fixed inputs.**
+  * The same TopCam F-T02 top 10 for every method and for both visual settings (V01 TopCam, V02 TopCam + SideView).
+  * One reference image per query and candidate: the frozen SigLIP2 I2I best match (the F-T02 image branch). The same
+    reference is used by C02 and C03. 10B.9 risk flags are recorded, nothing is filtered.
+  * Anonymous knowledge cards from the Phase 12 part-level index (type / variant visual facts, names scrubbed,
+    disagreeing sources marked).
+* **Modes.** C01 query + knowledge, C02 query + reference, C03 query + reference + knowledge. All three use the same 18
+  attributes, output format and greedy decoding.
+* **Evidence.**
+  * The model's relation is kept only if its own observations support it (C01: computed from q and the card).
+  * Cross-candidate consistency voids conflicting query values.
+* **Scoring.**
+  * Pairwise Copeland on shared attributes: S01 (w = 1) or S02 (knowledge-difference weights).
+  * Re-ranking: R01 (by Copeland) or R02 (selective: the challenger replaces the top 1 only with a margin of >= 2; otherwise
+    fallback).
+* **Methods.** M00 F-T02; M01 Phase 12 M09 (reused); M02-M04 C01 / C02 / C03 with R01; M05 / M06 F-T02 + C02 / C03 with
+  R02; M07 M06 with S02; A01-A03 ablations. Primary comparisons: M04 vs M03 and M06 vs M05. Five frozen controls on 4 x 10
+  stage A pairs.
+* **Call plan** (`../reports/phase13_call_plan.json`).
+  * Stage A V01: 837 calls (C01 277, C02 280, C03 280); about 4.7 h at the measured Phase 12 speed of 0.039 s per output
+    token, before multi-image prefill.
+  * Controls: 200 calls.
+  * Stage B V01 needs 2,414 more calls.
+* **Tests.** 9 offline tests, including a mock end-to-end run (prepare, smoke with 1 / 2 / 3 images, run, resume, controls,
+  score, evaluate, case page).
+
 ## 11. Status and known issues
 
 | item | status |
@@ -2254,6 +2296,7 @@ No Qwen call, no training, no KB change, no weight search, no test_v2 / HOSPI ru
 | Phase 11A.2 + 11B, visual-evidence availability and KAVE (§10zi) | run 2026-12-18 (one A100, 13 / 13 methods): 11A.2 visibility frozen before inference; no method beats F-T02 (23 / 28); Qwen Direct shows a class-name prior; P03 knowledge does not fit the dataset's Kelly; KAVE never acquired evidence (TopCam overconfidence); SideView tip teeth 8 / 8 when definitive (post hoc). Retrospective mechanism pilot on exposed items |
 | Phase 12 V2K, visual-to-knowledge semantic retrieval (§10zj) | run 2026-12-18 (370 Qwen calls on one A100, matching and evaluation on the Mac): no V2K method beats F-T02 on dev_v2 (M00 52 / 124; best fused M09 40 after the evaluator fix); pure semantic re-ranking 8-19 / 124 |
 | Phase 12.1, V2K failure analysis (§10zk) | done 2026-12-19 on existing caches (no inference): evaluator merged-type bug fixed and registered; V03 anomaly = different first stage (dual-view T05), not a data error; failure mainly from text matching (knowledge-amount and part-composition bias, weak attribute contrast) and equal-weight fusion, then uninformative TopCam descriptions and knowledge coverage; see `../reports/phase12_1_failure_analysis.md` |
+| Phase 13 CCEM, candidate-conditioned contrastive evidence matching (§10zl) | implemented, not run (2026-12-19): reference selection, anonymous knowledge cards, C01-C03 prompts and parser, cached per-candidate runner with 1 / 2 / 3-image smoke, evidence consistency, S01 / S02, R01 / R02 with fallback, M00-M07 / A01-A03, evaluator, controls, case page, runbook; **stage A server comparisons (837 calls) pending** |
 
 * No Qwen3.5-9B weights, CUDA GPU or API key are available on the development Mac, so no real model has been run yet.
 * `batch_size > 1` for the local backend uses left-padded batched generation. It is tested on the tiny model, and `1` is the validated default.

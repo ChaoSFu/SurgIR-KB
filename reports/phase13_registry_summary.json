@@ -1,0 +1,69 @@
+{
+ "schema": "surgir-experiment-result/v1",
+ "phase": "P13CCEM",
+ "records": 0,
+ "planned_records": 11,
+ "created_at": "2026-12-19",
+ "protocol_file": "SurgIR_Bench/docs/phase13_protocol.md",
+ "config_file": "SurgIR_Bench/configs/phase13.yaml",
+ "runbook": "reports/phase13_server_runbook.md",
+ "planned": [
+  {
+   "id": "M00",
+   "status": "PLANNED"
+  },
+  {
+   "id": "M01",
+   "status": "PLANNED"
+  },
+  {
+   "id": "M02",
+   "status": "PLANNED"
+  },
+  {
+   "id": "M03",
+   "status": "PLANNED"
+  },
+  {
+   "id": "M04",
+   "status": "PLANNED"
+  },
+  {
+   "id": "M05",
+   "status": "PLANNED"
+  },
+  {
+   "id": "M06",
+   "status": "PLANNED"
+  },
+  {
+   "id": "M07",
+   "status": "PLANNED"
+  },
+  {
+   "id": "A01",
+   "status": "PLANNED"
+  },
+  {
+   "id": "A02",
+   "status": "PLANNED"
+  },
+  {
+   "id": "A03",
+   "status": "PLANNED"
+  }
+ ],
+ "call_plan": {
+  "stage_A_V01_all_modes": {
+   "calls": 837,
+   "hours": 4.69
+  },
+  "A/controls": {
+   "calls": 200,
+   "hours": 1.19
+  },
+  "B/V01 new after A": {
+   "calls": 2414
+  }
+ }
+}

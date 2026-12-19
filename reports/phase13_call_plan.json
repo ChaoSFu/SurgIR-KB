@@ -1,0 +1,76 @@
+{
+  "created_at": "2026-12-19T03:23:07+00:00",
+  "records": {
+    "A": 28,
+    "B": 124
+  },
+  "unique_topcam": {
+    "A": 28,
+    "B": 94
+  },
+  "candidates_per_record": 10,
+  "candidates_without_knowledge": 9,
+  "calls": {
+    "A/V01/C01": {
+      "calls": 277,
+      "hours": 1.35
+    },
+    "A/V01/C02": {
+      "calls": 280,
+      "hours": 1.67
+    },
+    "A/V01/C03": {
+      "calls": 280,
+      "hours": 1.67
+    },
+    "A/V02/C01": {
+      "calls": 277,
+      "hours": 1.35
+    },
+    "A/V02/C02": {
+      "calls": 280,
+      "hours": 1.67
+    },
+    "A/V02/C03": {
+      "calls": 280,
+      "hours": 1.67
+    },
+    "B/V01/C01": {
+      "calls": 892,
+      "hours": 4.35
+    },
+    "B/V01/C02": {
+      "calls": 940,
+      "hours": 5.6
+    },
+    "B/V01/C03": {
+      "calls": 940,
+      "hours": 5.6
+    },
+    "B/V02/C01": {
+      "calls": 892,
+      "hours": 4.35
+    },
+    "B/V02/C02": {
+      "calls": 940,
+      "hours": 5.6
+    },
+    "B/V02/C03": {
+      "calls": 940,
+      "hours": 5.6
+    },
+    "B/V01 new after A": {
+      "calls": 2414
+    },
+    "A/controls": {
+      "calls": 200,
+      "hours": 1.19
+    }
+  },
+  "note": "one call per (view, mode, query image(s), candidate); stage B reuses the stage A calls of the 12 dev items; C01 is skipped for a candidate without visual knowledge; hours = calls x assumed output tokens x measured s/token (Phase 12, single image) - the smoke test measures the real multi-image cost",
+  "stage_A_V01_all_modes": {
+    "calls": 837,
+    "hours": 4.69
+  },
+  "prompt_version": "ccem_compare_v1"
+}
