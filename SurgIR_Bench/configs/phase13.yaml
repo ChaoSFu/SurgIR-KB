@@ -1,0 +1,78 @@
+# Phase 13 (CCEM): candidate-conditioned contrastive evidence matching (docs/phase13_protocol.md). Frozen before any Qwen call.
+# Qwen compares the query with ONE anonymous candidate at a time (its knowledge and / or one reference image) and reports
+# per-attribute observations and relations; it never names or picks a class. A separate deterministic module scores the
+# evidence and re-ranks the frozen TopCam F-T02 top 10. No training, no new knowledge, no test_v2 / HOSPI run this round.
+schema: phase13/v1
+base:
+  v2k_config: configs/phase12v2k.yaml                 # records (stage A / dev_v2), TopCam / SideView pairs, knowledge index, vocabulary
+  v2k_manifest: retrieval/phase12v2k/inference_manifest.json
+  v2k_candidates: retrieval/phase12v2k/candidates.json
+  v2k_index: retrieval/phase12v2k/knowledge_index.json
+  taxonomy: benchmark/phase1_taxonomy_v1.json
+stages:
+  A: {what: "the 28 exposed Phase 11B / 12 items, full frozen top 10; exploratory mechanism pilot"}
+  B: {what: "dev_v2 (124 records, 94 unique TopCam images); interface only, run on the owner's decision"}
+  C: {what: "future independent instrument instances; interface only, refused unless --allow-stage-c"}
+candidates:
+  setting: top                                        # frozen TopCam F-T02 top 10 for every method and every visual setting
+  top_k: 10
+references:                                           # one reference image per candidate, GT-free, fixed for C02 / C03 / V01 / V02
+  rule: "highest frozen SigLIP2 I2I score (query TopCam pooled feature x the 4 rotated reference features, max over angles) among the candidate's KB references; ties -> lower reference index"
+  query_features: {dev: retrieval/phase10b7_test_v2/dev/query_features.npz, test: retrieval/phase10b7_test_v2/test/query_features.npz}
+  kb_root: ..                                         # reference paths are relative to the KB root (data/images/...)
+  audit_10b9: reports/phase10b9_reference_audit.json  # optional local copy of the 10B.9 audit (risk flags only)
+  sent_orientation: original                          # the best-matching angle is recorded, the image is not rotated
+knowledge:
+  levels_shown: [type, type_consensus, variant]       # product / manufacturer / non-visual facts are never shown
+  hide_names: true                                    # names and aliases of all 94 types are scrubbed; the candidate is anonymous
+modes:
+  C01: {name: Knowledge Contrast, reference: false, knowledge: true}
+  C02: {name: Visual Contrast, reference: true, knowledge: false}
+  C03: {name: Knowledge-guided Visual Contrast, reference: true, knowledge: true}
+views:
+  V01: {query: [top]}                                 # TopCam-only (stage A mechanism pilot)
+  V02: {query: [top, side]}                           # TopCam + SideView original (next ablation; not run by default)
+model:
+  frozen: {enable_thinking: false, processor_min_pixels: null, processor_max_pixels: null, local_files_only: true}
+generation:
+  compare: {do_sample: false, max_new_tokens: 1024, batch_size: 1}
+evidence:
+  consistency: {min_definitive: 2, modal_share: 0.8}  # query value of an attribute across the K candidate calls of one query and mode
+  s02_pair_weights: {documented_disjoint: 2.0, documented_overlapping: 0.5, otherwise: 1.0}   # type-level knowledge of the two candidates
+  selective: {margin: 2.0}                            # R02: challenger beats the F-T02 top 1 by >= 2 net attribute units and has a higher Copeland score
+methods:
+  M00: {what: "F-T02 (frozen TopCam first stage)"}
+  M01: {what: "Phase 12 V2K M09 (bge, V01), reused: same records, same candidates, fixed evaluator", file: results/phase12v2k/main/match/bge/V01/M09.jsonl}
+  M02: {mode: C01, scoring: S01, rerank: R01}
+  M03: {mode: C02, scoring: S01, rerank: R01}
+  M04: {mode: C03, scoring: S01, rerank: R01}
+  M05: {mode: C02, scoring: S01, rerank: R02}
+  M06: {mode: C03, scoring: S01, rerank: R02}
+  M07: {mode: C03, scoring: S02, rerank: R02}
+  A01: {mode: C01, scoring: S01, rerank: R02}         # secondary ablations (no extra call)
+  A02: {mode: C02, scoring: S02, rerank: R02}
+  A03: {mode: C03, scoring: S02, rerank: R01}
+evaluation:
+  ks: [1, 3, 5, 10]
+  primary_comparisons: [[M03, M04], [M05, M06]]       # knowledge contribution with identical query and reference images
+  secondary_comparisons: [[M01, M02], [M02, M03], [M00, M05], [M06, M07], [M00, M06], [M00, M07]]
+controls:                                             # fixed before any call: stage A sorted by sample_id, positions 0, 7, 14, 21
+  items: [0, 7, 14, 21]
+  kinds:
+    blank_query_C02: {mode: C02, query: blank}
+    blank_query_C03: {mode: C03, query: blank}
+    shuffled_query_C03: {mode: C03, query: patch_shuffled}
+    swapped_reference_C03: {mode: C03, reference: next_candidate}
+    shuffled_knowledge_C03: {mode: C03, knowledge: next_candidate}
+  grid: 8
+  seed: 13
+timing:
+  measured_seconds_per_output_token: 0.039            # Phase 12 server run (Qwen3.5-9B, one A100, single image), latency vs output tokens
+  assumed_output_tokens: {C01: 450, C02: 550, C03: 550}   # planning only; the smoke test measures the real values
+outputs:
+  manifest: retrieval/phase13/manifest.json           # local: image / reference paths, candidates, cards (no label)
+  cache: retrieval/phase13/cache
+  results_root: results/phase13
+  public_plan: ../reports/phase13_call_plan.json
+  public_reference_audit: ../reports/phase13_reference_audit.json
+  public_results: ../reports/phase13_results.json
